@@ -10,3 +10,4 @@ export {
 
 export { TransitionWizard } from "./TransitionWizard"
 export { useWizard } from "./useWizard"
+export { OSNavigationProvider } from "./resolvers/NavigateResolver"

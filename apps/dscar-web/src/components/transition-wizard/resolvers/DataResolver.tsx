@@ -484,7 +484,7 @@ export function DataResolver(props: ResolverProps) {
   if (code === "MILEAGE_IN") return <MileageInForm {...props} />
   if (code === "CUSTOMER_LINKED") return <CustomerLinkedForm {...props} />
   if (code === "DEDUCTIBLE_SET") return <DeductibleSetForm {...props} />
-  if (code === "CASUALTY_NUMBER") return <CasualtyNumberForm {...props} />
+  if (code === "CASUALTY_NUMBER" || code === "CASUALTY_NUMBER_REQUIRED") return <CasualtyNumberForm {...props} />
   if (code === "AUTH_DATE_SET") return <AuthDateForm {...props} />
   if (code === "ENTRY_DATE_SET") return <EntryDateForm {...props} />
   return null

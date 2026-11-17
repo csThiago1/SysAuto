@@ -6,6 +6,7 @@ import { PhotoResolver } from "./PhotoResolver"
 import { InsurerResolver } from "./InsurerResolver"
 import { FileResolver } from "./FileResolver"
 import { CancelJustificationResolver } from "./CancelJustificationResolver"
+import { NavigateResolver, NAV_DESTINATIONS } from "./NavigateResolver"
 
 export interface ResolverProps {
   block: ValidationBlock
@@ -45,3 +46,7 @@ registerResolver(
 registerResolver(["INSURER_DATA"], InsurerResolver)
 registerResolver(["BUDGET_PDF_INSURER"], FileResolver)
 registerResolver(["CANCEL_JUSTIFICATION"], CancelJustificationResolver)
+
+// Pendências resolvidas em outra tela: botão de navegação
+registerResolver(Object.keys(NAV_DESTINATIONS), NavigateResolver)
+registerResolver(["CASUALTY_NUMBER_REQUIRED"], DataResolver)
