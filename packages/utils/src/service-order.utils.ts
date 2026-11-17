@@ -387,3 +387,67 @@ export const ROLE_LABEL: Record<PaddockRole, string> = {
   CONSULTANT:  "Consultor",
   STOREKEEPER: "Almoxarife",
 } as const;
+
+// ─── Próxima ação guiada ─────────────────────────────────────────────────────
+
+/** Quem tem a vez em cada etapa; null = nada a fazer. */
+export const NEXT_ACTION_OWNER: Record<ServiceOrderStatus, string | null> = {
+  reception: "Consultor",
+  initial_survey: "Consultor",
+  budget: "Consultor",
+  waiting_auth: "Consultor",
+  authorized: "Consultor",
+  waiting_parts: "Compras / almoxarifado",
+  repair: "Chefe de oficina",
+  mechanic: "Chefe de oficina",
+  bodywork: "Chefe de oficina",
+  painting: "Chefe de oficina",
+  assembly: "Chefe de oficina",
+  polishing: "Chefe de oficina",
+  washing: "Chefe de oficina",
+  final_survey: "Chefe de oficina",
+  ready: "Consultor",
+  delivered: null,
+  cancelled: null,
+};
+
+/** Estrutural: aceita a OS inteira ou um literal mínimo. */
+export interface NextActionInput {
+  status: ServiceOrderStatus;
+  allowed_transitions?: readonly ServiceOrderStatus[] | null;
+  parts?: ReadonlyArray<{ status_peca: string }> | null;
+}
+
+const NEXT_ACTION_FIXED: Partial<Record<ServiceOrderStatus, ServiceOrderStatus>> = {
+  reception: "initial_survey",
+  initial_survey: "budget",
+  budget: "waiting_auth",
+  waiting_auth: "authorized",
+  waiting_parts: "repair",
+  final_survey: "ready",
+  ready: "delivered",
+};
+
+/** Próximas etapas sugeridas; sempre limitadas ao que o servidor permite (allowed_transitions). */
+export function nextActionTargets(order: NextActionInput): ServiceOrderStatus[] {
+  const allowed: ServiceOrderStatus[] = (order.allowed_transitions ?? []).filter(
+    (s) => s !== "budget" && s !== "cancelled",
+  );
+  const { status } = order;
+  let wanted: ServiceOrderStatus[];
+  if (status === "authorized") {
+    const pending = (order.parts ?? []).some(
+      (p) => p.status_peca !== "recebida" && p.status_peca !== "bloqueada",
+    );
+    wanted = [pending ? "waiting_parts" : "repair"];
+  } else if (status === "repair") {
+    wanted = allowed;
+  } else if (NEXT_ACTION_FIXED[status]) {
+    wanted = [NEXT_ACTION_FIXED[status]];
+  } else if (NEXT_ACTION_OWNER[status]) {
+    wanted = allowed.slice(0, 1);
+  } else {
+    wanted = [];
+  }
+  return wanted.filter((s) => allowed.includes(s));
+}
