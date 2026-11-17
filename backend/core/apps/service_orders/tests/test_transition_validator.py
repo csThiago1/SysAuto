@@ -856,6 +856,14 @@ class TestValidateAllTargets:
                 f"Falta 'has_pending_override' para target '{target}'"
             )
 
+    def test_validator_error_becomes_blocking_item(self) -> None:
+        order = _make_order(status="reception")
+        with patch.object(TransitionValidator, "validate", side_effect=RuntimeError("boom")):
+            results = TransitionValidator.validate_all_targets(order)
+        r = results["initial_survey"]
+        assert r["can_proceed"] is False
+        assert [b["code"] for b in r["hard_blocks"]] == ["VALIDATION_ERROR"]
+
     def test_terminal_statuses_return_empty_dict(self) -> None:
         """OS em status terminal (delivered/cancelled) retorna dict vazio."""
         for terminal in ["delivered", "cancelled"]:
@@ -864,7 +872,7 @@ class TestValidateAllTargets:
             assert results == {}, f"Esperava dict vazio para status '{terminal}'"
 
     def test_errors_in_individual_validators_dont_crash(self) -> None:
-        """Erro em um validador individual retorna resultado neutro sem estourar."""
+        """Erro em um validador individual não estoura e vira pendência bloqueante."""
         order = _make_order(status="reception")
         # Simula erro no validador de initial_survey
         with patch.object(
@@ -873,6 +881,6 @@ class TestValidateAllTargets:
             side_effect=RuntimeError("erro simulado"),
         ):
             results = TransitionValidator.validate_all_targets(order)
-        # Deve retornar resultado neutro para initial_survey
+        # Deve virar pendência bloqueante, não liberar a etapa
         assert "initial_survey" in results
-        assert results["initial_survey"]["can_proceed"] is True
+        assert results["initial_survey"]["can_proceed"] is False

@@ -174,15 +174,24 @@ class TransitionValidator:
                 result = cls.validate(order, target)
                 result.has_pending_override = cls._has_pending_override(order, target)
                 results[target] = result.to_dict()
-            except Exception as exc:
-                logger.error(
-                    "TransitionValidator: erro ao validar OS #%s → '%s': %s",
+            except Exception:
+                logger.exception(
+                    "TransitionValidator: erro ao validar OS #%s → '%s'",
                     getattr(order, "number", "?"),
                     target,
-                    exc,
                 )
-                # Retorna resultado neutro para não quebrar o GET
-                results[target] = ValidationResult().to_dict()
+                # Falha do motor não pode liberar a etapa: vira pendência bloqueante.
+                results[target] = ValidationResult(
+                    hard_blocks=[
+                        ValidationBlock(
+                            code="VALIDATION_ERROR",
+                            message=(
+                                "Não foi possível conferir as pendências desta etapa. "
+                                "Recarregue a página ou avise o suporte."
+                            ),
+                        )
+                    ]
+                ).to_dict()
 
         return results
 
