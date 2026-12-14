@@ -27,13 +27,14 @@ import {
   ReceiptText,
 } from "lucide-react"
 import type { ServiceOrder, ServiceOrderStatus } from "@paddock/types"
-import { SERVICE_ORDER_STATUS_CONFIG, formatCurrency } from "@paddock/utils"
+import { SERVICE_ORDER_STATUS_CONFIG, formatCurrency, nextActionTargets } from "@paddock/utils"
 import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PlacaMercosul } from "@/components/vehicle/PlacaMercosul"
 import { ScrollFade } from "@/components/ui/scroll-fade"
 import { PIPELINE_PHASES, currentPhaseIndex } from "./pipeline"
 import { OverviewSection } from "./OverviewSection"
+import { NextActionCard } from "./NextActionCard"
 import { DocumentsDropdown } from "../_components/DocumentsDropdown"
 import { DadosWorkspace } from "./dados/DadosWorkspace"
 import { PartsTab } from "../_components/tabs/PartsTab"
@@ -205,14 +206,14 @@ export function OSWorkspaceV2({ order }: OSWorkspaceV2Props) {
 
   // A OS vem do servidor; o total lê a consulta viva para mudar quando o orçamento muda.
   const { data: liveOrder } = useServiceOrder(order.id)
-  const totals = liveOrder ?? order
-  const total = Number(totals.parts_total ?? 0) + Number(totals.services_total ?? 0)
+  const current = liveOrder ?? order
+  const total = Number(current.parts_total ?? 0) + Number(current.services_total ?? 0)
   const vehicle = [order.make, order.model].filter(Boolean).join(" ")
 
-  const pendingCount =
-    (order.allowed_transitions ?? []).length > 0
-      ? (order.transition_requirements?.[order.allowed_transitions![0]]?.hard_blocks?.length ?? 0)
-      : 0
+  const nextTarget = nextActionTargets(current)[0]
+  const pendingCount = nextTarget
+    ? (current.transition_requirements?.[nextTarget]?.hard_blocks?.length ?? 0)
+    : 0
 
   return (
     <div className="flex min-h-[calc(100vh-64px)] flex-col">
@@ -383,6 +384,7 @@ export function OSWorkspaceV2({ order }: OSWorkspaceV2Props) {
         </nav>
 
         <main className="min-w-0 flex-1 px-4 py-4 md:px-5 md:py-5">
+          <NextActionCard order={current} onNavigate={goTo} />
           <div key={section} className="animate-section-in">
             {section === "overview" && <OverviewSection order={order} onNavigate={goTo} />}
             {section === "dados" && <DadosWorkspace order={order} />}

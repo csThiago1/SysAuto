@@ -11,7 +11,6 @@ import {
   CalendarClock,
   Car,
   CircleDollarSign,
-  ClipboardList,
   ExternalLink,
   Images,
   User,
@@ -19,7 +18,6 @@ import {
 } from "lucide-react"
 import type { PersonContact, ServiceOrder, ServiceOrderPhoto } from "@paddock/types"
 import { formatCurrency, formatDate } from "@paddock/utils"
-import { TransitionRequirementsPanel } from "../_components/TransitionRequirementsPanel"
 import { useOSPhotos } from "../_hooks/useOSItems"
 import { useVehicleColors } from "../_hooks/useVehicleCatalog"
 import { usePerson } from "@/hooks/usePersons"
@@ -138,16 +136,6 @@ export function OverviewSection({ order, onNavigate }: OverviewSectionProps) {
           </div>
         </InfoCard>
 
-        {/* Pendências / transição — motor existente, casca nova */}
-        <div className="rounded-md border border-border bg-card shadow-card">
-          <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-            <ClipboardList className="h-4 w-4 text-muted-foreground" />
-            <h3 className="text-sm font-medium text-foreground">Próximo passo</h3>
-          </div>
-          <div className="p-4">
-            <TransitionRequirementsPanel order={order} />
-          </div>
-        </div>
       </div>
 
       {/* Coluna lateral */}

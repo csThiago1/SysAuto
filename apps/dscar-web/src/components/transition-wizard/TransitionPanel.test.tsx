@@ -94,6 +94,23 @@ describe("TransitionPanel", () => {
     )
   })
 
+  it("erro do motor (VALIDATION_ERROR) mostra a mensagem e não libera o avanço", () => {
+    mockUseServiceOrder.mockReturnValue({
+      data: orderWith({
+        initial_survey: {
+          ...open,
+          hard_blocks: [
+            { code: "VALIDATION_ERROR", message: "Não foi possível conferir as pendências desta etapa." },
+          ],
+        },
+      }),
+      isLoading: false,
+    })
+    render(<TransitionPanel orderId="os-1" target="initial_survey" onSuccess={vi.fn()} />)
+    expect(screen.getAllByText(/Não foi possível conferir as pendências desta etapa/).length).toBeGreaterThan(0)
+    expect(screen.queryByRole("button", { name: /avançar para/i })).not.toBeInTheDocument()
+  })
+
   it("sem bloqueios, avançar chama a mutation e depois onSuccess", async () => {
     mockUseServiceOrder.mockReturnValue({
       data: orderWith({ initial_survey: { ...open, can_proceed: true, hard_blocks: [] } }),
