@@ -9,7 +9,7 @@ import logging
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.authentication.models import GlobalUser
 from apps.pricing_catalog.models import (

@@ -7,7 +7,7 @@ from unittest import mock
 
 from django.test import override_settings
 from django.urls import clear_url_caches
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework.test import APIClient
 
 from apps.authentication.models import GlobalUser

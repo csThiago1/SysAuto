@@ -1,6 +1,6 @@
 """Tests for Sprint 4 PO matching service."""
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.fiscal.models import NFeEntrada
 from apps.fiscal.services.matching import PurchaseOrderMatchingService

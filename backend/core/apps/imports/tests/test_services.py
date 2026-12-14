@@ -3,7 +3,7 @@ import sys
 import types
 from unittest.mock import MagicMock, patch
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 # ImportService é re-exportado de apps.cilia.dtos
 from apps.imports.services import ImportService

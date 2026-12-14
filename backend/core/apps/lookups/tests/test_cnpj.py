@@ -7,7 +7,7 @@ from httpx import Response
 
 from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase, override_settings
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.lookups.providers import cnpja_open, cnpjws, minhareceita
 from apps.lookups.service import QUOTAS, cache_key, lookup

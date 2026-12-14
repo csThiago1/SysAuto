@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.cilia.normalization import normalize_parsed_budget
 from apps.cilia.sources.cilia_parser import CiliaParser

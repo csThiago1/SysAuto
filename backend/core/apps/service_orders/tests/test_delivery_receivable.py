@@ -4,7 +4,7 @@ import hashlib
 from decimal import Decimal
 
 from django.utils import timezone
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.accounts_receivable.models import ReceivableDocument, ReceivableOrigin
 from apps.accounts_receivable.services import ReceivableDocumentService

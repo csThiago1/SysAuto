@@ -1,7 +1,7 @@
 """Testes do SupplierProfile — TenantTestCase pra rodar no schema tenant_test."""
 import pytest
 from django.db import IntegrityError
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.persons.models import (
     Person, PersonRole, SupplierProfile, RolePessoa, TipoPessoa,

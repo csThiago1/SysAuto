@@ -3,7 +3,7 @@ from httpx import Response
 
 from django.core.cache import cache
 from django.test import override_settings
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework.test import APIClient
 
 LOCMEM = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

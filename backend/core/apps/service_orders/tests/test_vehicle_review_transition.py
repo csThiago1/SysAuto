@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework.exceptions import ValidationError
 from rest_framework.test import APIClient
 

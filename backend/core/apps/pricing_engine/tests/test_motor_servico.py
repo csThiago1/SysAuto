@@ -13,7 +13,7 @@ from datetime import date
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.pricing_engine.models import CalculoCustoSnapshot, MargemOperacao
 from apps.pricing_engine.services.custo_hora import CustoHora

@@ -13,7 +13,7 @@ from decimal import Decimal
 from unittest import mock
 
 from django.core.exceptions import ValidationError
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.accounting.models import JournalEntry
 from apps.accounting.tests.base import make_account

@@ -8,7 +8,7 @@ de runtime é coberto por test_backfill_skipped_when_no_model.
 """
 import pytest
 from django.apps import apps as django_apps
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.persons.migrations._backfill_helpers import (
     backfill_suppliers_to_persons,

@@ -10,7 +10,7 @@ import hashlib
 import uuid
 from datetime import date
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework.test import APIClient
 
 from apps.accounts_receivable.models import ReceivableDocument

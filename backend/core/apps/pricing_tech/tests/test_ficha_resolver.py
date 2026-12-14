@@ -7,7 +7,7 @@ Testa FichaTecnicaService.resolver() com fallback por tipo_pintura.
 import hashlib
 import logging
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.authentication.models import GlobalUser
 from apps.pricing_catalog.models import (

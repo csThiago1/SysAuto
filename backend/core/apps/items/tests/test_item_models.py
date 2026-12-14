@@ -7,7 +7,7 @@ Tests for ItemOperationType, LaborCategory, and ItemOperation models.
 from __future__ import annotations
 
 from django.db import IntegrityError
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.items.models import ItemOperation, ItemOperationType, LaborCategory
 

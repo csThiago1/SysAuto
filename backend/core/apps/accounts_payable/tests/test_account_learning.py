@@ -9,7 +9,7 @@ import hashlib
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework.test import APIClient
 
 from apps.accounting.models.account_suggestion import AccountSuggestionRule, SuggestionSource

@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from django.db import transaction
 from django.test import TestCase
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 
 class ServiceOrderVersionModelTest(TenantTestCase):

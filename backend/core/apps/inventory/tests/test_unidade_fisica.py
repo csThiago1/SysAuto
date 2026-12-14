@@ -7,7 +7,7 @@ Requer make dev (Docker + PostgreSQL) para rodar.
 import hashlib
 from decimal import Decimal
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.authentication.models import GlobalUser
 from apps.inventory.models import UnidadeFisica

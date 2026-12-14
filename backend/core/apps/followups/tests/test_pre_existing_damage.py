@@ -7,7 +7,7 @@ A regra-semente vem da data migration; os testes usam a regra real do banco.
 import hashlib
 
 from django.utils import timezone
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.authentication.models import GlobalUser
 from apps.followups import services

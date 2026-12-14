@@ -4,7 +4,7 @@ import hashlib
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.accounting.models import JournalEntry
 from apps.accounting.models.chart_of_accounts import AccountType, ChartOfAccount, NatureType

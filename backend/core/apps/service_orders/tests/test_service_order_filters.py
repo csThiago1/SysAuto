@@ -8,7 +8,7 @@ devolvia todas as OS da oficina em vez das do cliente/veículo pedido.
 
 import hashlib
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework.test import APIClient
 
 from apps.authentication.models import GlobalUser

@@ -10,7 +10,7 @@ from httpx import Response
 from django.core.cache import cache
 from django.test import override_settings
 from django.utils import timezone
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework.test import APIClient
 
 from apps.lookups.providers import apiplacas

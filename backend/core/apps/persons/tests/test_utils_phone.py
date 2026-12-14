@@ -13,7 +13,7 @@ def test_normalize_phone() -> None:
     assert normalize_phone("55991234567") == "55991234567"
 
 
-from django_tenants.test.cases import TenantTestCase  # noqa: E402
+from apps.tests.base import TenantTestCase  # noqa: E402
 
 from apps.persons.models import Person, PersonContact  # noqa: E402
 from apps.persons.serializers import PersonContactSerializer  # noqa: E402

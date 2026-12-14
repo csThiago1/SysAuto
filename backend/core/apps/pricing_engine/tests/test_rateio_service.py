@@ -7,7 +7,7 @@ Testa RateioService.por_hora() com ParametroRateio e DespesaRecorrente reais no 
 from datetime import date
 from decimal import Decimal
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.pricing_engine.models import ParametroRateio
 from apps.pricing_engine.services import ParametroRateioNaoDefinido, RateioService

@@ -1,7 +1,7 @@
 """Dicionário de peças do orçamento — normalização, casamento de regra e seed."""
 
 from django.test import SimpleTestCase
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.service_orders.checklist_constants import PANEL_KEYS
 from apps.service_orders.models import BudgetPanelRule

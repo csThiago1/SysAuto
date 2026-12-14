@@ -7,7 +7,7 @@ Testa FichaTecnicaService.aplicar_multiplicadores().
 import logging
 from decimal import Decimal
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.pricing_tech.services import FichaResolvida, FichaTecnicaService
 

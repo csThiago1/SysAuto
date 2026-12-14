@@ -9,7 +9,7 @@ import time
 import uuid
 
 import jwt as pyjwt
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 

@@ -6,7 +6,7 @@ Testa constraints e validators dos models do Motor de Orçamentos.
 import logging
 
 from django.core.exceptions import ValidationError
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.pricing_profile.models import (
     CategoriaTamanho,

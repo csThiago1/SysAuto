@@ -1,7 +1,7 @@
 """Testes para PaymentService.record()."""
 from decimal import Decimal
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.payments.models import Payment
 from apps.payments.services import PaymentService

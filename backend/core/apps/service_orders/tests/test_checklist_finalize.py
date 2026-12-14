@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from django.template.loader import render_to_string
 from django.test import override_settings
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework.test import APIClient
 
 from apps.authentication.models import GlobalUser

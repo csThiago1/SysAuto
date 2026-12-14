@@ -7,7 +7,7 @@ Requer make dev (Docker + PostgreSQL) para rodar.
 """
 from decimal import Decimal
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.inventory.models import LoteInsumo, UnidadeFisica
 from apps.pricing_engine.services.custo_base import (

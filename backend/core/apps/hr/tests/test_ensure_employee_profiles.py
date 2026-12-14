@@ -3,7 +3,7 @@ from io import StringIO
 
 from django.core.management import call_command
 from django.utils import timezone
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.authentication.models import GlobalUser
 from apps.hr.models import Employee

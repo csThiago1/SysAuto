@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Any
 
 from django.utils import timezone
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework.test import APIClient
 
 from apps.accounts_payable.models import DocumentStatus, PayableDocument

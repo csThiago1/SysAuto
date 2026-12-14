@@ -7,7 +7,7 @@ Testa constraints e criação dos models do catálogo técnico.
 import logging
 
 from django.db import IntegrityError
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.pricing_catalog.models import (
     AliasServico,

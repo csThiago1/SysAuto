@@ -1,7 +1,7 @@
 """Tests for resolving fiscal recipients from service orders."""
 import hashlib
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.authentication.models import GlobalUser
 from apps.fiscal.services.fiscal_service import FiscalService

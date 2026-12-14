@@ -1,4 +1,4 @@
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from apps.persons.models import Person, PersonRole, ClientProfile
 from apps.persons.serializers import PersonDetailSerializer, PersonCreateUpdateSerializer
 

@@ -8,7 +8,7 @@ Testa match exato e fuzzy do AliasMatcher com mocks para embed_text
 import logging
 from unittest.mock import patch
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.pricing_catalog.models import (
     AliasServico,

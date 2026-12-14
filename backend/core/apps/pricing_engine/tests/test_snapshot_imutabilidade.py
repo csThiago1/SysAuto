@@ -7,7 +7,7 @@ save() levanta ValueError se campos de decomposição forem alterados.
 """
 from decimal import Decimal
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.pricing_engine.models import CalculoCustoSnapshot
 from apps.pricing_profile.models import Empresa

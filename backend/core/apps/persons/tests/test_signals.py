@@ -1,5 +1,5 @@
 """Testes do signal auto_create_profile_for_role."""
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.persons.models import (
     Person, PersonRole, SupplierProfile, ExpertProfile, ClientProfile,

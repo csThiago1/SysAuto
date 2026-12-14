@@ -7,7 +7,7 @@ O cliente LLM é sempre mockado — nenhum teste faz chamada de rede.
 from unittest.mock import patch
 
 from django.test import SimpleTestCase, override_settings
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.accounting.models.account_suggestion import AccountSuggestionRule, SuggestionSource
 from apps.accounting.models.chart_of_accounts import AccountType, ChartOfAccount, NatureType

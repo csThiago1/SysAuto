@@ -1,4 +1,4 @@
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from apps.persons.models import Person, ClientProfile, BrokerOffice, BrokerPerson
 
 

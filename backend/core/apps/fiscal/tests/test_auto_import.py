@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.fiscal.models import NFeEntrada, NFeEntradaItem
 from apps.fiscal.services.auto_import import NFeEntradaAutoImportService

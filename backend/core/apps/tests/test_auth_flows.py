@@ -32,7 +32,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import jwt as pyjwt
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework.test import APIClient
 
 from apps.authentication.models import GlobalUser

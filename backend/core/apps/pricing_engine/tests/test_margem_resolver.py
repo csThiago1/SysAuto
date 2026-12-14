@@ -7,7 +7,7 @@ Testa MargemResolver.para_servico() e para_peca() com dados reais no banco.
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.pricing_engine.models import MargemOperacao, MarkupPeca
 from apps.pricing_engine.services.margem import MargemNaoDefinida, MargemResolver

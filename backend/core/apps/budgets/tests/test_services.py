@@ -4,7 +4,7 @@ and BudgetService state machine.
 
 from __future__ import annotations
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.budgets.models import Budget, BudgetVersion, BudgetVersionItem
 from apps.documents.pdf_service import PDFService

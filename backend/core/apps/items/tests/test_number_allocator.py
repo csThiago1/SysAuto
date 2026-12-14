@@ -1,7 +1,7 @@
 """Tests for NumberAllocator with NumberSequence model."""
 from __future__ import annotations
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.items.models import NumberSequence
 from apps.items.services import NumberAllocator

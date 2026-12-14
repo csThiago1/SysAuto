@@ -2,7 +2,7 @@
 Paddock Solutions — HR: Testes de admissão de colaborador
 Verifica que a admissão cria automaticamente um Person com role EMPLOYEE.
 """
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework.test import APIClient
 
 from apps.authentication.models import GlobalUser

@@ -12,7 +12,7 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import jwt as pyjwt
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 

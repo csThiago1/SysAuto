@@ -1,5 +1,5 @@
 """Testes do ExpertProfile + role EXPERT."""
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.persons.models import (
     Person, PersonRole, ExpertProfile, RolePessoa, TipoPessoa,

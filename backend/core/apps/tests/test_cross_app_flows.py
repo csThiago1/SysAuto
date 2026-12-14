@@ -25,7 +25,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.db.models import Max
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework.test import APIClient
 
 from apps.accounting.models import ChartOfAccount, CostCenter, FiscalPeriod

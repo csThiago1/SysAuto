@@ -4,7 +4,7 @@ import hashlib
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.authentication.models import GlobalUser
 from apps.service_orders.checklist_constants import PANEL_KEYS

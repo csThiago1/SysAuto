@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Any
 from unittest.mock import patch
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.fiscal.clients.focus_nfe_client import FocusResponse
 from apps.fiscal.exceptions import NfeBuilderError

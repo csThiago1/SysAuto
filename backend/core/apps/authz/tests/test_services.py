@@ -1,5 +1,5 @@
 """Testes para authz.services.user_has_perm."""
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.authentication.models import GlobalUser
 from apps.authz.models import Permission, Role, RolePermission, UserPermission, UserRole

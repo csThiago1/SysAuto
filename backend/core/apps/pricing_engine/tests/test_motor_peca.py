@@ -9,7 +9,7 @@ from datetime import date
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 
 from apps.pricing_engine.models import CalculoCustoSnapshot, MargemOperacao, MarkupPeca
 from apps.pricing_engine.services.motor import (

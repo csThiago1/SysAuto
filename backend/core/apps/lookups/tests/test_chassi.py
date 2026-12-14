@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from django.test import override_settings
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework.response import Response
 from rest_framework.test import APIClient
 

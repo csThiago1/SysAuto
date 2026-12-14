@@ -1,4 +1,4 @@
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from apps.insurers.models import Insurer, InsurerTenantProfile
 
 
