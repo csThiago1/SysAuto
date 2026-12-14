@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { PdfShareActions, isTouchDevice } from "./PdfShareActions"
 import {
   FileText,
   ShieldCheck,
@@ -10,6 +11,7 @@ import {
   ChevronDown,
   ChevronRight,
   Eye,
+  Printer,
 } from "lucide-react"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
@@ -18,6 +20,7 @@ import { useDocumentHistory } from "@/hooks/useDocuments"
 import { Button } from "@/components/ui/button"
 
 const TYPE_ICONS: Record<PDFDocumentType, typeof FileText> = {
+  os_cliente: Printer,
   os_report: FileText,
   warranty: ShieldCheck,
   settlement: CheckCircle,
@@ -31,6 +34,8 @@ interface Props {
 export function DocumentHistorySection({ order }: Props) {
   const { data: history, isLoading } = useDocumentHistory(order.id)
   const [expandedType, setExpandedType] = useState<PDFDocumentType | null>(null)
+  // No celular o PDF não abre em aba (prende no app instalado): mostra o compartilhar na linha
+  const [sharingId, setSharingId] = useState<string | null>(null)
 
   if (isLoading) {
     return (
@@ -56,19 +61,19 @@ export function DocumentHistorySection({ order }: Props) {
     grouped[key].sort((a, b) => b.version - a.version)
   }
 
-  async function handleDownload(docId: string) {
-    const res = await fetch(`/api/proxy/documents/${docId}/download/`)
-    const blob = await res.blob()
-    const url = URL.createObjectURL(blob)
-    window.open(url, "_blank")
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  function handleDownload(docId: string) {
+    if (isTouchDevice()) {
+      setSharingId(docId)
+      return
+    }
+    window.open(`/api/proxy/documents/${docId}/download/`, "_blank", "noopener")
   }
 
   return (
     <div className="bg-muted/50 border border-border rounded-md shadow-sm overflow-hidden">
       <div className="flex items-center gap-2 px-5 py-3 border-b border-border bg-muted/30">
         <FileText className="h-4 w-4 text-muted-foreground" />
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-foreground/60">
+        <h2 className="label-mono">
           Documentos Gerados
         </h2>
         {docs.length > 0 && (
@@ -144,6 +149,21 @@ export function DocumentHistorySection({ order }: Props) {
                     </div>
                   </div>
 
+                  {versions.map((v) =>
+                    v.id === sharingId ? (
+                      <div
+                        key={v.id}
+                        className="flex items-center justify-between gap-2 border-t border-border px-4 py-3"
+                      >
+                        <span className="text-xs text-muted-foreground">v{v.version}</span>
+                        <PdfShareActions
+                          docId={v.id}
+                          filename={`OS ${order.number} - ${v.document_type_display} v${v.version}.pdf`}
+                          size="sm"
+                        />
+                      </div>
+                    ) : null,
+                  )}
                   {isExpanded && hasOlderVersions && (
                     <div className="border-t border-white/5 bg-white/[0.02]">
                       {versions.slice(1).map((doc) => (

@@ -1,6 +1,7 @@
 """
 Paddock Solutions — Accounts Receivable Filters
 """
+
 import django_filters
 
 from .models import ReceivableDocument
@@ -14,7 +15,8 @@ class ReceivableDocumentFilter(django_filters.FilterSet):
     customer_id = django_filters.UUIDFilter(field_name="customer_id")
     due_date_gte = django_filters.DateFilter(field_name="due_date", lookup_expr="gte")
     due_date_lte = django_filters.DateFilter(field_name="due_date", lookup_expr="lte")
-    search = django_filters.CharFilter(field_name="description", lookup_expr="icontains")
+    competence_date_gte = django_filters.DateFilter(field_name="competence_date", lookup_expr="gte")
+    competence_date_lte = django_filters.DateFilter(field_name="competence_date", lookup_expr="lte")
 
     class Meta:
         model = ReceivableDocument
@@ -24,5 +26,6 @@ class ReceivableDocumentFilter(django_filters.FilterSet):
             "customer_id",
             "due_date_gte",
             "due_date_lte",
-            "search",
+            "competence_date_gte",
+            "competence_date_lte",
         ]

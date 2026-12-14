@@ -197,6 +197,7 @@ REST_FRAMEWORK = {
         "anon": "20/minute",
         "user": "200/minute",
     },
+    "EXCEPTION_HANDLER": "config.exception_handler.exception_handler",
 }
 
 # ─── drf-spectacular (Swagger) ────────────────────────────────────────────────
@@ -290,6 +291,9 @@ CHANNEL_LAYERS = {
         },
     },
 }
+
+# Tempo real: desligado por padrão; dev.py liga.
+REALTIME_ENABLED = config("REALTIME_ENABLED", default=False, cast=bool)
 
 # ─── Cache ────────────────────────────────────────────────────────────────────
 CACHES = {

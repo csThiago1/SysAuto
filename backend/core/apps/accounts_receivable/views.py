@@ -4,10 +4,18 @@ Paddock Solutions — Accounts Receivable Views
 ViewSets para Contas a Receber.
 Regras de negocio ficam em services.py — nunca aqui.
 """
+
 import logging
+from decimal import Decimal
 from typing import Any
 
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
+
+from django.db.models import F, Prefetch, Q, Sum
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import filters, status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -18,12 +26,15 @@ from rest_framework.viewsets import ModelViewSet
 from apps.authentication.permissions import IsConsultantOrAbove, IsManagerOrAbove
 
 from .filters import ReceivableDocumentFilter
-from .models import ReceivableDocument
+from .models import ReceivableDocument, ReceivableReceipt, ReceivableStatus
 from .serializers import (
     CreateReceivableDocumentSerializer,
     ReceivableDocumentListSerializer,
     ReceivableDocumentSerializer,
+    ReceivableReceiptSerializer,
+    RecordReceiptBatchSerializer,
     RecordReceiptSerializer,
+    ReverseReceiptSerializer,
 )
 from .services import ReceivableDocumentService
 
@@ -42,19 +53,29 @@ class ReceivableDocumentViewSet(ModelViewSet):
     destroy       DELETE /accounts-receivable/documents/{id}/       → 405 (usar cancel)
     receive       POST /accounts-receivable/documents/{id}/receive/ → RecordReceiptSerializer
     cancel        POST /accounts-receivable/documents/{id}/cancel/  → {"reason": "..."}
+    receive-batch POST /accounts-receivable/documents/receive-batch/ → RecordReceiptBatchSerializer
+    reverse       POST /accounts-receivable/documents/{id}/receipts/{receipt_id}/reverse/
     """
 
     queryset = (
         ReceivableDocument.objects.filter(is_active=True)
         .select_related("cost_center", "cancelled_by")
-        .prefetch_related("receipts")
+        .prefetch_related(
+            Prefetch("receipts", queryset=ReceivableReceipt.objects.select_related("reversed_by"))
+        )
     )
     permission_classes = [IsAuthenticated, IsConsultantOrAbove]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = ReceivableDocumentFilter
     search_fields = ["description", "document_number", "customer_name"]
     ordering_fields = ["due_date", "amount", "status", "created_at"]
-    ordering = ["due_date"]
+    ordering = ["due_date", "created_at"]
+
+    def get_permissions(self) -> list:  # type: ignore[override]
+        """Edicao do titulo e de gerente para cima."""
+        if self.action in ("update", "partial_update"):
+            return [IsAuthenticated(), IsManagerOrAbove()]
+        return super().get_permissions()
 
     def get_serializer_class(self) -> type:
         """Retorna serializer adequado para cada acao."""
@@ -92,9 +113,7 @@ class ReceivableDocumentViewSet(ModelViewSet):
                 str(data["service_order_id"]) if data.get("service_order_id") else None
             ),
             document_number=data.get("document_number", ""),
-            cost_center_id=(
-                str(data["cost_center_id"]) if data.get("cost_center_id") else None
-            ),
+            cost_center_id=(str(data["cost_center_id"]) if data.get("cost_center_id") else None),
             notes=data.get("notes", ""),
             user=request.user,
         )
@@ -129,6 +148,42 @@ class ReceivableDocumentViewSet(ModelViewSet):
             status=status.HTTP_405_METHOD_NOT_ALLOWED,
         )
 
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    @action(detail=False, methods=["get"], url_path="summary")
+    def summary(self, request: Request) -> Response:
+        """
+        Totais dos cartoes da lista, somados no banco sobre todos os titulos ativos.
+
+        GET /accounts-receivable/documents/summary/
+
+        Args:
+            request: Request autenticado.
+
+        Returns:
+            Response com total_open, total_overdue, settled_this_month e due_today.
+        """
+        today = timezone.localdate()
+        remaining = F("amount") - F("amount_received")
+        is_open = Q(status__in=[ReceivableStatus.OPEN, ReceivableStatus.PARTIAL])
+        totals = self.get_queryset().aggregate(
+            total_open=Sum(remaining, filter=is_open),
+            total_overdue=Sum(
+                remaining,
+                filter=Q(due_date__lt=today)
+                & ~Q(status__in=[ReceivableStatus.RECEIVED, ReceivableStatus.CANCELLED]),
+            ),
+            settled_this_month=Sum(
+                "amount_received",
+                filter=Q(
+                    status=ReceivableStatus.RECEIVED,
+                    due_date__year=today.year,
+                    due_date__month=today.month,
+                ),
+            ),
+            due_today=Sum(remaining, filter=is_open & Q(due_date=today)),
+        )
+        return Response({key: str(value or Decimal("0.00")) for key, value in totals.items()})
+
     @action(
         detail=False,
         methods=["post"],
@@ -149,12 +204,23 @@ class ReceivableDocumentViewSet(ModelViewSet):
             Response com lista de ReceivableDocumentListSerializer dos titulos criados.
         """
         data = request.data.copy()
-        num_parcelas = int(data.pop("num_parcelas", 1))
-        interval_days = int(data.pop("interval_days", 30))
+        try:
+            num_parcelas = int(data.pop("num_parcelas", 1))
+            interval_days = int(data.pop("interval_days", 30))
+        except (TypeError, ValueError, OverflowError):
+            return Response(
+                {"detail": ["num_parcelas e interval_days devem ser numeros inteiros."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         if num_parcelas < 1 or num_parcelas > 12:
             return Response(
-                {"num_parcelas": "Deve ser entre 1 e 12."},
+                {"num_parcelas": ["Deve ser entre 1 e 12."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not 1 <= interval_days <= 365:
+            return Response(
+                {"interval_days": ["Deve ser entre 1 e 365."]},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -193,12 +259,13 @@ class ReceivableDocumentViewSet(ModelViewSet):
         Returns:
             Response com dados do recebimento registrado.
         """
+        document = self.get_object()
         serializer = RecordReceiptSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
         receipt = ReceivableDocumentService.record_receipt(
-            document_id=str(pk),
+            document_id=str(document.id),
             receipt_date=data["receipt_date"],
             amount=data["amount"],
             payment_method=data.get("payment_method", "pix"),
@@ -207,12 +274,83 @@ class ReceivableDocumentViewSet(ModelViewSet):
             user=request.user,
         )
 
-        from .serializers import ReceivableReceiptSerializer
-
         return Response(
             ReceivableReceiptSerializer(receipt).data,
             status=status.HTTP_201_CREATED,
         )
+
+    @action(
+        methods=["post"],
+        detail=False,
+        url_path="receive-batch",
+        permission_classes=[IsAuthenticated, IsManagerOrAbove],
+    )
+    def receive_batch(self, request: Request) -> Response:
+        """
+        Baixa varios titulos pelo saldo, numa transacao so (ou todos ou nenhum).
+
+        POST /accounts-receivable/documents/receive-batch/
+        Body: { document_ids, receipt_date, payment_method, bank_account, notes }
+
+        Args:
+            request: Request com os ids dos titulos e os dados comuns da baixa.
+
+        Returns:
+            Response com count, total, without_journal_entry e os recebimentos.
+        """
+        serializer = RecordReceiptBatchSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        receipts = ReceivableDocumentService.record_receipts_batch(
+            **serializer.validated_data, user=request.user
+        )
+
+        return Response(
+            {
+                "count": len(receipts),
+                "total": str(sum((receipt.amount for receipt in receipts), Decimal("0.00"))),
+                "without_journal_entry": sum(1 for r in receipts if not r.journal_entry_id),
+                "receipts": ReceivableReceiptSerializer(receipts, many=True).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+    @action(
+        methods=["post"],
+        detail=True,
+        url_path=r"receipts/(?P<receipt_id>[0-9a-f-]{36})/reverse",
+        permission_classes=[IsAuthenticated, IsManagerOrAbove],
+    )
+    def reverse_receipt(
+        self, request: Request, pk: str | None = None, receipt_id: str | None = None
+    ) -> Response:
+        """
+        Estorna uma baixa do titulo (a baixa fica inativa, nunca apagada).
+
+        POST /accounts-receivable/documents/{id}/receipts/{receipt_id}/reverse/
+        Body: { "reason": "..." }
+
+        Args:
+            request: Request com o motivo do estorno.
+            pk: UUID do titulo a receber.
+            receipt_id: UUID da baixa, que precisa ser desse titulo.
+
+        Returns:
+            Response com ReceivableDocumentSerializer do titulo recalculado.
+        """
+        document = self.get_object()
+        get_object_or_404(document.receipts, id=receipt_id)
+        serializer = ReverseReceiptSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        ReceivableDocumentService.reverse_receipt(
+            document_id=str(document.id),
+            receipt_id=str(receipt_id),
+            reason=serializer.validated_data["reason"],
+            user=request.user,
+        )
+
+        return Response(ReceivableDocumentSerializer(self.get_object()).data)
 
     @action(
         methods=["post"],
@@ -234,17 +372,16 @@ class ReceivableDocumentViewSet(ModelViewSet):
         Returns:
             Response com ReceivableDocumentSerializer do titulo cancelado.
         """
-        reason = request.data.get("reason", "")
-        if not reason:
-            return Response(
-                {"reason": "O motivo do cancelamento e obrigatorio."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        document = self.get_object()
+        # mesmo formato do motivo do estorno: obrigatorio, ate 200 (tamanho da coluna)
+        serializer = ReverseReceiptSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
 
-        document = ReceivableDocumentService.cancel_receivable(
-            document_id=str(pk),
-            reason=reason,
+        ReceivableDocumentService.cancel_receivable(
+            document_id=str(document.id),
+            reason=serializer.validated_data["reason"],
             user=request.user,
         )
 
-        return Response(ReceivableDocumentSerializer(document).data)
+        # busca de novo: as baixas estornadas vem com quem estornou, sem consulta por baixa
+        return Response(ReceivableDocumentSerializer(self.get_object()).data)

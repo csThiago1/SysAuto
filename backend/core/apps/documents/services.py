@@ -20,9 +20,10 @@ logger = logging.getLogger(__name__)
 
 _PREVIEW_LOADERS = {
     DocumentType.OS_REPORT: lambda oid, **kw: OSDataLoader.load_os_report(oid),
+    DocumentType.OS_CLIENTE: lambda oid, **kw: OSDataLoader.load_os_cliente(oid),
     DocumentType.WARRANTY: lambda oid, **kw: OSDataLoader.load_warranty(oid),
     DocumentType.SETTLEMENT: lambda oid, **kw: OSDataLoader.load_settlement(oid),
-    DocumentType.RECEIPT: lambda oid, **kw: OSDataLoader.load_receipt(oid, kw["receivable_id"]),
+    DocumentType.RECEIPT: lambda oid, **kw: OSDataLoader.load_receipt(oid, kw.get("receivable_id")),
 }
 
 
@@ -45,6 +46,17 @@ class DocumentService:
         from apps.service_orders.models import ServiceOrder, ServiceOrderActivityLog
 
         order = ServiceOrder.objects.get(pk=order_id, is_active=True)
+
+        # Mesmo conteúdo da última versão: devolve ela em vez de criar outra a cada clique
+        latest = (
+            DocumentGeneration.objects.filter(
+                service_order=order, document_type=document_type, receivable_id=receivable_id
+            )
+            .order_by("-version")
+            .first()
+        )
+        if latest and latest.data_snapshot == data:
+            return latest
 
         current_max = DocumentGeneration.objects.filter(
             service_order=order,

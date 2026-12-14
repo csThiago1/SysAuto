@@ -12,7 +12,15 @@ from apps.documents.data_loaders import OSDataLoader
 from apps.persons.models import Person, PersonRole
 from apps.service_orders.models import ServiceOrder, ServiceOrderStatus
 
-_ENVELOPE_KEYS = {"company", "logo_base64", "logo_black_base64", "order", "location_date"}
+_ENVELOPE_KEYS = {
+    "company",
+    "logo_base64",
+    "logo_black_base64",
+    "order",
+    "location_date",
+    "ticket_logo",
+    "watermark_tile",
+}
 
 
 class OSDataLoaderEnvelopeTestCase(TenantTestCase):
@@ -43,11 +51,41 @@ class OSDataLoaderEnvelopeTestCase(TenantTestCase):
     def test_load_os_report_keeps_envelope(self) -> None:
         self._assert_envelope(OSDataLoader.load_os_report(self.order.pk))
 
+    def test_load_os_cliente_has_customer_and_totals(self) -> None:
+        data = OSDataLoader.load_os_cliente(self.order.pk)
+        self._assert_envelope(data)
+        assert data["customer"]["name"] == "Cliente PDF Loader"
+        assert {"parts", "services", "grand_total"} <= data["totals"].keys()
+
+    def test_load_os_cliente_discount_blank_when_zero(self) -> None:
+        from apps.service_orders.models import ServiceOrderLabor
+
+        ServiceOrderLabor.objects.create(
+            service_order=self.order, description="Banho", quantity=1, unit_price=Decimal("8000"), discount=Decimal("4000")
+        )
+        ServiceOrderLabor.objects.create(
+            service_order=self.order, description="Higienização", quantity=1, unit_price=Decimal("800")
+        )
+        discounts = {s["description"]: s["discount"] for s in OSDataLoader.load_os_cliente(self.order.pk)["services"]}
+        assert discounts == {"Banho": "4000.00", "Higienização": ""}
+
+    def test_generate_reuses_version_when_data_unchanged(self) -> None:
+        from apps.documents.services import DocumentService
+
+        data = OSDataLoader.load_os_cliente(self.order.pk)
+        first = DocumentService.generate(self.order.pk, "os_cliente", data, self.user)
+        again = DocumentService.generate(self.order.pk, "os_cliente", dict(data), self.user)
+        assert again.pk == first.pk
+
+        changed = {**data, "observations": "Cliente pediu orçamento da lanterna"}
+        assert DocumentService.generate(self.order.pk, "os_cliente", changed, self.user).version == 2
+
     def test_load_warranty_keeps_envelope(self) -> None:
         self._assert_envelope(OSDataLoader.load_warranty(self.order.pk))
 
     def test_load_settlement_keeps_envelope(self) -> None:
         self._assert_envelope(OSDataLoader.load_settlement(self.order.pk))
+        assert "parts" in OSDataLoader.load_settlement(self.order.pk)
 
     def test_load_receipt_keeps_envelope(self) -> None:
         receivable = ReceivableDocumentService.create_receivable(
@@ -62,3 +100,5 @@ class OSDataLoaderEnvelopeTestCase(TenantTestCase):
             user=self.user,
         )
         self._assert_envelope(OSDataLoader.load_receipt(self.order.pk, receivable.pk))
+        # Sem receivable_id (menu Documentos), usa o título mais recente da OS
+        assert OSDataLoader.load_receipt(self.order.pk)["payment"]["amount"] == "100.00"

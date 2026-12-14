@@ -4,6 +4,8 @@
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { formatCurrency } from "@paddock/utils";
+import { z } from "zod";
 import type {
   PaginatedResponse,
   PayableDocumentListItem,
@@ -14,6 +16,7 @@ import type {
   ReceivableDocumentListItem,
   CreateReceivablePayload,
   RecordReceiptPayload,
+  RecordReceiptsBatchPayload,
 } from "@paddock/types"
 import { apiFetch, fetchList } from "@/lib/api";
 import type { ApiSchema } from "@/types"
@@ -69,6 +72,27 @@ export function usePayableDocument(
     queryKey: financeiroKeys.payable.document(id),
     queryFn: () => apiFetch<PayableDocument>(`${AP}/documents/${id}/`),
     enabled: Boolean(id),
+  });
+}
+
+// Totais dos cartões das listas — somados no backend (não só a 1ª página).
+const documentsSummarySchema = z.object({
+  total_open: z.string(),
+  total_overdue: z.string(),
+  settled_this_month: z.string(),
+  due_today: z.string(),
+});
+export type DocumentsSummary = z.infer<typeof documentsSummarySchema>;
+
+export function usePayableSummary(): ReturnType<
+  typeof useQuery<DocumentsSummary>
+> {
+  return useQuery<DocumentsSummary>({
+    queryKey: [...financeiroKeys.payable.allDocuments(), "summary"],
+    queryFn: async () =>
+      documentsSummarySchema.parse(
+        await apiFetch<unknown>(`${AP}/documents/summary/`)
+      ),
   });
 }
 
@@ -255,16 +279,62 @@ export function useCreateSupplier(): ReturnType<
 
 // ── Accounts Receivable hooks ─────────────────────────────────────────────────
 
+const receivableListPageSchema = z.object({
+  count: z.number(),
+  next: z.string().nullable(),
+  results: z.array(
+    z.object({
+      id: z.string(),
+      customer_name: z.string(),
+      description: z.string(),
+      document_number: z.string(),
+      due_date: z.string(),
+      // opcionais até o backend desta fatia estar publicado (o front sobe antes, pela Vercel)
+      competence_date: z.string().optional(),
+      amount: z.string(),
+      amount_received: z.string(),
+      amount_remaining: z.string(),
+      status: z.enum(["open", "partial", "received", "overdue", "cancelled"]),
+      origin: z.enum(["MAN", "OS", "NFE", "NFCE", "NFSE"]),
+      service_order_id: z.string().nullable().optional(),
+      created_at: z.string(),
+    })
+  ),
+});
+
+// shortcut: carrega todos os títulos do filtro; trocar por filtro de mês quando a tela do mês existir
+export async function fetchAllReceivables(
+  filters: Record<string, string> = {},
+  signal?: AbortSignal
+): Promise<PaginatedResponse<ReceivableDocumentListItem>> {
+  const results: ReceivableDocumentListItem[] = [];
+  for (let page = 1; ; page++) {
+    // filtro mudou no meio: para de pedir as páginas da busca antiga
+    signal?.throwIfAborted();
+    const params = new URLSearchParams({
+      // desempate por created_at: só due_date deixa título repetir ou sumir entre páginas
+      ordering: "due_date,created_at",
+      ...filters,
+      page: String(page),
+      page_size: "200",
+    });
+    const data = receivableListPageSchema.parse(
+      await apiFetch<unknown>(`${AR}/documents/?${params}`)
+    );
+    results.push(...data.results);
+    // "next" aponta para o backend, não para o proxy: serve só de sinal de que há mais
+    if (!data.next || data.results.length === 0) {
+      return { count: data.count, next: null, previous: null, results };
+    }
+  }
+}
+
 export function useReceivableDocuments(
   filters: Record<string, string> = {}
 ): ReturnType<typeof useQuery<PaginatedResponse<ReceivableDocumentListItem>>> {
-  const params = new URLSearchParams(filters).toString();
   return useQuery<PaginatedResponse<ReceivableDocumentListItem>>({
     queryKey: financeiroKeys.receivable.documents(filters),
-    queryFn: () =>
-      apiFetch<PaginatedResponse<ReceivableDocumentListItem>>(
-        `${AR}/documents/${params ? `?${params}` : ""}`
-      ),
+    queryFn: ({ signal }) => fetchAllReceivables(filters, signal),
   });
 }
 
@@ -275,6 +345,18 @@ export function useReceivableDocument(
     queryKey: financeiroKeys.receivable.document(id),
     queryFn: () => apiFetch<ReceivableDocument>(`${AR}/documents/${id}/`),
     enabled: Boolean(id),
+  });
+}
+
+export function useReceivableSummary(): ReturnType<
+  typeof useQuery<DocumentsSummary>
+> {
+  return useQuery<DocumentsSummary>({
+    queryKey: [...financeiroKeys.receivable.allDocuments(), "summary"],
+    queryFn: async () =>
+      documentsSummarySchema.parse(
+        await apiFetch<unknown>(`${AR}/documents/summary/`)
+      ),
   });
 }
 
@@ -332,6 +414,86 @@ export function useRecordReceipt(): ReturnType<
     },
     onError: (err) => {
       toast.error(err.message || "Erro ao registrar recebimento.");
+    },
+  });
+}
+
+const receiptsBatchSchema = z.object({
+  count: z.number(),
+  total: z.string(),
+  without_journal_entry: z.number(),
+});
+export type ReceiptsBatchResult = z.infer<typeof receiptsBatchSchema>;
+
+export function useRecordReceiptsBatch(): ReturnType<
+  typeof useMutation<ReceiptsBatchResult, Error, RecordReceiptsBatchPayload>
+> {
+  const qc = useQueryClient();
+  return useMutation<ReceiptsBatchResult, Error, RecordReceiptsBatchPayload>({
+    mutationFn: async (payload) =>
+      receiptsBatchSchema.parse(
+        await apiFetch<unknown>(`${AR}/documents/receive-batch/`, {
+          method: "POST",
+          body: JSON.stringify(payload),
+        })
+      ),
+    onSuccess: ({ count, total, without_journal_entry: unposted }) => {
+      toast.success(
+        `${count === 1 ? "1 título recebido" : `${count} títulos recebidos`} · ${formatCurrency(total)}`
+      );
+      if (unposted > 0) {
+        toast.warning(
+          unposted === 1
+            ? "1 baixa ficou sem lançamento contábil."
+            : `${unposted} baixas ficaram sem lançamento contábil.`
+        );
+      }
+    },
+    onError: (err) => {
+      toast.error(err.message || "Erro ao registrar os recebimentos.");
+    },
+    // Também no erro: a lista recarregada tira da seleção o título que já foi baixado.
+    // A chave dos documentos é prefixo da lista, do detalhe e do resumo.
+    onSettled: () => {
+      void qc.invalidateQueries({
+        queryKey: financeiroKeys.receivable.allDocuments(),
+      });
+    },
+  });
+}
+
+export function useReverseReceipt(): ReturnType<
+  typeof useMutation<
+    unknown,
+    Error,
+    { documentId: string; receiptId: string; reason: string }
+  >
+> {
+  const qc = useQueryClient();
+  return useMutation<
+    unknown,
+    Error,
+    { documentId: string; receiptId: string; reason: string }
+  >({
+    mutationFn: ({ documentId, receiptId, reason }) =>
+      apiFetch<unknown>(
+        `${AR}/documents/${documentId}/receipts/${receiptId}/reverse/`,
+        {
+          method: "POST",
+          body: JSON.stringify({ reason }),
+        }
+      ),
+    onSuccess: (_, { documentId }) => {
+      void qc.invalidateQueries({
+        queryKey: financeiroKeys.receivable.document(documentId),
+      });
+      void qc.invalidateQueries({
+        queryKey: financeiroKeys.receivable.allDocuments(),
+      });
+      toast.success("Baixa estornada.");
+    },
+    onError: (err) => {
+      toast.error(err.message || "Erro ao estornar a baixa.");
     },
   });
 }

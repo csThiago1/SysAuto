@@ -1,0 +1,53 @@
+{% extends "pdf_engine/_dscar_layout.html" %}
+
+{% block title %}Ordem de Serviço #{{ order.number }}{% endblock %}
+{% block kicker %}{{ order.customer_type_display }}{% endblock %}
+{% block heading %}Ordem de Serviço<br>Nº <span>{{ order.number }}</span>{% endblock %}
+
+{% block content %}
+    <h2>Cliente</h2>
+    <div class="grid">
+        <div class="cell w2"><div class="label">Nome</div><div class="value b">{{ customer.name|default:"—" }}</div></div>
+        <div class="cell"><div class="label">{% if customer.cnpj %}CNPJ{% else %}CPF{% endif %}</div><div class="value">{{ customer.cnpj|default:customer.cpf|default:"—" }}</div></div>
+        <div class="cell"><div class="label">Telefone</div><div class="value">{{ customer.phone|default:"—" }}</div></div>
+    </div>
+    {% if customer.address %}
+    <div class="grid">
+        <div class="cell"><div class="label">Endereço</div><div class="value">{{ customer.address }}</div></div>
+    </div>
+    {% endif %}
+
+    <h2>Veículo</h2>
+    <div class="grid">
+        <div class="cell w2"><div class="label">Modelo</div><div class="value b">{{ vehicle.make }} {{ vehicle.model }}</div></div>
+        <div class="cell"><div class="label">Placa</div><div class="value b">{{ vehicle.plate|default:"—" }}</div></div>
+        <div class="cell"><div class="label">Ano</div><div class="value">{{ vehicle.year|default:"—" }}</div></div>
+        <div class="cell"><div class="label">Cor</div><div class="value">{{ vehicle.color|default:"—" }}</div></div>
+    </div>
+    <div class="grid">
+        <div class="cell"><div class="label">Data de entrada</div><div class="value">{{ order.entry_date|default:"—" }}</div></div>
+        <div class="cell"><div class="label">KM de entrada</div><div class="value">{% if vehicle.mileage_in %}{{ vehicle.mileage_in|floatformat:0 }}{% else %}—{% endif %}</div></div>
+        <div class="cell w2"><div class="label">Consultor</div><div class="value">{{ order.consultor|default:"—" }}</div></div>
+    </div>
+
+    {% include "pdf_engine/_partials/dscar_items.html" %}
+
+    <div class="totals">
+        <table>
+            {% if services %}<tr><td>Serviços</td><td class="r">R$ {{ totals.services|floatformat:"2g" }}</td></tr>{% endif %}
+            {% if parts %}<tr><td>Peças</td><td class="r">R$ {{ totals.parts|floatformat:"2g" }}</td></tr>{% endif %}
+            {% if totals.discount and totals.discount != "0" and totals.discount != "0.00" %}<tr><td>Desconto</td><td class="r">− R$ {{ totals.discount|floatformat:"2g" }}</td></tr>{% endif %}
+            <tr class="pay"><td>VALOR A PAGAR</td><td class="r">R$ {{ totals.grand_total|floatformat:"2g" }}</td></tr>
+        </table>
+    </div>
+
+    {% if observations %}
+    <h2>Observações</h2>
+    <div class="obs">{{ observations }}</div>
+    {% endif %}
+
+    <div class="signatures">
+        <div>{{ customer.name|default:"Cliente" }}<br><span class="muted">Cliente</span></div>
+        <div>{{ company.razao_social|default:"DS Car Centro Automotivo" }}<br><span class="muted">{% if order.consultor %}Consultor: {{ order.consultor }}{% else %}Oficina{% endif %}</span></div>
+    </div>
+{% endblock %}

@@ -1,16 +1,6 @@
-"""MVP financial flow: billing, AR/AP receipts/payments and accounting entries.
-
-DEPRECATED: Supplier consolidado em persons.Person (2026-06-22).
-Testes precisam reescrita para usar Person+role=SUPPLIER.
-"""
+"""MVP financial flow: billing, AR/AP receipts/payments and accounting entries."""
 
 from __future__ import annotations
-
-import pytest
-
-pytestmark = pytest.mark.skip(
-    reason="Supplier model removido — testes pendentes de migração para Person+role=SUPPLIER"
-)
 
 from datetime import date, timedelta
 from decimal import Decimal
@@ -30,6 +20,7 @@ from apps.accounts_receivable.models import (
 from apps.accounts_receivable.services import ReceivableDocumentService
 from apps.fiscal.models import FiscalDocument
 from apps.fiscal.services.fiscal_service import FiscalService
+from apps.persons.models import Person, PersonRole, RolePessoa
 from apps.service_orders.billing import BillingService
 from apps.service_orders.models import (
     ServiceOrder,
@@ -157,7 +148,8 @@ class MvpFinancialFlowTestCase(AccountingTestCase):
         )
         receivable.refresh_from_db()
 
-        supplier = None  # DEPRECATED: Supplier removed; test skipped at module level
+        supplier = Person.objects.create(full_name="Fornecedor MVP")
+        PersonRole.objects.create(person=supplier, role=RolePessoa.FORNECEDOR)
         payable = PayableDocumentService.create_payable(
             supplier_id=str(supplier.id),
             description="NF-e de entrada MVP",
@@ -166,6 +158,7 @@ class MvpFinancialFlowTestCase(AccountingTestCase):
             competence_date=date.today(),
             document_number="NFE-ENT-001",
             origin=PayableOrigin.NFE_IN,
+            expense_account_id=str(self.account_expense.id),
             user=self.admin,
         )
         first_payment = PayableDocumentService.record_payment(
@@ -194,5 +187,5 @@ class MvpFinancialFlowTestCase(AccountingTestCase):
         )
         self.assertEqual(
             JournalEntry.objects.filter(origin=JournalEntryOrigin.BANK_PAYMENT).count(),
-            2,
+            3,  # reconhecimento da despesa + duas baixas
         )

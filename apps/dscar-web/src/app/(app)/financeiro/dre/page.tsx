@@ -15,6 +15,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { useDRE } from "@/hooks/useAccounting";
+import { getMonthRange } from "./_lib/period";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { DREGroup } from "@paddock/types";
@@ -24,16 +25,6 @@ import type { DREGroup } from "@paddock/types";
 function fmt(value: string): string {
   const n = parseFloat(value);
   return n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function getMonthRange(monthsBack: number): { start: string; end: string } {
-  const now = new Date();
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0); // último dia do mês atual
-  const start = new Date(now.getFullYear(), now.getMonth() - monthsBack + 1, 1);
-  return {
-    start: start.toISOString().split("T")[0]!,
-    end: end.toISOString().split("T")[0]!,
-  };
 }
 
 const PERIOD_OPTIONS = [
@@ -155,7 +146,7 @@ export default function DREPage(): React.ReactElement {
         {/* Header */}
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">DRE</h1>
+            <h1 className="page-title">DRE</h1>
             <p className="mt-0.5 text-sm text-muted-foreground">
               Demonstração do Resultado do Exercício
             </p>
