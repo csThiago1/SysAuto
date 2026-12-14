@@ -76,8 +76,8 @@ shell: ## Django shell com contexto de tenant (dentro do container)
 
 test: test-backend test-web ## Todos os testes
 
-test-backend: ## Apenas pytest (backend Django)
-	$(BACKEND) && .venv/bin/pytest --tb=short -q
+test-backend: ## Apenas pytest (backend Django), no container com os settings de teste
+	$(COMPOSE) exec -e DJANGO_SETTINGS_MODULE=config.settings.test django pytest
 
 test-web: ## Vitest + Playwright (frontend)
 	npm run test --workspace=dscar-web

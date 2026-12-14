@@ -1,3 +1,6 @@
+from cryptography.fernet import Fernet
+from decouple import config
+
 from .base import *  # noqa: F401, F403
 
 DEBUG = False
@@ -21,3 +24,12 @@ EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 
 # Testes: storage em memória
 DEFAULT_FILE_STORAGE = "django.core.files.storage.InMemoryStorage"
+
+# Mesmos settings no container e no CI: chave descartável, cache local, sem throttle.
+FIELD_ENCRYPTION_KEY = config("FIELD_ENCRYPTION_KEY", default="") or Fernet.generate_key().decode()
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+REST_FRAMEWORK = {  # type: ignore[name-defined]
+    **REST_FRAMEWORK,  # type: ignore[name-defined]  # noqa: F405
+    "DEFAULT_THROTTLE_CLASSES": [],
+}
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
