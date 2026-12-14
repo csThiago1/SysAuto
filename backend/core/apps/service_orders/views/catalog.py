@@ -4,6 +4,7 @@ Paddock Solutions — Service Orders: ServiceCatalog + Holiday ViewSets
 from typing import Any
 
 from django.core.cache import cache
+from django.db import connection
 from django.db.models import QuerySet
 from rest_framework import status, viewsets
 from rest_framework.permissions import IsAuthenticated
@@ -21,6 +22,11 @@ from ..serializers import (
     ServiceCatalogListSerializer,
     ServiceCatalogSerializer,
 )
+
+
+def _catalog_cache_key() -> str:
+    """Catálogo é por tenant: a chave leva o schema para um tenant nunca ler o de outro."""
+    return f"service_catalog:active:{connection.schema_name}"
 
 
 class ServiceCatalogViewSet(PermissionsByActionMixin, viewsets.ModelViewSet):
@@ -48,12 +54,12 @@ class ServiceCatalogViewSet(PermissionsByActionMixin, viewsets.ModelViewSet):
         """Cache de resposta serializada quando não há filtros (caso quente)."""
         if request.query_params.get("search") or request.query_params.get("category"):
             return super().list(request, *args, **kwargs)
-        cached = cache.get("service_catalog:active")
+        cached = cache.get(_catalog_cache_key())
         if cached is not None:
             return Response(cached)
         response = super().list(request, *args, **kwargs)
         if response.status_code == 200:
-            cache.set("service_catalog:active", response.data, timeout=300)
+            cache.set(_catalog_cache_key(), response.data, timeout=300)
         return response
 
     def get_serializer_class(self):  # type: ignore[override]
@@ -66,16 +72,16 @@ class ServiceCatalogViewSet(PermissionsByActionMixin, viewsets.ModelViewSet):
         instance = self.get_object()
         instance.is_active = False
         instance.save(update_fields=["is_active", "updated_at"])
-        cache.delete("service_catalog:active")
+        cache.delete(_catalog_cache_key())
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     def perform_create(self, serializer) -> None:  # type: ignore[override]
         serializer.save()
-        cache.delete("service_catalog:active")
+        cache.delete(_catalog_cache_key())
 
     def perform_update(self, serializer) -> None:  # type: ignore[override]
         serializer.save()
-        cache.delete("service_catalog:active")
+        cache.delete(_catalog_cache_key())
 
 
 class HolidayViewSet(PermissionsByActionMixin, viewsets.ModelViewSet):

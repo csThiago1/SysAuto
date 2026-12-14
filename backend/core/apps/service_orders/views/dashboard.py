@@ -11,6 +11,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.core.cache import cache
+from django.db import connection
 from django.db.models import Avg, Count, F, Q, Sum
 from django.db.models import DecimalField as DBDecimalField
 from django.db.models import ExpressionWrapper
@@ -84,14 +85,15 @@ class DashboardStatsView(APIView):
         role = _get_role(request)
 
         if role in ("MANAGER", "ADMIN", "OWNER"):
-            cached = cache.get("dashboard:manager")
+            cache_key = f"dashboard:manager:{connection.schema_name}"
+            cached = cache.get(cache_key)
             if cached is None:
                 cached = self._manager_stats()
-                cache.set("dashboard:manager", cached, timeout=120)
+                cache.set(cache_key, cached, timeout=120)
             return Response(cached)
 
         if role == "CONSULTANT":
-            cache_key = f"dashboard:consultant:{request.user.pk}"
+            cache_key = f"dashboard:consultant:{connection.schema_name}:{request.user.pk}"
             cached = cache.get(cache_key)
             if cached is None:
                 cached = self._consultant_stats(request)

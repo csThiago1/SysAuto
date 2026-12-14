@@ -10,6 +10,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.core.cache import cache
+from django.db import connection
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse
@@ -852,7 +853,7 @@ class DashboardComprasView(APIView):
 
     @extend_schema(responses={200: DashboardComprasSerializer})
     def get(self, request: Request) -> Response:
-        cached = cache.get("dashboard:compras")
+        cached = cache.get(f"dashboard:compras:{connection.schema_name}")
         if cached:
             return Response(DashboardComprasSerializer(cached).data)
 
@@ -868,5 +869,5 @@ class DashboardComprasView(APIView):
             )),
         )
         data = {**pedido_counts, **oc_counts}
-        cache.set("dashboard:compras", data, timeout=60)
+        cache.set(f"dashboard:compras:{connection.schema_name}", data, timeout=60)
         return Response(DashboardComprasSerializer(data).data, status=status.HTTP_200_OK)
