@@ -96,6 +96,34 @@ describe("RealtimeProvider", () => {
     expect(spy).toHaveBeenCalledWith()
   })
 
+  it("conexão que abre e cai logo não zera a espera (sem martelar o servidor)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_REALTIME_WS_URL", "ws://x/ws/")
+    await montar()
+    act(() => FakeWS.instances[0].onopen?.())
+    act(() => FakeWS.instances[0].onclose?.())
+    await act(async () => vi.advanceTimersByTime(1000))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    act(() => FakeWS.instances[1].onopen?.())
+    act(() => FakeWS.instances[1].onclose?.())
+    await act(async () => vi.advanceTimersByTime(1999))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    await act(async () => vi.advanceTimersByTime(1))
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it("conexão estável por alguns segundos zera a espera", async () => {
+    vi.stubEnv("NEXT_PUBLIC_REALTIME_WS_URL", "ws://x/ws/")
+    await montar()
+    act(() => FakeWS.instances[0].onopen?.())
+    act(() => FakeWS.instances[0].onclose?.())
+    await act(async () => vi.advanceTimersByTime(1000))
+    act(() => FakeWS.instances[1].onopen?.())
+    await act(async () => vi.advanceTimersByTime(5000))
+    act(() => FakeWS.instances[1].onclose?.())
+    await act(async () => vi.advanceTimersByTime(1000))
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
   it("falha do ticket reconecta e unmount não reconecta", async () => {
     vi.stubEnv("NEXT_PUBLIC_REALTIME_WS_URL", "ws://x/ws/")
     fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({}) })

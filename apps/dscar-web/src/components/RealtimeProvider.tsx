@@ -11,6 +11,8 @@ import {
 } from "@/lib/realtime"
 
 const AGRUPAR_MS = 300
+// Só depois de ficar aberta esse tempo a conexão conta como boa e a espera volta ao mínimo.
+const ESTAVEL_MS = 5000
 
 // Mantém o websocket de tempo real aberto e invalida as queries quando o servidor avisa.
 // Sem NEXT_PUBLIC_REALTIME_WS_URL não faz nada. Renderiza null.
@@ -27,10 +29,12 @@ export function RealtimeProvider(): null {
     let socket: WebSocket | null = null
     let timerReconexao: ReturnType<typeof setTimeout> | undefined
     let timerRajada: ReturnType<typeof setTimeout> | undefined
+    let timerEstavel: ReturnType<typeof setTimeout> | undefined
     const pendentes = new Map<string, QueryKey>()
 
     // Qualquer falha (ticket ou close, inclusive o 1006 de handshake recusado) cai aqui.
     const reagendar = (): void => {
+      clearTimeout(timerEstavel)
       if (parado) return
       timerReconexao = setTimeout(conectar, reconnectDelayMs(tentativa))
       tentativa += 1
@@ -45,7 +49,9 @@ export function RealtimeProvider(): null {
         const ws = new WebSocket(`${url}?ticket=${encodeURIComponent(ticket)}`)
         socket = ws
         ws.onopen = () => {
-          tentativa = 0
+          timerEstavel = setTimeout(() => {
+            tentativa = 0
+          }, ESTAVEL_MS)
           // Reconexão: eventos podem ter sido perdidos enquanto estava fora.
           if (jaConectou) void queryClient.invalidateQueries()
           jaConectou = true
@@ -81,6 +87,7 @@ export function RealtimeProvider(): null {
       parado = true
       clearTimeout(timerReconexao)
       clearTimeout(timerRajada)
+      clearTimeout(timerEstavel)
       socket?.close()
     }
   }, [queryClient])

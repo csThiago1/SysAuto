@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from django.db import transaction
 from django.test import override_settings
-from django_tenants.test.cases import TenantTestCase
+from apps.tests.base import TenantTestCase
 from rest_framework.test import APIClient
 
 from apps.authentication.models import GlobalUser
@@ -74,6 +74,34 @@ class PublishTest(TenantTestCase):
             for cb in cbs:
                 cb()
         send.assert_not_called()
+
+    @override_settings(REALTIME_ENABLED=True)
+    def test_mesma_os_na_transacao_publica_uma_vez(self) -> None:
+        os_a, os_b = uuid4(), uuid4()
+        a2s, send = self._mocks()
+        with patch("apps.realtime.publish.async_to_sync", a2s):
+            with self.captureOnCommitCallbacks(execute=True):
+                for _ in range(3):  # ex.: importação do Cilia, um evento por item
+                    publish_change("service_order", os_a)
+                publish_change("service_order", os_b)
+        assert send.call_count == 2
+        send.assert_any_call(group_name(self.tenant.schema_name), _evento(os_a))
+        send.assert_any_call(group_name(self.tenant.schema_name), _evento(os_b))
+
+    @override_settings(REALTIME_ENABLED=True)
+    def test_savepoint_desfeito_nao_engole_a_publicacao_seguinte(self) -> None:
+        obj_id = uuid4()
+        a2s, send = self._mocks()
+        with patch("apps.realtime.publish.async_to_sync", a2s):
+            with self.captureOnCommitCallbacks(execute=True):
+                try:
+                    with transaction.atomic():
+                        publish_change("service_order", obj_id)
+                        raise RuntimeError("desfaz o savepoint")
+                except RuntimeError:
+                    pass
+                publish_change("service_order", obj_id)
+        send.assert_called_once_with(group_name(self.tenant.schema_name), _evento(obj_id))
 
 
 @override_settings(CHANNEL_LAYERS=LAYERS, REALTIME_ENABLED=True)
