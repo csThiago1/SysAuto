@@ -6,6 +6,10 @@ describe("nextActionTargets", () => {
     const o = { status: "reception", allowed_transitions: ["initial_survey", "cancelled"] } satisfies NextActionInput
     expect(nextActionTargets(o)).toEqual(["initial_survey"])
   })
+  it("initial_survey -> budget (avanço, não volta)", () => {
+    const o = { status: "initial_survey", allowed_transitions: ["budget", "cancelled"] } satisfies NextActionInput
+    expect(nextActionTargets(o)).toEqual(["budget"])
+  })
   it("budget -> waiting_auth", () => {
     const o = { status: "budget", allowed_transitions: ["waiting_parts", "repair", "waiting_auth"] } satisfies NextActionInput
     expect(nextActionTargets(o)).toEqual(["waiting_auth"])

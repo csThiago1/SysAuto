@@ -430,10 +430,11 @@ const NEXT_ACTION_FIXED: Partial<Record<ServiceOrderStatus, ServiceOrderStatus>>
 
 /** Próximas etapas sugeridas; sempre limitadas ao que o servidor permite (allowed_transitions). */
 export function nextActionTargets(order: NextActionInput): ServiceOrderStatus[] {
-  const allowed: ServiceOrderStatus[] = (order.allowed_transitions ?? []).filter(
-    (s) => s !== "budget" && s !== "cancelled",
-  );
   const { status } = order;
+  // budget só é volta a partir das etapas depois dele; da vistoria é o avanço normal.
+  const allowed: ServiceOrderStatus[] = (order.allowed_transitions ?? []).filter(
+    (s) => s !== "cancelled" && (s !== "budget" || status === "initial_survey"),
+  );
   let wanted: ServiceOrderStatus[];
   if (status === "authorized") {
     const pending = (order.parts ?? []).some(
