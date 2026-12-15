@@ -1,7 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { toast } from "sonner"
 import EmpresasPage from "./page"
+
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
 let mockRole = "ADMIN"
 vi.mock("next-auth/react", () => ({
@@ -96,5 +99,53 @@ describe("EmpresasPage — certificado digital", () => {
     fireEvent.click(await screen.findByText("DS Car"))
     await screen.findAllByText("Sem certificado")
     expect(screen.queryByText("Enviar certificado (.pfx)")).toBeNull()
+  })
+
+  async function abrirEPreencher() {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") return respostaPost
+      return new Response(
+        JSON.stringify(String(url).includes("certificados") ? [] : [EMPRESA]),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      )
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    renderPage()
+    fireEvent.click(await screen.findByText("DS Car"))
+    const arquivo = await screen.findByLabelText("Arquivo do certificado (.pfx)")
+    const senha = screen.getByLabelText("Senha do certificado") as HTMLInputElement
+    const pfx = new File(["x"], "cert.pfx")
+    fireEvent.change(arquivo, { target: { files: [pfx] } })
+    fireEvent.change(senha, { target: { value: "segredo" } })
+    fireEvent.click(screen.getByText("Enviar certificado (.pfx)"))
+    return { fetchMock, senha, pfx }
+  }
+
+  let respostaPost: Response
+
+  it("envia empresa_id, arquivo e senha e limpa a senha no sucesso", async () => {
+    respostaPost = new Response(JSON.stringify(certificadoEm(365)), {
+      status: 201,
+      headers: { "Content-Type": "application/json" },
+    })
+    const { fetchMock, senha, pfx } = await abrirEPreencher()
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    const chamada = fetchMock.mock.calls.find(([, init]) => init?.method === "POST")
+    const body = chamada?.[1]?.body as FormData
+    expect(body.get("empresa_id")).toBe(EMPRESA_ID)
+    expect(body.get("arquivo")).toBe(pfx)
+    expect(body.get("senha")).toBe("segredo")
+    expect(senha.value).toBe("")
+  })
+
+  it("mostra a mensagem do 400 no toast", async () => {
+    respostaPost = new Response(JSON.stringify({ arquivo: ["Senha do certificado incorreta."] }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" },
+    })
+    await abrirEPreencher()
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Senha do certificado incorreta."),
+    )
   })
 })

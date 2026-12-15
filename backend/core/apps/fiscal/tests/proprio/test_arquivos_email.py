@@ -140,7 +140,7 @@ def test_email_usa_emissor_do_documento_com_dois_emissores(
     def fake(self, ref, emails):
         from apps.fiscal.clients.focus_nfe_client import FocusResponse
 
-        visto["token"] = self._token if hasattr(self, "_token") else None
+        visto["token"] = self.token
         return FocusResponse(status_code=200, data={}, duration_ms=1)
 
     monkeypatch.setattr(FocusNFeClient, "send_nfse_email", fake)
@@ -153,4 +153,5 @@ def test_email_usa_emissor_do_documento_com_dois_emissores(
         {"emails": ["cliente@example.com"]}, format="json",
     )
     assert r.status_code == 200
+    assert visto["token"] == "tok-outra"
     assert mail.outbox == []

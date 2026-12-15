@@ -796,7 +796,7 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
         from django.core.mail import EmailMessage
         from django.utils import timezone
 
-        razao = doc.config.razao_social if doc.config else ""
+        razao = " ".join((doc.config.razao_social if doc.config else "").split())
         msg = EmailMessage(
             subject=f"NFS-e {doc.number} — {razao}",
             body=f"Segue em anexo a NFS-e {doc.number} emitida por {razao}.",

@@ -21,6 +21,7 @@ import {
   useUploadCertificado,
 } from "@/hooks/usePricingProfile"
 import type { CertificadoDigital } from "@/hooks/usePricingProfile"
+import { ScrollFade } from "@/components/ui/scroll-fade"
 import { PermissionGate } from "@/components/PermissionGate"
 import type { EmpresaPayload } from "@/hooks/usePricingProfile"
 import { TableSkeleton } from "@/components/ui/table-skeleton"
@@ -98,24 +99,24 @@ function CertificadoEmpresa({
         <EstadoCertificado certificado={certificado} />
       </p>
       <PermissionGate role="ADMIN">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <input
             ref={arquivoRef}
             type="file"
             accept=".pfx,.p12"
             aria-label="Arquivo do certificado (.pfx)"
-            className="min-w-0 flex-1 text-xs"
+            className="w-full min-w-0 text-xs sm:flex-1"
           />
           <Input
             type="password"
             autoComplete="off"
             placeholder="Senha do certificado"
             aria-label="Senha do certificado"
-            className="min-w-0 flex-1"
+            className="w-full min-w-0 sm:flex-1"
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
           />
-          <Button type="button" size="sm" variant="outline" onClick={handleEnviar} disabled={isPending}>
+          <Button type="button" size="sm" variant="outline" className="w-full sm:w-auto" onClick={handleEnviar} disabled={isPending}>
             {isPending ? "Enviando..." : "Enviar certificado (.pfx)"}
           </Button>
         </div>
@@ -227,7 +228,7 @@ export default function EmpresasPage() {
           </Button>
         </div>
       ) : (
-        <div className="rounded-md border">
+        <ScrollFade className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/50">
@@ -274,7 +275,7 @@ export default function EmpresasPage() {
               ))}
             </TableBody>
           </Table>
-        </div>
+        </ScrollFade>
       )}
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
