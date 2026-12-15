@@ -291,17 +291,18 @@ class ServiceOrderViewSet(
             )
 
         qs = qs.annotate(
+            # título cancelado não conta: nem como faturado nem como pendente
             _has_any_receivables=Exists(
                 ReceivableDocument.objects.filter(
                     service_order_id=OuterRef("pk"),
                     is_active=True,
-                )
+                ).exclude(status="cancelled")
             ),
             _has_pending_receivables=Exists(
                 ReceivableDocument.objects.filter(
                     service_order_id=OuterRef("pk"),
                     is_active=True,
-                ).exclude(status="received")
+                ).exclude(status__in=["received", "cancelled"])
             ),
         )
 

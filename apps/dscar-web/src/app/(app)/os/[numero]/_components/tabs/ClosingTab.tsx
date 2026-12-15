@@ -384,7 +384,7 @@ export function ClosingTab({ order }: ClosingTabProps) {
           )}
           {!order.invoice_issued && order.customer_type === "private" && !isCancelled && (
             <p className="text-xs text-warning-400 bg-warning-500/10 border border-warning-500/20 rounded px-3 py-2">
-              OS de cliente particular — nota fiscal obrigatória ao entregar.
+              OS de cliente particular — fature para emitir a nota (pode ser depois da entrega).
             </p>
           )}
           {!order.invoice_issued && (

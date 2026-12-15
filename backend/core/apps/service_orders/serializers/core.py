@@ -630,7 +630,7 @@ class ServiceOrderListSerializer(serializers.ModelSerializer):
             qs = ReceivableDocument.objects.filter(
                 service_order_id=obj.pk,
                 is_active=True,
-            )
+            ).exclude(status="cancelled")
             has_any = qs.exists()
             has_pending = qs.exclude(status="received").exists() if has_any else False
 
@@ -734,7 +734,7 @@ class ServiceOrderDetailSerializer(serializers.ModelSerializer):
             qs = ReceivableDocument.objects.filter(
                 service_order_id=obj.pk,
                 is_active=True,
-            )
+            ).exclude(status="cancelled")
             has_any = qs.exists()
             has_pending = qs.exclude(status="received").exists() if has_any else False
 
@@ -1093,17 +1093,6 @@ class DeliverOSSerializer(serializers.Serializer):
     nfe_key = serializers.CharField(required=False, allow_blank=True, max_length=44)
     nfse_number = serializers.CharField(required=False, allow_blank=True, max_length=20)
 
-    def validate(self, attrs: dict) -> dict:
-        """Valida fiscal para clientes particulares."""
-        service_order: ServiceOrder = self.context["service_order"]
-        if service_order.customer_type == "private":
-            nfe_key = attrs.get("nfe_key") or service_order.nfe_key
-            nfse_number = attrs.get("nfse_number") or service_order.nfse_number
-            if not nfe_key and not nfse_number:
-                raise serializers.ValidationError(
-                    {"fiscal": "NF-e ou NFS-e obrigatoria para clientes particulares."}
-                )
-        return attrs
 
 
 class UploadPhotoSerializer(serializers.Serializer):

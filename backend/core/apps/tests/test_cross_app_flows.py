@@ -125,8 +125,8 @@ class TestServiceOrderToReceivable(TenantTestCase):
     """
     Verifica o fluxo OS → Accounts Receivable.
 
-    TC-FLOW-01: Criar OS não cria ReceivableDocument (title criado apenas na entrega)
-    TC-FLOW-02: OS entregue (DELIVERED) com total > 0 → ReceivableDocument criado
+    TC-FLOW-01: Criar OS não cria ReceivableDocument
+    TC-FLOW-02: Entregar também não cria: o título nasce só do "Faturar OS" (decisão de 14/12/2026)
     """
 
     def setUp(self) -> None:
@@ -140,7 +140,7 @@ class TestServiceOrderToReceivable(TenantTestCase):
     def test_create_service_order_does_not_create_receivable(self) -> None:
         """
         TC-FLOW-01: Criar uma OS nova não deve gerar ReceivableDocument.
-        O título só é criado no momento da entrega (status=delivered).
+        O título só é criado pelo faturamento da OS.
         """
         from apps.accounts_receivable.models import ReceivableDocument
 
@@ -161,44 +161,10 @@ class TestServiceOrderToReceivable(TenantTestCase):
             f"Antes: {initial_count}, Depois: {final_count}",
         )
 
-    def test_deliver_service_order_with_total_creates_receivable(self) -> None:
+    def test_deliver_service_order_does_not_create_receivable(self) -> None:
         """
-        TC-FLOW-02: Entregar OS com partes+serviços > 0 deve criar ReceivableDocument
-        automaticamente via ServiceOrderDeliveryService.deliver().
-        """
-        from apps.accounts_receivable.models import ReceivableDocument
-        from apps.service_orders.services.delivery_service import ServiceOrderDeliveryService
-
-        order = make_service_order(
-            user=self.user,
-            status="ready",
-            customer_type="insurer",  # insurer não exige NF-e
-            parts_total=Decimal("800.00"),
-            services_total=Decimal("1200.00"),
-            plate="DEF5678",
-        )
-
-        initial_count = ReceivableDocument.objects.count()
-
-        ServiceOrderDeliveryService.deliver(
-            order=order,
-            data={},
-            delivered_by_id=str(self.user.id),
-        )
-
-        final_count = ReceivableDocument.objects.count()
-
-        self.assertEqual(
-            final_count,
-            initial_count + 1,
-            f"Entregar OS deve criar exatamente 1 ReceivableDocument. "
-            f"Antes: {initial_count}, Depois: {final_count}",
-        )
-
-    def test_delivered_receivable_links_to_service_order(self) -> None:
-        """
-        TC-FLOW-02b: O ReceivableDocument criado deve ter service_order_id
-        apontando para a OS entregue.
+        TC-FLOW-02: o carro sai sem faturar; entregar não cria título (antes criava
+        'OS #N -- placa' pelo total e o faturamento depois dobrava o A Receber).
         """
         from apps.accounts_receivable.models import ReceivableDocument
         from apps.service_orders.services.delivery_service import ServiceOrderDeliveryService
@@ -207,9 +173,9 @@ class TestServiceOrderToReceivable(TenantTestCase):
             user=self.user,
             status="ready",
             customer_type="insurer",
-            parts_total=Decimal("600.00"),
-            services_total=Decimal("400.00"),
-            plate="GHI9012",
+            parts_total=Decimal("800.00"),
+            services_total=Decimal("1200.00"),
+            plate="DEF5678",
         )
 
         ServiceOrderDeliveryService.deliver(
@@ -218,20 +184,7 @@ class TestServiceOrderToReceivable(TenantTestCase):
             delivered_by_id=str(self.user.id),
         )
 
-        receivable = ReceivableDocument.objects.filter(
-            service_order_id=order.id
-        ).first()
-
-        self.assertIsNotNone(
-            receivable,
-            "ReceivableDocument com service_order_id da OS não encontrado",
-        )
-        self.assertEqual(
-            receivable.amount,
-            Decimal("1000.00"),  # 600 + 400
-            f"Valor do recebível deve ser parts_total + services_total. "
-            f"Esperado: 1000.00, Obtido: {receivable.amount}",
-        )
+        self.assertFalse(ReceivableDocument.objects.filter(service_order_id=order.id).exists())
 
     def test_deliver_service_order_with_zero_total_does_not_create_receivable(self) -> None:
         """

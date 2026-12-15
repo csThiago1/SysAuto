@@ -1,4 +1,4 @@
-"""Entrega da OS nao duplica o titulo a receber ja gerado no faturamento."""
+"""Entrega da OS nao cria titulo: o A Receber nasce so do faturamento (E01)."""
 
 import hashlib
 from decimal import Decimal
@@ -18,7 +18,7 @@ def _sha256(value: str) -> str:
 
 
 class DeliveryReceivableTestCase(TenantTestCase):
-    """Titulo criado na entrega e so rede de seguranca para OS sem faturamento."""
+    """A entrega deixa o A Receber como o faturamento deixou."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -64,12 +64,22 @@ class DeliveryReceivableTestCase(TenantTestCase):
         assert titulos.count() == 1
         assert titulos.first().origin == ReceivableOrigin.NFSE
 
-    def test_entrega_sem_faturamento_ainda_cria_o_titulo(self) -> None:
+    def test_entrega_sem_faturamento_nao_cria_titulo(self) -> None:
+        """O carro sai sem faturar e o A Receber fica vazio até o 'Faturar OS'."""
         order = self._ready_order(9502)
 
         self._deliver(order)
 
-        titulos = ReceivableDocument.objects.filter(service_order_id=order.id)
-        assert titulos.count() == 1
-        assert titulos.first().origin == ReceivableOrigin.OS
-        assert titulos.first().amount == Decimal("2000.00")
+        order.refresh_from_db()
+        assert order.status == ServiceOrderStatus.DELIVERED
+        assert not ReceivableDocument.objects.filter(service_order_id=order.id).exists()
+
+    def test_particular_sai_sem_nota(self) -> None:
+        order = self._ready_order(9503)
+        order.customer_type = "private"
+        order.save(update_fields=["customer_type"])
+
+        self._deliver(order)
+
+        order.refresh_from_db()
+        assert order.status == ServiceOrderStatus.DELIVERED

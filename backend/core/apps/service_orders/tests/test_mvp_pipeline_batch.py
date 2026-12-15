@@ -426,7 +426,7 @@ class ServiceOrderBatch10Test(TenantTestCase):
 
     # ─── 8. Complemento particular precisa ser faturado antes de entregar ──
 
-    def test_08_complemento_particular_precisa_faturar(self) -> None:
+    def test_08_complemento_particular_sai_com_aviso(self) -> None:
         order = self._create_order("BT08A88")
         order = self._transition(order, "initial_survey", force=True)
         order = self._transition(order, "budget", force=True)
@@ -454,15 +454,12 @@ class ServiceOrderBatch10Test(TenantTestCase):
         self._add_receivable(order, origin=ReceivableOrigin.NFCE)
         self._add_signature(order, "OS_DELIVERY")
 
-        # Complemento não faturado ainda → hard block
-        with self.assertRaises(Exception):
-            self._transition(order, "delivered")
+        # Complemento não faturado: o carro sai (só aviso) e o complemento é faturado depois
+        order = self._transition(order, "delivered")
+        self.assertEqual(order.status, "delivered")
 
         result = BillingService.bill_complement(order, billed_by=self.user)
         self.assertTrue(result.get("billed"))
-
-        order = self._transition(order, "delivered")
-        self.assertEqual(order.status, "delivered")
 
     # ─── 9. Checklist de saída com item "Atenção"/"Crítico" ainda libera ────
 

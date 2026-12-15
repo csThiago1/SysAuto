@@ -625,18 +625,17 @@ class TestValidateToDelivered:
     def test_private_all_hard_blocks_missing(
         self, mock_comp, mock_recv, mock_sig, mock_nfce
     ) -> None:
-        """OS particular com todos os requisitos faltando gera todos os hard blocks."""
+        """Só assinatura e KM travam; sem nota e sem título o carro sai, com aviso."""
         order = _make_order(
             status="ready",
             customer_type="private",
             mileage_out=None,
         )
         result = TransitionValidator.validate(order, "delivered")
-        codes = [b.code for b in result.hard_blocks]
-        assert "INVOICE_ISSUED" in codes
-        assert "CLIENT_SIGNATURE" in codes
-        assert "MILEAGE_OUT" in codes
-        assert "RECEIVABLE_CREATED" in codes
+        assert sorted(b.code for b in result.hard_blocks) == ["CLIENT_SIGNATURE", "MILEAGE_OUT"]
+        warn = [b.code for b in result.warnings]
+        assert "INVOICE_ISSUED" in warn
+        assert "RECEIVABLE_CREATED" in warn
 
     @patch.object(TransitionValidator, "_has_fiscal_document", return_value=True)
     @patch.object(TransitionValidator, "_has_signature", return_value=True)
@@ -675,35 +674,35 @@ class TestValidateToDelivered:
     @patch.object(TransitionValidator, "_has_signature", return_value=True)
     @patch.object(TransitionValidator, "_has_receivables", return_value=True)
     @patch.object(TransitionValidator, "_complement_all_billed", return_value=False)
-    def test_hard_block_complement_not_billed(
+    def test_warn_complement_not_billed(
         self, mock_comp, mock_recv, mock_sig, mock_nfce
     ) -> None:
-        """Itens de complemento não faturados geram COMPLEMENT_BILLED."""
+        """Complemento não faturado vira aviso (o carro pode sair sem faturar)."""
         order = _make_order(
             status="ready",
             customer_type="private",
             mileage_out=55000,
         )
         result = TransitionValidator.validate(order, "delivered")
-        codes = [b.code for b in result.hard_blocks]
-        assert "COMPLEMENT_BILLED" in codes
+        assert result.can_proceed is True
+        assert "COMPLEMENT_BILLED" in [b.code for b in result.warnings]
 
     @patch.object(TransitionValidator, "_has_fiscal_document", return_value=True)
     @patch.object(TransitionValidator, "_has_signature", return_value=True)
     @patch.object(TransitionValidator, "_has_receivables", return_value=False)
     @patch.object(TransitionValidator, "_complement_all_billed", return_value=True)
-    def test_hard_block_no_receivable(
+    def test_warn_no_receivable(
         self, mock_comp, mock_recv, mock_sig, mock_nfce
     ) -> None:
-        """Sem contas a receber gera RECEIVABLE_CREATED."""
+        """Sem contas a receber vira aviso RECEIVABLE_CREATED, não trava."""
         order = _make_order(
             status="ready",
             customer_type="private",
             mileage_out=55000,
         )
         result = TransitionValidator.validate(order, "delivered")
-        codes = [b.code for b in result.hard_blocks]
-        assert "RECEIVABLE_CREATED" in codes
+        assert result.can_proceed is True
+        assert "RECEIVABLE_CREATED" in [b.code for b in result.warnings]
 
     @patch.object(TransitionValidator, "_has_fiscal_document", return_value=True)
     @patch.object(TransitionValidator, "_has_signature", return_value=True)

@@ -426,10 +426,11 @@ class TransitionValidator:
         try:
             from apps.accounts_receivable.models import ReceivableDocument
 
-            return ReceivableDocument.objects.filter(
-                service_order_id=order.pk,
-                is_active=True,
-            ).exists()
+            return (
+                ReceivableDocument.objects.filter(service_order_id=order.pk, is_active=True)
+                .exclude(status="cancelled")
+                .exists()
+            )
         except Exception as exc:
             logger.warning(
                 "TransitionValidator._has_receivables: erro ao consultar: %s", exc
@@ -1026,21 +1027,22 @@ class TransitionValidator:
 
         Returns:
             ValidationResult com:
-              HARD: INVOICE_ISSUED (particular sem nota fiscal), CLIENT_SIGNATURE,
-                    MILEAGE_OUT, RECEIVABLE_CREATED, COMPLEMENT_BILLED
-              WARN: BELONGINGS_NOT_RETURNED
+              HARD: CLIENT_SIGNATURE, MILEAGE_OUT
+              WARN: INVOICE_ISSUED (particular sem nota), RECEIVABLE_CREATED,
+                    COMPLEMENT_BILLED, BELONGINGS_NOT_RETURNED
         """
         hard: list[ValidationBlock] = []
         soft: list[ValidationBlock] = []
         warn: list[ValidationBlock] = []
 
-        # HARD: nota fiscal obrigatória para clientes particulares
+        # O carro pode sair sem faturar (decisão do dono, 14/12/2026): nota, títulos e
+        # complemento viram aviso; a OS entregue fica pendente de fechamento até faturar.
         if order.customer_type == "private":
             if not cls._has_fiscal_document(order):
-                hard.append(
+                warn.append(
                     ValidationBlock(
                         code="INVOICE_ISSUED",
-                        message="Nota fiscal não emitida (obrigatório para cliente particular)",
+                        message="Nota fiscal não emitida: a OS sai sem faturar",
                     )
                 )
 
@@ -1062,18 +1064,16 @@ class TransitionValidator:
                 )
             )
 
-        # HARD: contas a receber devem estar geradas
         if not cls._has_receivables(order):
-            hard.append(
+            warn.append(
                 ValidationBlock(
                     code="RECEIVABLE_CREATED",
-                    message="Contas a receber não geradas para esta OS",
+                    message="Contas a receber não geradas: a OS sai sem faturar",
                 )
             )
 
-        # HARD: itens de complemento particular devem estar faturados
         if not cls._complement_all_billed(order):
-            hard.append(
+            warn.append(
                 ValidationBlock(
                     code="COMPLEMENT_BILLED",
                     message="Há itens de complemento particular não faturados",

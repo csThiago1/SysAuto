@@ -28,7 +28,7 @@ class ServiceOrderDeliveryService:
 
         Regras:
         - OS deve estar no status 'ready'
-        - Cliente particular: NF-e ou NFS-e obrigatoria
+        - Pode sair sem faturar: não exige nota nem cria título (o faturamento cria)
         - Cria BudgetSnapshot com trigger='delivery'
         - Cria ActivityLog com tipo 'delivery'
         - Registra mileage_out e notas se fornecidos
@@ -39,7 +39,7 @@ class ServiceOrderDeliveryService:
             delivered_by_id: UUID do usuario realizando a entrega.
 
         Raises:
-            ValidationError: Se status invalido ou fiscal obrigatorio ausente.
+            ValidationError: Se status invalido.
 
         Returns:
             ServiceOrder com status 'delivered'.
@@ -55,21 +55,6 @@ class ServiceOrderDeliveryService:
                     "detail": f"OS deve estar 'Pronto para Entrega' para ser entregue. Status atual: {order.status}"
                 }
             )
-
-        # Validacao fiscal para clientes particulares
-        if order.customer_type == "private":
-            nfe_key = data.get("nfe_key") or order.nfe_key
-            nfse_number = data.get("nfse_number") or order.nfse_number
-            # 06C: aceita tambem FiscalDocument autorizado vinculado a OS
-            has_authorized_doc = (
-                order.fiscal_documents.filter(status="authorized").exists()
-                if hasattr(order, "fiscal_documents")
-                else False
-            )
-            if not nfe_key and not nfse_number and not has_authorized_doc:
-                raise ValidationError(
-                    {"fiscal": "NF-e ou NFS-e obrigatoria para entrega de cliente particular."}
-                )
 
         now = timezone.now()
 
@@ -145,57 +130,8 @@ class ServiceOrderDeliveryService:
             },
         )
 
-        # Criar titulo a receber automaticamente ao entregar a OS.
-        # Savepoint isola a criacao do recebivel: se falhar, apenas reverte
-        # esse bloco sem abortar a transacao principal da entrega da OS.
-        from django.db import transaction as _tx
-
-        _sp = _tx.savepoint()
-        try:
-            from apps.accounts_receivable.models import (
-                ReceivableDocument,
-                ReceivableOrigin,
-                ReceivableStatus,
-            )
-            from apps.accounts_receivable.services import ReceivableDocumentService
-
-            os_total = order.parts_total + order.services_total
-            # O faturamento (billing.py) ja gera os titulos da OS; a entrega so cria
-            # o seu quando ainda nao ha nenhum titulo vivo, para nao cobrar em dobro.
-            ja_tem_titulo = (
-                ReceivableDocument.objects.filter(service_order_id=order.id, is_active=True)
-                .exclude(status=ReceivableStatus.CANCELLED)
-                .exists()
-            )
-            if os_total > 0 and not ja_tem_titulo:
-                ReceivableDocumentService.create_receivable(
-                    customer_id=str(order.customer_id) if order.customer_id else str(order.id),
-                    customer_name=order.customer_name,
-                    description=f"OS #{order.number} -- {order.plate}",
-                    amount=os_total,
-                    due_date=timezone.localdate(now),
-                    competence_date=timezone.localdate(now),
-                    origin=ReceivableOrigin.OS,
-                    service_order_id=str(order.id),
-                    payer_type="customer",
-                    category="full",
-                    user=GlobalUser.objects.filter(id=delivered_by_id).first(),
-                )
-                _tx.savepoint_commit(_sp)
-                logger.info(
-                    "OS #%d: ReceivableDocument criado automaticamente (R$%s)",
-                    order.number,
-                    os_total,
-                )
-            else:
-                _tx.savepoint_commit(_sp)
-        except Exception as exc:
-            _tx.savepoint_rollback(_sp)
-            logger.error(
-                "OS #%d: falha ao criar ReceivableDocument na entrega -- %s",
-                order.number,
-                exc,
-            )
+        # A entrega não cria título: o A Receber nasce só do "Faturar OS" (E01). OS entregue
+        # sem faturar aparece como pendente de fechamento (is_invoiced/is_paid).
 
         logger.info(
             "OS #%d: entregue ao cliente por user_id=%s",

@@ -37,9 +37,7 @@ export function DeliveryConfirmationDialog({
   const [mileageOut, setMileageOut] = useState(order.mileage_out?.toString() ?? "")
   const [notes, setNotes] = useState("")
 
-  const isPrivate = order.customer_type === "private"
-  const hasInvoice = !!(nfeKey || nfseNumber || order.invoice_issued)
-  const canDeliver = !isPrivate || hasInvoice
+  // o carro pode sair sem faturar: a nota é opcional aqui e o faturamento vem depois
 
   function handleConfirm(): void {
     deliverMutation.mutate(
@@ -71,12 +69,11 @@ export function DeliveryConfirmationDialog({
 
         {/* Body — min-h-0 flex-1 pro corpo rolar sem empurrar header/footer pra fora */}
         <div className="min-h-0 flex-1 overflow-y-auto p-5 space-y-4">
-          {/* Fiscal warning for private */}
-          {isPrivate && !order.invoice_issued && (
+          {!order.invoice_issued && (
             <div className="flex items-start gap-2 bg-warning-500/10 border border-warning-500/20 rounded-lg px-3 py-2.5">
               <AlertTriangle className="h-4 w-4 text-warning-400 mt-0.5 shrink-0" />
               <p className="text-xs text-warning-300">
-                Cliente particular — preencha NF-e ou NFS-e para habilitar a entrega.
+                OS ainda não faturada — o carro sai e a OS fica pendente de fechamento até faturar.
               </p>
             </div>
           )}
@@ -150,7 +147,7 @@ export function DeliveryConfirmationDialog({
           </Button>
           <Button
             onClick={handleConfirm}
-            disabled={!canDeliver || deliverMutation.isPending}
+            disabled={deliverMutation.isPending}
             variant="success"
           >
             {deliverMutation.isPending ? (
