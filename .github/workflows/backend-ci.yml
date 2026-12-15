@@ -15,6 +15,8 @@ jobs:
   test:
     name: Pytest
     runs-on: ubuntu-latest
+    # A suíte roda em ~2 min; o teto evita outra rodada travada de 4h como a de novembro.
+    timeout-minutes: 45
 
     services:
       postgres:
