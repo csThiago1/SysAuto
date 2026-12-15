@@ -73,3 +73,83 @@ class BillingReceivablesTestCase(TenantTestCase):
 
         titulos = ReceivableDocument.objects.filter(service_order_id=order.pk)
         assert [t.amount for t in titulos] == [Decimal("750.00")]
+
+
+class BillingAmountsFromOrderTestCase(TenantTestCase):
+    """Fatia 2 do A Receber: o valor sai da OS, desconto global trava, terceiro sem franquia."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.user = GlobalUser.objects.create_user(
+            email="billing-valores@dscar.com",
+            email_hash=_sha256("billing-valores@dscar.com"),
+            password="x",
+        )
+
+    def _order(self, number: int, **kwargs) -> ServiceOrder:
+        defaults = {
+            "number": number,
+            "plate": f"VAL{number % 10000:04d}",
+            "customer_name": "Cliente Valores",
+            "customer_type": "private",
+            "status": ServiceOrderStatus.REPAIR,
+            "created_by": self.user,
+            "parts_total": Decimal("800.00"),
+            "services_total": Decimal("1200.00"),
+        }
+        defaults.update(kwargs)
+        return ServiceOrder.objects.create(**defaults)
+
+    def test_valor_do_navegador_e_ignorado_e_o_prazo_vale(self) -> None:
+        order = self._order(9421)
+        pedido = [
+            {"recipient_type": "customer", "category": "services", "amount": "1.00",
+             "payment_term_days": 15},
+            {"recipient_type": "customer", "category": "parts", "amount": "1.00"},
+        ]
+        itens = BillingService._items_from_preview(order, pedido)
+
+        valores = {i["category"]: (i["amount"], i["payment_term_days"]) for i in itens}
+        assert valores == {"services": ("1200.00", 15), "parts": ("800.00", 0)}
+
+    def test_prazo_fora_da_faixa_recusa(self) -> None:
+        order = self._order(9422)
+        for prazo in (-1, 366, "abc"):
+            with self.assertRaises(ValueError):
+                BillingService._items_from_preview(
+                    order,
+                    [{"recipient_type": "customer", "category": "services",
+                      "payment_term_days": prazo}],
+                )
+
+    def test_desconto_global_recusa_faturamento(self) -> None:
+        order = self._order(9423, discount_total=Decimal("200.00"))
+        with self.assertRaisesMessage(ValueError, "desconto global"):
+            BillingService._validate_billable(order)
+
+    def test_terceiro_nao_paga_franquia(self) -> None:
+        order = self._order(
+            9424,
+            customer_type="insurer",
+            insured_type=ServiceOrder.InsuredType.THIRD,
+            deductible_amount=Decimal("500.00"),
+        )
+        itens = BillingService.preview(order)["items"]
+
+        assert [i["category"] for i in itens] == ["services", "parts"]
+        assert BillingService.preview(order)["deductible_amount"] == "0"
+        assert sum(Decimal(i["amount"]) for i in itens) == Decimal("2000.00")
+
+    def test_segurado_paga_franquia(self) -> None:
+        order = self._order(
+            9425,
+            customer_type="insurer",
+            insured_type=ServiceOrder.InsuredType.INSURED,
+            deductible_amount=Decimal("500.00"),
+        )
+        itens = {i["category"]: Decimal(i["amount"]) for i in BillingService.preview(order)["items"]}
+        assert itens == {
+            "deductible": Decimal("500.00"),
+            "services": Decimal("700.00"),
+            "parts": Decimal("800.00"),
+        }

@@ -433,6 +433,13 @@ class ServiceOrder(PaddockBaseModel):
     )
 
     @property
+    def billable_deductible(self) -> Decimal:
+        """Franquia cobrável do cliente: terceiro não paga, mesmo com valor gravado (Cilia, tela)."""
+        if self.insured_type == self.InsuredType.THIRD:
+            return Decimal("0")
+        return Decimal(str(self.deductible_amount or 0))
+
+    @property
     def total(self) -> float:
         """Total da OS.
 

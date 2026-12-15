@@ -819,7 +819,7 @@ class _ServiceOrderCoreMixin:
                 labor_insurer += amount
 
         insurer_subtotal = parts_insurer + labor_insurer
-        deductible = min(D(str(service_order.deductible_amount or 0)), insurer_subtotal)
+        deductible = min(service_order.billable_deductible, insurer_subtotal)
         insurer_net = insurer_subtotal - deductible
         complement_subtotal = parts_complement + labor_complement
         complement_pending = complement_subtotal - complement_billed

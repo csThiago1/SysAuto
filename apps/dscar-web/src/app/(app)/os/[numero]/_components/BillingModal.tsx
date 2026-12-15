@@ -27,10 +27,9 @@ import { FiscalValidationPanel } from "./FiscalValidationPanel"
 import type {
   ServiceOrder,
   BillingPreviewItem,
-  BillingPaymentMethod,
   BillingItemPayload,
 } from "@paddock/types"
-import { BILLING_PAYMENT_METHOD_LABELS, PAYMENT_TERMS } from "@paddock/types"
+import { PAYMENT_TERMS } from "@paddock/types"
 
 function formatBRL(value: string | number): string {
   const num = typeof value === "string" ? parseFloat(value) : value
@@ -39,7 +38,6 @@ function formatBRL(value: string | number): string {
 }
 
 interface ItemLocalState {
-  payment_method: BillingPaymentMethod
   payment_term_days: number
 }
 
@@ -65,7 +63,6 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
     if (preview?.items) {
       setItemStates(
         preview.items.map((item) => ({
-          payment_method: item.default_payment_method,
           payment_term_days: item.default_payment_term_days,
         }))
       )
@@ -73,7 +70,7 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
   }, [preview])
 
   const updateItem = useCallback(
-    (index: number, field: keyof ItemLocalState, value: BillingPaymentMethod | number) => {
+    (index: number, field: keyof ItemLocalState, value: number) => {
       setItemStates((prev) => {
         const next = [...prev]
         next[index] = { ...next[index], [field]: value }
@@ -86,16 +83,15 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
   function handleConfirm() {
     if (!preview) return
 
+    // Valor sai da OS no servidor; daqui vai só o prazo de cada título.
     const items: BillingItemPayload[] = preview.items
-      .map((item, i) => ({
+      .map((item, i) => ({ item, term: itemStates[i]?.payment_term_days }))
+      .filter(({ item }) => parseFloat(item.amount) > 0)
+      .map(({ item, term }) => ({
         recipient_type: item.recipient_type,
         category: item.category,
-        amount: item.amount,
-        payment_method: itemStates[i]?.payment_method ?? item.default_payment_method,
-        payment_term_days:
-          itemStates[i]?.payment_term_days ?? item.default_payment_term_days,
+        payment_term_days: term ?? item.default_payment_term_days,
       }))
-      .filter((item) => parseFloat(item.amount) > 0)
 
     if (items.length === 0) {
       toast.error("Nenhum item com valor para faturar.")
@@ -242,35 +238,6 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
                         ) : (
                           localState && (
                             <div className="flex gap-2">
-                              {/* Payment method */}
-                              <div className="flex-1 min-w-0">
-                                <label className="label-mono text-muted-foreground text-xs mb-1 block">
-                                  FORMA PGTO
-                                </label>
-                                <NativeSelect
-                                  value={localState.payment_method}
-                                  onChange={(e) =>
-                                    updateItem(
-                                      i,
-                                      "payment_method",
-                                      e.target.value as BillingPaymentMethod
-                                    )
-                                  }
-                                  className="h-8 text-xs"
-                                >
-                                  {(
-                                    Object.entries(BILLING_PAYMENT_METHOD_LABELS) as [
-                                      BillingPaymentMethod,
-                                      string,
-                                    ][]
-                                  ).map(([key, label]) => (
-                                    <option key={key} value={key}>
-                                      {label}
-                                    </option>
-                                  ))}
-                                </NativeSelect>
-                              </div>
-
                               {/* Payment term */}
                               <div className="flex-1 min-w-0">
                                 <label className="label-mono text-muted-foreground text-xs mb-1 block">

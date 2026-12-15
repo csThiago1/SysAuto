@@ -125,7 +125,7 @@ class BillingService:
         services = _d(order.services_total)
         discount = _d(order.discount_total)
         grand_total = parts + services - discount
-        deductible = _d(order.deductible_amount)
+        deductible = order.billable_deductible
         deductible = min(deductible, grand_total)
 
         customer_name = order.customer_name or ""
@@ -281,6 +281,7 @@ class BillingService:
             ValueError: se a OS já foi faturada ou está em status inválido.
         """
         cls._validate_billable(order)
+        items = cls._items_from_preview(order, items)
 
         today = timezone.localdate()
         result = BillingResult()
@@ -293,6 +294,37 @@ class BillingService:
         return result.to_dict()
 
     @classmethod
+    def _items_from_preview(
+        cls, order: Any, requested: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        """Itens a faturar com o valor calculado da OS; do navegador vale só o prazo.
+
+        O prazo de cada item vem do pedido, casado por (recipient_type, category); sem ele,
+        vale o prazo padrão do preview.
+
+        Raises:
+            ValueError: prazo fora de 0 a 365 dias.
+        """
+        terms: dict[tuple[Any, Any], Any] = {
+            (it.get("recipient_type"), it.get("category")): it.get("payment_term_days")
+            for it in requested
+            if isinstance(it, dict)
+        }
+        items: list[dict[str, Any]] = []
+        for item in cls.preview(order)["items"]:
+            term = terms.get((item["recipient_type"], item["category"]))
+            if term is None:
+                term = item["default_payment_term_days"]
+            try:
+                term_days = int(term)
+            except (TypeError, ValueError):
+                raise ValueError(f"Prazo inválido: {term!r}.") from None
+            if not 0 <= term_days <= 365:
+                raise ValueError("O prazo deve ficar entre 0 e 365 dias.")
+            items.append({**item, "payment_term_days": term_days})
+        return items
+
+    @classmethod
     def _validate_billable(cls, order: Any) -> None:
         """Valida se a OS pode ser faturada.
 
@@ -301,6 +333,14 @@ class BillingService:
         """
         if order.invoice_issued:
             raise ValueError(f"OS {order.number} já foi faturada.")
+
+        # Desconto global não entra em título nenhum (o preview não o reparte entre pagadores):
+        # recusar evita título que não fecha com o total. Desconto vale só por item.
+        if _d(order.discount_total) > ZERO:
+            raise ValueError(
+                f"OS {order.number} tem desconto global de R$ {_d(order.discount_total)}. "
+                "Lance o desconto nos itens da OS antes de faturar."
+            )
 
         status = getattr(order, "status", "")
         if status not in cls.BILLABLE_STATUSES:
@@ -360,7 +400,9 @@ class BillingService:
             is_services = category == "services"
             is_parts = category == "parts"
             origin = "NFSE" if is_services else ("NFE" if is_parts else "MAN")
-            description = f"OS {order.number} — {item.get('label', category)}"
+            # A tela nunca mandou label: títulos já gravados usam a categoria, e a nova tentativa
+            # acha o título anterior por esta descrição.
+            description = f"OS {order.number} — {category}"
 
             # Cria título a receber
             # Nova tentativa de faturar (a NF falhou antes e a OS nao ficou marcada

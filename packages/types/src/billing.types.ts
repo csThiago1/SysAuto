@@ -58,11 +58,10 @@ export interface BillingPreview {
   can_bill: boolean
 }
 
+/** O servidor recalcula o valor pela OS; o cliente só escolhe o prazo de cada título. */
 export interface BillingItemPayload {
   recipient_type: BillingRecipientType
   category: BillingCategory
-  amount: string
-  payment_method: BillingPaymentMethod
   payment_term_days: number
 }
 
