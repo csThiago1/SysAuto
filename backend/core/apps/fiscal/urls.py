@@ -2,6 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from apps.fiscal.views import (
+    CertificadoDigitalViewSet,
     DanfePreviewView,
     FiscalDocumentViewSet,
     FiscalFileProxyView,
@@ -24,6 +25,7 @@ from apps.fiscal.views import (
 
 router = SimpleRouter()
 router.register(r"nfe-entrada", NFeEntradaViewSet, basename="nfe-entrada")
+router.register(r"certificados", CertificadoDigitalViewSet, basename="certificado")
 router.register(r"documents", FiscalDocumentViewSet, basename="fiscal-document")
 
 urlpatterns = [

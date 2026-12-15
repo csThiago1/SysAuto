@@ -10,7 +10,7 @@ MO-5: FiscalDocument (stub), NFeEntrada, NFeEntradaItem
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
-from encrypted_model_fields.fields import EncryptedCharField
+from encrypted_model_fields.fields import EncryptedCharField, EncryptedTextField
 
 from apps.authentication.models import PaddockBaseModel
 
@@ -552,3 +552,36 @@ class FiscalEvent(models.Model):
     def __str__(self) -> str:
         doc_ref = f" [{self.document_id}]" if self.document_id else " [orphan]"
         return f"{self.event_type}{doc_ref} @ {self.created_at}"
+
+
+class CertificadoDigital(PaddockBaseModel):
+    """Certificado A1 (PKCS#12) de uma empresa, para assinar documentos fiscais.
+
+    ``pfx`` (base64 do DER) e ``senha`` ficam criptografados; nunca expor em API ou log.
+    """
+
+    empresa = models.ForeignKey(
+        "pricing_profile.Empresa",
+        on_delete=models.PROTECT,
+        related_name="certificados",
+    )
+    pfx = EncryptedTextField()
+    senha = EncryptedCharField(max_length=255)
+    titular_cnpj = models.CharField(max_length=14)
+    titular_nome = models.CharField(max_length=200)
+    valido_de = models.DateTimeField()
+    valido_ate = models.DateTimeField()
+    ativo = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "fiscal_certificado"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["empresa"],
+                condition=Q(ativo=True),
+                name="fiscal_certificado_um_ativo_por_empresa",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"Certificado {self.titular_cnpj} (até {self.valido_ate:%d/%m/%Y})"

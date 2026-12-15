@@ -62,3 +62,80 @@ def pfx_outro_cnpj() -> tuple[bytes, str]:
 def pfx_vencido() -> tuple[bytes, str]:
     """PFX vencido ontem."""
     return fazer_pfx("DS CAR TESTE:12345678000195", -1), SENHA_PADRAO
+
+
+def _cliente_api(papel: str, settings) -> "APIClient":
+    """APIClient autenticado com o papel dado, apontando para o domínio do tenant de teste."""
+    import hashlib
+
+    from rest_framework.test import APIClient
+
+    from apps.authentication.models import GlobalUser
+
+    settings.ALLOWED_HOSTS = [*settings.ALLOWED_HOSTS, "tenant.test.com"]
+    email = f"{papel.lower()}-proprio@example.com"
+    user = GlobalUser.objects.create_user(
+        email=email,
+        password="test123",
+        name=f"Teste {papel}",
+        email_hash=hashlib.sha256(email.encode()).hexdigest(),
+    )
+    client = APIClient()
+    client.defaults["SERVER_NAME"] = "tenant.test.com"
+    client.defaults["HTTP_HOST"] = "tenant.test.com"
+    client.force_authenticate(user=user, token={"role": papel})
+    return client
+
+
+@pytest.fixture
+def admin_client(tenant, settings):
+    """Cliente da API autenticado como ADMIN."""
+    return _cliente_api("ADMIN", settings)
+
+
+@pytest.fixture
+def manager_client(tenant, settings):
+    """Cliente da API autenticado como MANAGER."""
+    return _cliente_api("MANAGER", settings)
+
+
+@pytest.fixture
+def empresa_teste(fiscal_config):
+    """Empresa com o mesmo CNPJ do ``fiscal_config``."""
+    from apps.pricing_profile.models import Empresa
+
+    return Empresa.objects.create(
+        cnpj=fiscal_config.cnpj,
+        nome_fantasia="DS Car Teste",
+        razao_social="DS Car Homologação Ltda",
+    )
+
+
+@pytest.fixture
+def certificado_ativo(empresa_teste, pfx_teste):
+    """Certificado A1 válido já salvo e ativo para a ``empresa_teste``."""
+    from apps.fiscal.proprio.certificado import salvar_certificado
+
+    return salvar_certificado(empresa_teste, *pfx_teste)
+
+
+@pytest.fixture
+def certificado_vencido_salvo(empresa_teste, pfx_vencido):
+    """Certificado vencido gravado direto no ORM (``salvar_certificado`` recusa vencido)."""
+    import base64
+
+    from apps.fiscal.models import CertificadoDigital
+    from apps.fiscal.proprio.certificado import carregar_pfx
+
+    pfx, senha = pfx_vencido
+    c = carregar_pfx(pfx, senha)
+    return CertificadoDigital.objects.create(
+        empresa=empresa_teste,
+        pfx=base64.b64encode(pfx).decode(),
+        senha=senha,
+        titular_cnpj=c.cnpj,
+        titular_nome=c.nome,
+        valido_de=c.valido_de,
+        valido_ate=c.valido_ate,
+        ativo=True,
+    )

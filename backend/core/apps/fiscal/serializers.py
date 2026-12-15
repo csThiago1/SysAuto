@@ -11,7 +11,7 @@ from datetime import timedelta
 from django.utils import timezone
 from rest_framework import serializers
 
-from apps.fiscal.models import FiscalDocument, NFeEntrada, NFeEntradaItem
+from apps.fiscal.models import CertificadoDigital, FiscalDocument, NFeEntrada, NFeEntradaItem
 
 
 class NFeEntradaItemSerializer(serializers.ModelSerializer):
@@ -486,3 +486,22 @@ class BillingValidationResponseSerializer(serializers.Serializer):
 
     ready = serializers.BooleanField()
     issues = BillingValidationIssueSerializer(many=True)
+
+
+class CertificadoDigitalSerializer(serializers.ModelSerializer):
+    """Saída do certificado A1: nunca inclui ``pfx`` nem ``senha``."""
+
+    empresa_id = serializers.UUIDField(read_only=True)
+
+    class Meta:
+        model = CertificadoDigital
+        fields = ["id", "empresa_id", "titular_cnpj", "titular_nome", "valido_de", "valido_ate"]
+        read_only_fields = fields
+
+
+class CertificadoUploadSerializer(serializers.Serializer):
+    """Entrada do upload do A1 (multipart)."""
+
+    empresa_id = serializers.UUIDField()
+    arquivo = serializers.FileField()
+    senha = serializers.CharField(write_only=True, trim_whitespace=False)

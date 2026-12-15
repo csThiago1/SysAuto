@@ -35,8 +35,10 @@ from apps.authentication.permissions import (
     PermissionsByActionMixin,
 )
 from apps.fiscal.clients.focus_nfe_client import FocusNFeClient
-from apps.fiscal.models import FiscalDocument, FiscalEvent, NFeEntrada, NFeEntradaItem
+from apps.fiscal.models import CertificadoDigital, FiscalDocument, FiscalEvent, NFeEntrada, NFeEntradaItem
 from apps.fiscal.serializers import (
+    CertificadoDigitalSerializer,
+    CertificadoUploadSerializer,
     DetailResponseSerializer,
     FiscalDocumentListSerializer,
     FiscalDocumentSerializer,
@@ -57,6 +59,7 @@ from apps.fiscal.serializers import (
     NfseSubstituirRequestSerializer,
     ResumoFiscalResponseSerializer,
 )
+from apps.fiscal.proprio.certificado import CertificadoInvalido, salvar_certificado
 from apps.fiscal.services.ingestao import EstoqueJaGerado, NFeIngestaoService
 
 logger = logging.getLogger(__name__)
@@ -1231,3 +1234,35 @@ class ResumoFiscalView(APIView):
         month = int(request.query_params.get("month", date.today().month))
         data = ResumoFiscalService.get_monthly_summary(year, month)
         return Response(data)
+
+
+class CertificadoDigitalViewSet(PermissionsByActionMixin, viewsets.GenericViewSet):
+    """Certificados A1 por empresa. Escrita ADMIN+, leitura MANAGER+."""
+
+    write_permission = IsAdminOrAbove
+    read_permission = IsManagerOrAbove
+    http_method_names = ["get", "post"]
+    serializer_class = CertificadoDigitalSerializer
+
+    def get_queryset(self):  # type: ignore[no-untyped-def]
+        return CertificadoDigital.objects.filter(ativo=True).order_by("empresa__nome_fantasia")
+
+    def list(self, request: Request) -> Response:
+        """Lista os certificados ativos (sem segredos)."""
+        return Response(self.get_serializer(self.get_queryset(), many=True).data)
+
+    def create(self, request: Request) -> Response:
+        """Recebe o .pfx e a senha, valida e grava como o certificado ativo da empresa."""
+        from apps.pricing_profile.models import Empresa
+
+        entrada = CertificadoUploadSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        dados = entrada.validated_data
+        empresa = Empresa.objects.filter(pk=dados["empresa_id"], is_active=True).first()
+        if empresa is None:
+            raise ValidationError({"empresa_id": ["Empresa não encontrada."]})
+        try:
+            cert = salvar_certificado(empresa, dados["arquivo"].read(), dados["senha"])
+        except CertificadoInvalido as exc:
+            return Response({"arquivo": [str(exc)]}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(CertificadoDigitalSerializer(cert).data, status=status.HTTP_201_CREATED)
