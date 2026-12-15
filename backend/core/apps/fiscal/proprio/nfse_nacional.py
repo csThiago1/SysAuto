@@ -40,6 +40,7 @@ from apps.fiscal.proprio.certificado import (
     CertificadoInvalido,
     certificado_do_emissor,
 )
+from apps.fiscal.proprio.danfse import gerar_danfse_pdf
 from apps.fiscal.proprio.dps import dps_id, montar_cancelamento, montar_dps
 
 logger = logging.getLogger(__name__)
@@ -207,6 +208,18 @@ class NfseNacionalEmissor:
             default_storage.delete(caminho)
         return default_storage.save(caminho, ContentFile(xml))
 
+    def _guardar_pdf(self, chave: str, xml: bytes) -> str:
+        """Gera o DANFSe e guarda ao lado do XML; ``""`` se falhar (nunca levanta)."""
+        try:
+            pdf = gerar_danfse_pdf(xml)
+            caminho = f"fiscal-proprio/{self.config.cnpj}/nfse/{chave}.pdf"
+            if default_storage.exists(caminho):
+                default_storage.delete(caminho)
+            return default_storage.save(caminho, ContentFile(pdf))
+        except Exception:  # noqa: BLE001 - PDF quebrado não pode derrubar nota autorizada
+            logger.warning("Falha ao gerar o DANFSe da NFS-e; nota segue autorizada")
+            return ""
+
     def _autorizada(
         self, chave: str, xml_b64: str | None, inicio: float, status: int = 200
     ) -> FocusResponse:
@@ -224,7 +237,7 @@ class NfseNacionalEmissor:
             "chave_nfse": chave,
             "numero_nfse": numero,
             "caminho_xml_nota_fiscal": caminho,
-            "caminho_pdf": "",  # DANFSe: Task 7
+            "caminho_pdf": self._guardar_pdf(chave, xml) if xml else "",
         }
         return _resp(status, data, inicio)
 
