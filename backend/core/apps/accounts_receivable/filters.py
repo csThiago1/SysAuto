@@ -3,14 +3,16 @@ Paddock Solutions — Accounts Receivable Filters
 """
 
 import django_filters
+from django.db.models import QuerySet
+from django.utils import timezone
 
-from .models import ReceivableDocument
+from .models import ReceivableDocument, ReceivableStatus, vencido_q
 
 
 class ReceivableDocumentFilter(django_filters.FilterSet):
     """Filtros para listagem de titulos a receber."""
 
-    status = django_filters.CharFilter(field_name="status")
+    status = django_filters.CharFilter(method="filter_status")
     origin = django_filters.CharFilter(field_name="origin")
     customer_id = django_filters.UUIDFilter(field_name="customer_id")
     due_date_gte = django_filters.DateFilter(field_name="due_date", lookup_expr="gte")
@@ -29,3 +31,14 @@ class ReceivableDocumentFilter(django_filters.FilterSet):
             "competence_date_gte",
             "competence_date_lte",
         ]
+
+    def filter_status(
+        self, queryset: QuerySet[ReceivableDocument], name: str, value: str
+    ) -> QuerySet[ReceivableDocument]:
+        """'Vencido' é pela data; aberto e parcial deixam de fora o que já venceu."""
+        today = timezone.localdate()
+        if value == ReceivableStatus.OVERDUE:
+            return queryset.filter(vencido_q(today))
+        if value in (ReceivableStatus.OPEN, ReceivableStatus.PARTIAL):
+            return queryset.filter(status=value, due_date__gte=today)
+        return queryset.filter(status=value)

@@ -38,13 +38,13 @@ class InadimplenciaView(APIView):
         Agrupa por cliente, mostrando total e saldo restante.
         Limitado aos 50 maiores devedores.
         """
-        from apps.accounts_receivable.models import ReceivableDocument
+        from django.utils import timezone
 
+        from apps.accounts_receivable.models import ReceivableDocument, vencido_q
+
+        vencido = vencido_q(timezone.localdate())
         overdue = (
-            ReceivableDocument.objects.filter(
-                status="overdue",
-                is_active=True,
-            )
+            ReceivableDocument.objects.filter(vencido)
             .values("customer_name", "customer_id")
             .annotate(
                 total_amount=Sum("amount"),
@@ -66,10 +66,7 @@ class InadimplenciaView(APIView):
                 }
             )
 
-        total_agg = ReceivableDocument.objects.filter(
-            status="overdue",
-            is_active=True,
-        ).aggregate(
+        total_agg = ReceivableDocument.objects.filter(vencido).aggregate(
             total=Sum(F("amount") - F("amount_received")),
             count=Count("id"),
         )

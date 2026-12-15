@@ -55,7 +55,7 @@ class FinanceiroAlertasView(APIView):
                 })
 
         # AR alerts
-        from apps.accounts_receivable.models import ReceivableDocument
+        from apps.accounts_receivable.models import ReceivableDocument, vencido_q
         for days in [0, 3, 7, 15]:
             target = today + timedelta(days=days)
             label = "hoje" if days == 0 else f"em {days} dias"
@@ -80,7 +80,7 @@ class FinanceiroAlertasView(APIView):
         ap_overdue = PayableDocument.objects.filter(status="overdue", is_active=True).aggregate(
             count=Count("id"), total=Sum(F("amount") - F("amount_paid"))
         )
-        ar_overdue = ReceivableDocument.objects.filter(status="overdue", is_active=True).aggregate(
+        ar_overdue = ReceivableDocument.objects.filter(vencido_q(today)).aggregate(
             count=Count("id"), total=Sum(F("amount") - F("amount_received"))
         )
 

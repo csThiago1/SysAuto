@@ -26,7 +26,13 @@ from rest_framework.viewsets import ModelViewSet
 from apps.authentication.permissions import IsConsultantOrAbove, IsManagerOrAbove
 
 from .filters import ReceivableDocumentFilter
-from .models import ReceivableDocument, ReceivableReceipt, ReceivableStatus
+from .models import (
+    ReceivableDocument,
+    ReceivableReceipt,
+    ReceivableStatus,
+    em_aberto_q,
+    vencido_q,
+)
 from .serializers import (
     CreateReceivableDocumentSerializer,
     ReceivableDocumentListSerializer,
@@ -164,23 +170,23 @@ class ReceivableDocumentViewSet(ModelViewSet):
         """
         today = timezone.localdate()
         remaining = F("amount") - F("amount_received")
-        is_open = Q(status__in=[ReceivableStatus.OPEN, ReceivableStatus.PARTIAL])
+        aberto = em_aberto_q()
         totals = self.get_queryset().aggregate(
-            total_open=Sum(remaining, filter=is_open),
-            total_overdue=Sum(
-                remaining,
-                filter=Q(due_date__lt=today)
-                & ~Q(status__in=[ReceivableStatus.RECEIVED, ReceivableStatus.CANCELLED]),
-            ),
-            settled_this_month=Sum(
-                "amount_received",
-                filter=Q(
-                    status=ReceivableStatus.RECEIVED,
-                    due_date__year=today.year,
-                    due_date__month=today.month,
-                ),
-            ),
-            due_today=Sum(remaining, filter=is_open & Q(due_date=today)),
+            # tudo que ainda vai entrar, vencido incluído (E07)
+            total_open=Sum(remaining, filter=aberto),
+            total_overdue=Sum(remaining, filter=vencido_q(today)),
+            due_today=Sum(remaining, filter=aberto & Q(due_date=today)),
+        )
+        # caixa do mês: baixas ativas pela data do recebimento, como o painel /financeiro (E06)
+        totals["settled_this_month"] = (
+            ReceivableReceipt.objects.filter(
+                is_active=True,
+                receipt_date__year=today.year,
+                receipt_date__month=today.month,
+                document__is_active=True,
+            )
+            .exclude(document__status=ReceivableStatus.CANCELLED)
+            .aggregate(total=Sum("amount"))["total"]
         )
         return Response({key: str(value or Decimal("0.00")) for key, value in totals.items()})
 

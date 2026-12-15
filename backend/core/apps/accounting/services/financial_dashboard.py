@@ -75,11 +75,11 @@ class FinancialDashboardService:
     def _overdue_summary(cls, tipo: str) -> dict:
         """Count and total remaining for overdue documents."""
         if tipo == "AR":
-            from apps.accounts_receivable.models import ReceivableDocument
+            from django.utils import timezone
 
-            qs = ReceivableDocument.objects.filter(
-                status="overdue", is_active=True,
-            )
+            from apps.accounts_receivable.models import ReceivableDocument, vencido_q
+
+            qs = ReceivableDocument.objects.filter(vencido_q(timezone.localdate()))
             remaining_expr = F("amount") - F("amount_received")
         else:
             from apps.accounts_payable.models import PayableDocument
@@ -206,11 +206,17 @@ class FinancialDashboardService:
         ]
         result: list[dict] = []
         for faixa, start, end in faixas:
-            qs = Model.objects.filter(
-                status="overdue",
-                is_active=True,
-                due_date__range=(start, end),
-            )
+            if tipo == "AR":
+                from apps.accounts_receivable.models import vencido_q
+
+                # A receber: vencido pela data (a faixa 0-30 inclui hoje, que ainda não venceu).
+                qs = Model.objects.filter(vencido_q(today), due_date__range=(start, end))
+            else:
+                qs = Model.objects.filter(
+                    status="overdue",
+                    is_active=True,
+                    due_date__range=(start, end),
+                )
             agg = qs.aggregate(
                 count=Count("id"),
                 total=Sum(amount_remaining_expr),

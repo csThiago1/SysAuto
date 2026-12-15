@@ -7,9 +7,11 @@ Models:
 """
 
 import logging
+from datetime import date
 from decimal import Decimal
 
 from django.db import models
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounting.models.chart_of_accounts import CostCenter
@@ -35,6 +37,19 @@ class ReceivableStatus(models.TextChoices):
     RECEIVED = "received", "Recebido"
     OVERDUE = "overdue", "Vencido"
     CANCELLED = "cancelled", "Cancelado"
+
+
+def em_aberto_q() -> Q:
+    """Título ativo com saldo a receber: qualquer status menos recebido e cancelado."""
+    return Q(is_active=True) & ~Q(status__in=[ReceivableStatus.RECEIVED, ReceivableStatus.CANCELLED])
+
+
+def vencido_q(today: date) -> Q:
+    """Vencido pela data, não pelo status 'overdue' gravado.
+
+    O status disputa o campo com 'parcial' e só vira 'overdue' na tarefa diária; a data é estável.
+    """
+    return em_aberto_q() & Q(due_date__lt=today)
 
 
 class ReceivableDocument(PaddockBaseModel):

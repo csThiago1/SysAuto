@@ -16,7 +16,11 @@ from django.utils import timezone
 from apps.tests.base import TenantTestCase
 from rest_framework.test import APIClient
 
-from apps.accounts_receivable.models import ReceivableDocument, ReceivableStatus
+from apps.accounts_receivable.models import (
+    ReceivableDocument,
+    ReceivableReceipt,
+    ReceivableStatus,
+)
 from apps.authentication.models import GlobalUser
 
 URL = "/api/v1/accounts-receivable/documents/"
@@ -112,11 +116,15 @@ class TestSummary(ARListTestCase):
             self._doc()  # 30 x 100,00 em aberto
         self._doc(amount=Decimal("50.00"), due_date=self.today - timedelta(days=1))
         self._doc(amount=Decimal("70.00"), due_date=self.today)
-        self._doc(
+        recebido = self._doc(
             amount=Decimal("200.00"),
             amount_received=Decimal("200.00"),
             due_date=self.today,
             status=ReceivableStatus.RECEIVED,
+        )
+        ReceivableReceipt.objects.create(
+            document=recebido, receipt_date=self.today, amount=Decimal("200.00"),
+            created_by=self.user,
         )
         self._doc(amount=Decimal("999.00"), status=ReceivableStatus.CANCELLED)
 
@@ -141,3 +149,51 @@ class TestSummary(ARListTestCase):
                 "due_today": "0.00",
             },
         )
+
+
+class TestSummaryPorDataEBaixa(ARListTestCase):
+    """Fatia 8: cartões batem com a lista (vencido pela data, recebido pelas baixas)."""
+
+    def _baixa(self, doc: ReceivableDocument, valor: str, quando: date, **kw: Any) -> None:
+        ReceivableReceipt.objects.create(
+            document=doc, receipt_date=quando, amount=Decimal(valor), created_by=self.user, **kw
+        )
+
+    def test_total_a_receber_inclui_vencido_ja_marcado_pela_tarefa(self) -> None:
+        self._doc(amount=Decimal("100.00"))
+        self._doc(
+            amount=Decimal("40.00"),
+            due_date=self.today - timedelta(days=3),
+            status=ReceivableStatus.OVERDUE,
+        )
+        resp = self.client.get(f"{URL}summary/")
+        self.assertEqual(Decimal(resp.data["total_open"]), Decimal("140.00"))
+        self.assertEqual(Decimal(resp.data["total_overdue"]), Decimal("40.00"))
+
+    def test_recebido_no_mes_soma_baixas_pela_data_do_recebimento(self) -> None:
+        # vence mês que vem, recebido em parte hoje: entra
+        parcial = self._doc(
+            amount=Decimal("300.00"),
+            amount_received=Decimal("120.00"),
+            due_date=self.today + timedelta(days=40),
+            status=ReceivableStatus.PARTIAL,
+        )
+        self._baixa(parcial, "120.00", self.today)
+        # baixa estornada não entra
+        self._baixa(parcial, "50.00", self.today, is_active=False)
+        # baixa de 2 meses atrás não entra
+        antigo = self._doc(amount=Decimal("80.00"), status=ReceivableStatus.RECEIVED)
+        self._baixa(antigo, "80.00", self.today - timedelta(days=65))
+
+        resp = self.client.get(f"{URL}summary/")
+        self.assertEqual(Decimal(resp.data["settled_this_month"]), Decimal("120.00"))
+
+    def test_filtro_vencido_usa_a_data(self) -> None:
+        self._doc(description="parcial vencido", amount=Decimal("90.00"),
+                  amount_received=Decimal("10.00"), status=ReceivableStatus.PARTIAL,
+                  due_date=self.today - timedelta(days=2))
+        self._doc(description="em dia")
+        resp = self.client.get(URL, {"status": "overdue"})
+        self.assertEqual([r["description"] for r in resp.data["results"]], ["parcial vencido"])
+        resp = self.client.get(URL, {"status": "partial"})
+        self.assertEqual(resp.data["count"], 0)
