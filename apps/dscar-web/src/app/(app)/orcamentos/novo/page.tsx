@@ -21,7 +21,7 @@ export default function NovoOrcamentoPage() {
 
   // Busca de cliente
   const [clienteSearch, setClienteSearch] = useState("")
-  const [clienteSelecionado, setClienteSelecionado] = useState<{ id: string; name: string; document_masked: string } | null>(null)
+  const [clienteSelecionado, setClienteSelecionado] = useState<{ id: string; name: string; cpf_masked: string } | null>(null)
   const { data: clientesData } = useCustomers(clienteSearch)
   const clientes = clientesData?.results ?? []
 
@@ -86,7 +86,7 @@ export default function NovoOrcamentoPage() {
             <div className="flex items-center justify-between bg-muted/50 border border-border rounded-md px-3 py-2">
               <div>
                 <p className="text-sm text-foreground font-medium">{clienteSelecionado.name}</p>
-                <p className="text-xs text-muted-foreground">{clienteSelecionado.document_masked}</p>
+                <p className="text-xs text-muted-foreground">{clienteSelecionado.cpf_masked}</p>
               </div>
               <button
                 type="button"
@@ -117,14 +117,14 @@ export default function NovoOrcamentoPage() {
                         setClienteSelecionado({
                           id: c.id,
                           name: c.name,
-                          document_masked: c.document_masked ?? "",
+                          cpf_masked: c.cpf_masked ?? "",
                         })
                         setClienteSearch("")
                       }}
                       className="w-full flex items-center justify-between px-3 py-2.5 text-left hover:bg-muted/50 border-b border-white/5 last:border-0 transition-colors"
                     >
                       <span className="text-sm text-foreground">{c.name}</span>
-                      <span className="text-xs text-muted-foreground">{c.document_masked}</span>
+                      <span className="text-xs text-muted-foreground">{c.cpf_masked}</span>
                     </button>
                   ))}
                 </div>

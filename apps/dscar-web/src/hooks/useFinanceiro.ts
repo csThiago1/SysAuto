@@ -527,6 +527,33 @@ export function useCancelReceivable(): ReturnType<
   });
 }
 
+/** Campos que a edição do título aceita (o backend ignora o resto). */
+export interface UpdateReceivablePayload {
+  due_date?: string;
+  description?: string;
+  document_number?: string;
+  notes?: string;
+  amount?: string;
+}
+
+export function useUpdateReceivable(): ReturnType<
+  typeof useMutation<ReceivableDocument, Error, { id: string; data: UpdateReceivablePayload }>
+> {
+  const qc = useQueryClient();
+  return useMutation<ReceivableDocument, Error, { id: string; data: UpdateReceivablePayload }>({
+    mutationFn: ({ id, data }) =>
+      apiFetch<ReceivableDocument>(`${AR}/documents/${id}/`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      }),
+    onSuccess: (_, { id }) => {
+      void qc.invalidateQueries({ queryKey: financeiroKeys.receivable.document(id) });
+      void qc.invalidateQueries({ queryKey: financeiroKeys.receivable.allDocuments() });
+      toast.success("Título atualizado.");
+    },
+  });
+}
+
 // ── Installments (Parcelamento) ───────────────────────────────────────────────
 
 export function useCreateReceivableInstallments(): ReturnType<

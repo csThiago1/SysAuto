@@ -14,8 +14,10 @@ import {
   useRecordReceipt,
   useReverseReceipt,
   useCancelReceivable,
+  useUpdateReceivable,
   type ReceivableDocument,
 } from "@/hooks/useFinanceiro";
+import { EditReceivableDialog } from "./_components/EditReceivableDialog";
 import { usePermission } from "@/hooks/usePermission";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -111,9 +113,11 @@ export default function ContaReceberDetailPage(): React.ReactElement {
   const recordReceipt = useRecordReceipt();
   const cancelReceivable = useCancelReceivable();
   const reverseReceipt = useReverseReceipt();
+  const updateReceivable = useUpdateReceivable();
 
   const [receiptDialogOpen, setReceiptDialogOpen] = React.useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = React.useState(false);
+  const [editDialogOpen, setEditDialogOpen] = React.useState(false);
   const [reversing, setReversing] = React.useState<
     ReceivableDocument["receipts"][number] | null
   >(null);
@@ -193,7 +197,12 @@ export default function ContaReceberDetailPage(): React.ReactElement {
             </div>
 
             {/* Actions */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {canCancel && isManager && (
+                <Button type="button" variant="outline" onClick={() => setEditDialogOpen(true)}>
+                  Editar
+                </Button>
+              )}
               {canReceive && isManager && (
                 <button
                   type="button"
@@ -396,6 +405,25 @@ export default function ContaReceberDetailPage(): React.ReactElement {
           isPending={reverseReceipt.isPending}
           isError={reverseReceipt.isError}
           errorMessage={reverseReceipt.error?.message || "Erro ao estornar a baixa."}
+        />
+      )}
+      {canCancel && isManager && (
+        <EditReceivableDialog
+          doc={doc}
+          open={editDialogOpen}
+          onOpenChange={(open) => {
+            setEditDialogOpen(open);
+            if (!open) updateReceivable.reset();
+          }}
+          onSubmit={(data) => {
+            updateReceivable.mutate(
+              { id: doc.id, data },
+              { onSuccess: () => setEditDialogOpen(false) }
+            );
+          }}
+          isPending={updateReceivable.isPending}
+          isError={updateReceivable.isError}
+          errorMessage={updateReceivable.error?.message}
         />
       )}
       {canCancel && isManager && (

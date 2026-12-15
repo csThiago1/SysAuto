@@ -332,6 +332,29 @@ class TestUpdateDocument(ARViewTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(ReceivableDocument.objects.filter(amount=Decimal("500.00")).count(), 0)
 
+    def test_novo_vencimento_recalcula_status_e_parcial_edita(self) -> None:
+        """F17: adiar vencido volta a aberto; parcial muda vencimento e segue parcial."""
+        self._authenticate_as_manager()
+        doc = self._make_open_document()
+        ReceivableDocument.objects.filter(id=doc.id).update(
+            status=ReceivableStatus.OVERDUE, due_date=date.today() - timedelta(days=5)
+        )
+        url = f"{self.DOCUMENTS_URL}{doc.id}/"
+        futuro = str(date.today() + timedelta(days=20))
+        response = self.client.patch(url, {"due_date": futuro}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["status"], ReceivableStatus.OPEN)
+
+        passado = str(date.today() - timedelta(days=1))
+        self.assertEqual(
+            self.client.patch(url, {"due_date": passado}, format="json").data["status"],
+            ReceivableStatus.OVERDUE,
+        )
+
+        ReceivableDocument.objects.filter(id=doc.id).update(status=ReceivableStatus.PARTIAL)
+        response = self.client.patch(url, {"notes": "seguradora pediu prazo"}, format="json")
+        self.assertEqual(response.status_code, 200)
+
     def test_amount_must_be_positive(self) -> None:
         """Valor zero ou negativo na edicao: 400, como na criacao."""
         self._authenticate_as_manager()

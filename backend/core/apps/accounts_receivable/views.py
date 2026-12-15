@@ -152,24 +152,14 @@ class ReceivableDocumentViewSet(ModelViewSet):
         return Response(out_serializer.data, status=status.HTTP_201_CREATED)
 
     def update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        """Edicao permitida apenas para titulos em aberto."""
+        """Edição só com saldo a receber (aberto, parcial ou vencido); PATCH passa por aqui."""
         document = self.get_object()
-        if document.status not in ("open", "overdue"):
+        if document.status not in ("open", "partial", "overdue"):
             return Response(
-                {"detail": "Apenas titulos em aberto podem ser editados."},
+                {"detail": "Apenas titulos com saldo a receber podem ser editados."},
                 status=status.HTTP_405_METHOD_NOT_ALLOWED,
             )
         return super().update(request, *args, **kwargs)
-
-    def partial_update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        """Edicao parcial permitida apenas para titulos em aberto."""
-        document = self.get_object()
-        if document.status not in ("open", "overdue"):
-            return Response(
-                {"detail": "Apenas titulos em aberto podem ser editados."},
-                status=status.HTTP_405_METHOD_NOT_ALLOWED,
-            )
-        return super().partial_update(request, *args, **kwargs)
 
     def destroy(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """DELETE desabilitado — use a acao cancel."""

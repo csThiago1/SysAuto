@@ -207,6 +207,17 @@ class ReceivableDocumentSerializer(serializers.ModelSerializer):
             )
         return value
 
+    def update(
+        self, instance: ReceivableDocument, validated_data: dict
+    ) -> ReceivableDocument:
+        """Vencimento novo muda o status: vencido que foi adiado volta a aberto (e vice-versa)."""
+        instance = super().update(instance, validated_data)
+        if "due_date" in validated_data:
+            from .services import ReceivableDocumentService
+
+            ReceivableDocumentService._refresh_received(instance)
+        return instance
+
     def get_amount_remaining(self, obj: ReceivableDocument) -> str:
         """Retorna saldo restante a receber."""
         return str(obj.amount_remaining)

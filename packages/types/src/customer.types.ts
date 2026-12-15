@@ -7,6 +7,7 @@ export interface Customer {
   name: string;
   cpf_cnpj?: string;
   person_id?: string;
-  document_masked?: string;
+  /** CPF mascarado como a lista /customers/ devolve (null sem CPF). */
+  cpf_masked?: string | null;
   phone?: string;
 }

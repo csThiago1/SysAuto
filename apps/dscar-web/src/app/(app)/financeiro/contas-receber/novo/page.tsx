@@ -7,7 +7,6 @@
 
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/native-select";
 import React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -20,14 +19,11 @@ import { usePermission } from "@/hooks/usePermission";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { ReceivableOrigin } from "@paddock/types";
-import { RECEIVABLE_ORIGIN_LABELS } from "@paddock/types";
 import { DateField } from "@/components/ui/date-field"
 import { todayISO } from "@paddock/utils";
+import { computeInstallments } from "../_lib/installments";
 
 // ── Zod schema ────────────────────────────────────────────────────────────────
-
-const RECEIVABLE_ORIGINS = ["MAN", "OS", "NFE", "NFCE", "NFSE"] as const;
 
 const receivableSchema = z.object({
   description: z.string().min(1, "Descrição obrigatória"),
@@ -42,7 +38,6 @@ const receivableSchema = z.object({
   due_date: z.string().min(1, "Data de vencimento obrigatória"),
   competence_date: z.string().min(1, "Data de competência obrigatória"),
   document_number: z.string().optional(),
-  origin: z.enum(RECEIVABLE_ORIGINS).optional(),
   notes: z.string().optional(),
 });
 
@@ -54,7 +49,6 @@ type FormDraft = {
   due_date: string;
   competence_date: string;
   document_number: string;
-  origin: string;
   notes: string;
 };
 
@@ -80,35 +74,6 @@ function FormField({ label, error, children }: FormFieldProps): React.ReactEleme
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
-const ORIGIN_OPTIONS = Object.entries(RECEIVABLE_ORIGIN_LABELS) as [
-  ReceivableOrigin,
-  string,
-][];
-
-// ── Installment preview helper ────────────────────────────────────────────────
-
-function computeInstallments(
-  total: number,
-  numParcelas: number,
-  dueDate: string,
-  intervalDays: number
-): Array<{ parcela: number; valor: string; vencimento: string }> {
-  if (numParcelas < 2 || total <= 0 || !dueDate) return [];
-  const valorParcela = Math.floor((total / numParcelas) * 100) / 100;
-  const valorUltima = Math.round((total - valorParcela * (numParcelas - 1)) * 100) / 100;
-
-  const baseDate = new Date(dueDate + "T12:00:00");
-  return Array.from({ length: numParcelas }, (_, i) => {
-    const d = new Date(baseDate);
-    d.setDate(d.getDate() + i * intervalDays);
-    return {
-      parcela: i + 1,
-      valor: (i === numParcelas - 1 ? valorUltima : valorParcela).toFixed(2),
-      vencimento: d.toISOString().split("T")[0] ?? "",
-    };
-  });
-}
-
 export default function NovoContaReceberPage(): React.ReactElement {
   const router = useRouter();
   const createReceivable = useCreateReceivable();
@@ -125,7 +90,6 @@ export default function NovoContaReceberPage(): React.ReactElement {
     due_date: "",
     competence_date: todayStr,
     document_number: "",
-    origin: "MAN",
     notes: "",
   });
 
@@ -135,17 +99,18 @@ export default function NovoContaReceberPage(): React.ReactElement {
 
   // Customer search
   const [clienteSearch, setClienteSearch] = React.useState("");
-  const [clienteSelecionado, setClienteSelecionado] = React.useState<{ id: string; name: string; document_masked?: string } | null>(null);
+  const [clienteSelecionado, setClienteSelecionado] = React.useState<{ id: string; name: string; cpf_masked?: string | null } | null>(null);
   const { data: clientesData } = useCustomers(clienteSearch);
   const clientes = clientesData?.results ?? [];
 
   const [errors, setErrors] = React.useState<FormErrors>({});
+  const competenceTouched = React.useRef(false);
 
   const setField = <K extends keyof FormDraft>(key: K, value: string): void => {
     setForm((p) => {
       const updated = { ...p, [key]: value };
-      // sync competence_date to due_date if user hasn't changed it manually
-      if (key === "due_date" && p.competence_date === p.due_date) {
+      // competência acompanha o vencimento até o usuário mexer nela
+      if (key === "due_date" && !competenceTouched.current) {
         updated.competence_date = value;
       }
       return updated;
@@ -173,7 +138,6 @@ export default function NovoContaReceberPage(): React.ReactElement {
       due_date: form.due_date,
       competence_date: form.competence_date,
       document_number: form.document_number || undefined,
-      origin: (form.origin as ReceivableOrigin) || undefined,
       notes: form.notes || undefined,
     };
 
@@ -198,7 +162,8 @@ export default function NovoContaReceberPage(): React.ReactElement {
       due_date: result.data.due_date,
       competence_date: result.data.competence_date,
       document_number: result.data.document_number,
-      origin: result.data.origin,
+      // título manual: OS e nota nascem do faturamento, nunca deste formulário
+      origin: "MAN" as const,
       notes: result.data.notes,
     };
 
@@ -261,7 +226,7 @@ export default function NovoContaReceberPage(): React.ReactElement {
                 <div className="flex items-center justify-between rounded-md border border-border bg-muted/30 px-3 py-2">
                   <div>
                     <p className="text-sm font-medium text-foreground">{clienteSelecionado.name}</p>
-                    <p className="text-xs text-muted-foreground">{clienteSelecionado.document_masked}</p>
+                    <p className="text-xs text-muted-foreground">{clienteSelecionado.cpf_masked}</p>
                   </div>
                   <button
                     type="button"
@@ -282,7 +247,7 @@ export default function NovoContaReceberPage(): React.ReactElement {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                     <Input
                       className="pl-8"
-                      placeholder="Buscar por nome ou CPF..."
+                      placeholder="Buscar pelo nome..."
                       value={clienteSearch}
                       onChange={(e) => setClienteSearch(e.target.value)}
                       autoFocus
@@ -303,7 +268,7 @@ export default function NovoContaReceberPage(): React.ReactElement {
                           className="w-full flex items-center justify-between px-3 py-2.5 text-left hover:bg-muted/30 border-b border-border last:border-0 transition-colors"
                         >
                           <span className="text-sm text-foreground">{c.name}</span>
-                          <span className="text-xs text-muted-foreground">{c.document_masked}</span>
+                          <span className="text-xs text-muted-foreground">{c.cpf_masked}</span>
                         </button>
                       ))}
                     </div>
@@ -355,19 +320,13 @@ export default function NovoContaReceberPage(): React.ReactElement {
                 label="Data de competência *"
                 error={errors.competence_date}
               >
-                <DateField value={form.competence_date} onChange={(v) => setField("competence_date", v)} />
-              </FormField>
-              <FormField label="Origem" error={errors.origin}>
-                <NativeSelect
-                  value={form.origin}
-                  onChange={(e) => setField("origin", e.target.value)}
-                >
-                  {ORIGIN_OPTIONS.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </NativeSelect>
+                <DateField
+                  value={form.competence_date}
+                  onChange={(v) => {
+                    competenceTouched.current = true;
+                    setField("competence_date", v);
+                  }}
+                />
               </FormField>
             </div>
           </section>
