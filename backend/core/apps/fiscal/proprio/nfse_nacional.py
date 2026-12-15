@@ -18,6 +18,7 @@ Formatos da Sefin assumidos (a CONFIRMAR NA HOMOLOGAÇÃO, Task 9):
 Nada de XML, certificado, chave ou CPF/CNPJ de pessoas vai para log.
 """
 import base64
+import binascii
 import gzip
 import logging
 import os
@@ -56,6 +57,8 @@ CODIGOS_DUPLICIDADE = frozenset({"E0014"})
 TIMEOUT = (10, 60)  # (conexão, leitura) em segundos
 
 _MSG_TIMEOUT = "Sem resposta da Sefin; tente de novo."
+# Falhas ao ler o XML compactado que a Sefin devolveu (base64/GZip corrompidos).
+_ERROS_DESCOMPACTAR = (binascii.Error, OSError, EOFError, ValueError)
 
 
 def _resp(status: int, data: dict[str, Any], inicio: float) -> FocusResponse:
@@ -208,7 +211,11 @@ class NfseNacionalEmissor:
         self, chave: str, xml_b64: str | None, inicio: float, status: int = 200
     ) -> FocusResponse:
         """Monta a resposta 'autorizado', guardando o XML quando veio na resposta."""
-        xml = _descompactar(xml_b64) if xml_b64 else b""
+        try:
+            xml = _descompactar(xml_b64) if xml_b64 else b""
+        except _ERROS_DESCOMPACTAR:
+            logger.warning("XML da NFS-e ilegível na resposta da Sefin")
+            return self._pendente(chave, inicio)
         numero, chave_xml = _numero_e_chave(xml) if xml else ("", "")
         chave = chave or chave_xml
         caminho = self._guardar_xml(chave, xml) if xml else ""
@@ -305,7 +312,12 @@ class NfseNacionalEmissor:
         xml_b64 = _corpo(rn).get("nfseXmlGZipB64") if rn.status_code == 200 else None
         if not xml_b64:
             return self._pendente(chave, inicio)
-        if payload is not None and not self._confere(_descompactar(xml_b64), payload):
+        try:
+            xml_nota = _descompactar(xml_b64)
+        except _ERROS_DESCOMPACTAR:
+            logger.warning("XML da nota ilegível ao adotar ref=%s", ref)
+            return self._pendente(chave, inicio)
+        if payload is not None and not self._confere(xml_nota, payload):
             logger.warning("DPS de outra nota ref=%s", ref)
             return _resp(
                 409,
@@ -368,9 +380,8 @@ class NfseNacionalEmissor:
             )
         codigos = {e["codigo"] for e in _erros(corpo, r.status_code)}
         if r.status_code == 409 or codigos & CODIGOS_DUPLICIDADE:
-            adotada = self._adotar(id_dps, inicio, ref, payload)
-            if adotada is not None:
-                return adotada
+            # A DPS existe na Sefin: nunca marcar como rejeitada (convidaria a uma 2ª nota).
+            return self._adotar_ou_503(id_dps, inicio, ref, payload)
         return self._rejeitada(r.status_code, corpo, inicio)
 
     def _adotar_ou_503(

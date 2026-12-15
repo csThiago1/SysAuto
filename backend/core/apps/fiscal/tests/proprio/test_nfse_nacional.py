@@ -440,3 +440,59 @@ def test_cancelamento_sem_chave_de_50_digitos(
     assert resp.status_code == 400
     assert resp.data["erros"][0]["mensagem"] == "Nota sem chave de acesso nacional."
     assert sessao.chamadas == []
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "consulta_dps",
+    [FakeResp(404, {"erros": [{"Codigo": "E404", "Descricao": "x"}]}), FakeResp(200, {})],
+)
+def test_duplicidade_nao_adotavel_vira_503_e_nunca_rejeicao(
+    fiscal_config, certificado_ativo, payload_particular, consulta_dps
+):
+    id_dps = _id_dps(fiscal_config, payload_particular)
+    sessao = FakeSession(
+        {
+            ("POST", "/nfse"): FakeResp(409, {"erros": [{"Codigo": "E0014", "Descricao": "d"}]}),
+            ("GET", f"/dps/{id_dps}"): consulta_dps,
+        }
+    )
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.status_code == 503
+    assert resp.data["erros"][0]["codigo"] == "TIMEOUT"
+    assert resp.data.get("status") != "erro_autorizacao"
+
+
+@pytest.mark.django_db
+def test_duplicidade_com_xml_corrompido_vira_503_pendente(
+    fiscal_config, certificado_ativo, payload_particular
+):
+    id_dps = _id_dps(fiscal_config, payload_particular)
+    sessao = FakeSession(
+        {
+            ("POST", "/nfse"): FakeResp(409, {"erros": [{"Codigo": "E0014", "Descricao": "d"}]}),
+            ("GET", f"/dps/{id_dps}"): FakeResp(200, {"chaveAcesso": CHAVE}),
+            ("GET", f"/nfse/{CHAVE}"): FakeResp(200, {"nfseXmlGZipB64": "@@nao-e-base64@@"}),
+        }
+    )
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.status_code == 503
+    assert resp.data["status"] == "pendente"
+    assert resp.data["chave_nfse"] == CHAVE
+
+
+@pytest.mark.django_db
+def test_autorizacao_com_gzip_corrompido_vira_503_pendente(
+    fiscal_config, certificado_ativo, payload_particular
+):
+    ruim = base64.b64encode(b"isto nao e gzip").decode()
+    sessao = FakeSession(
+        {("POST", "/nfse"): FakeResp(201, {"chaveAcesso": CHAVE, "nfseXmlGZipB64": ruim})}
+    )
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.status_code == 503
+    assert resp.data["status"] == "pendente"
+    assert resp.data["chave_nfse"] == CHAVE
