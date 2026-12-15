@@ -1,0 +1,246 @@
+"""Montagem da DPS e do pedido de cancelamento da NFS-e nacional (XSD v1.01).
+
+Converte o dicionário flat do ``ManausNfseBuilder`` (mesmo usado no Focus NF-e) nos
+bindings da nfelib. A ordem dos elementos é dada pela ordem dos campos do binding, e a
+validação contra o XSD fica em ``validate_xml()``. IBS/CBS fica fora deste módulo.
+"""
+import os
+import re
+import zoneinfo
+from datetime import datetime
+from typing import Any, Literal
+
+import nfelib
+from nfelib import CommonMixin
+from nfelib.nfse.bindings.v1_0.dps_v1_01 import Dps
+from nfelib.nfse.bindings.v1_0.ped_reg_evento_v1_01 import PedRegEvento
+from nfelib.nfse.bindings.v1_0.tipos_complexos_v1_01 import (
+    Tccserv,
+    TcenderNac,
+    Tcendereco,
+    TcinfDps,
+    TcinfoPessoa,
+    TcinfoPrestador,
+    TcinfoTributacao,
+    TcinfoValores,
+    TclocPrest,
+    TcregTrib,
+    Tcserv,
+    Tcsubstituicao,
+    TctribMunicipal,
+    TctribTotal,
+    TcvservPrest,
+)
+from nfelib.nfse.bindings.v1_0.tipos_eventos_v1_01 import (
+    Te101101,
+    Te101101XDesc,
+    TcinfPedReg,
+    TscodJustCanc,
+)
+from nfelib.nfse.bindings.v1_0.tipos_simples_v1_01 import (
+    TscodJustSubst,
+    TsemitenteDps,
+    TsopSimpNac,
+    TsregEspTrib,
+    TsrtcfinNfse,
+    TstipoAmbiente,
+    TstipoIndTotTrib,
+    TstipoRetIssqn,
+    TstribIssqn,
+)
+
+_XSD_PED_REG_EVENTO = os.path.join(
+    os.path.dirname(nfelib.__file__), "nfse", "schemas", "v1_0", "pedRegEvento_v1.01.xsd"
+)
+
+
+class PedRegEventoNfse(CommonMixin, PedRegEvento):
+    """``PedRegEvento`` com ``to_xml``/``validate_xml`` (a nfelib não os traz nesta classe)."""
+
+    schema_path = _XSD_PED_REG_EVENTO
+
+    class Meta:
+        name = "pedRegEvento"
+        namespace = "http://www.sped.fazenda.gov.br/nfse"
+
+
+Ambiente = Literal["producao", "homologacao"]
+
+VERSAO = "1.01"
+VERSAO_APLICATIVO = "PaddockERP-1.0"
+_TZ_MANAUS = zoneinfo.ZoneInfo("America/Manaus")
+
+# Descrições do XSD (TSCodJustSubst) para o xMotivo da substituição.
+_MOTIVOS_SUBSTITUICAO: dict[str, str] = {
+    "01": "Desenquadramento de NFS-e do Simples Nacional",
+    "02": "Enquadramento de NFS-e no Simples Nacional",
+    "03": "Inclusão Retroativa de Imunidade/Isenção para NFS-e",
+    "04": "Exclusão Retroativa de Imunidade/Isenção para NFS-e",
+    "05": "Rejeição de NFS-e pelo tomador ou pelo intermediário",
+    "99": "Outros",
+}
+
+
+def _digitos(valor: Any) -> str:
+    return re.sub(r"\D", "", str(valor or ""))
+
+
+def _opcional(valor: Any) -> str | None:
+    texto = str(valor).strip() if valor is not None else ""
+    return texto or None
+
+
+def _tp_amb(ambiente: str) -> TstipoAmbiente:
+    return TstipoAmbiente.VALUE_1 if ambiente == "producao" else TstipoAmbiente.VALUE_2
+
+
+def _dh_manaus(valor: Any = None) -> str:
+    """ISO 8601 com fuso, sem microssegundos; sem valor, usa o agora de Manaus."""
+    if isinstance(valor, str) and valor:
+        dt = datetime.fromisoformat(valor)
+    elif isinstance(valor, datetime):
+        dt = valor
+    else:
+        dt = datetime.now(tz=_TZ_MANAUS)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=_TZ_MANAUS)
+    return dt.replace(microsecond=0).isoformat()
+
+
+def dps_id(cod_municipio: str, cnpj: str, serie: str, numero: str) -> str:
+    """Identificador de 45 posições da DPS (inscrição federal tipo 2 = CNPJ).
+
+    Args:
+        cod_municipio: Código IBGE do município emissor (7 dígitos).
+        cnpj: CNPJ do prestador (14 dígitos).
+        serie: Série da DPS (completada com zeros até 5).
+        numero: Número da DPS (completado com zeros até 15).
+
+    Returns:
+        ``"DPS" + município + "2" + CNPJ + série(5) + número(15)``.
+    """
+    return f"DPS{cod_municipio}2{cnpj}{str(serie).zfill(5)}{str(numero).zfill(15)}"
+
+
+def _pessoa_tomador(p: dict[str, Any]) -> TcinfoPessoa:
+    cpf = _opcional(p.get("cpf_tomador"))
+    cnpj = _opcional(p.get("cnpj_tomador"))
+    return TcinfoPessoa(
+        CNPJ=None if cpf else cnpj,
+        CPF=cpf,
+        xNome=p["razao_social_tomador"],
+        end=Tcendereco(
+            endNac=TcenderNac(
+                cMun=p["codigo_municipio_tomador"], CEP=_digitos(p["cep_tomador"])
+            ),
+            xLgr=p["logradouro_tomador"],
+            nro=p["numero_tomador"],
+            xCpl=_opcional(p.get("complemento_tomador")),
+            xBairro=p["bairro_tomador"],
+        ),
+        fone=_opcional(_digitos(p.get("telefone_tomador"))),
+        email=_opcional(p.get("email_tomador")),
+    )
+
+
+def montar_dps(payload: dict[str, Any], ambiente: Ambiente) -> Dps:
+    """Converte o payload do ``ManausNfseBuilder`` na DPS da NFS-e nacional.
+
+    Args:
+        payload: Dicionário de ``ManausNfseBuilder.build``/``build_manual``.
+        ambiente: ``"producao"`` (tpAmb 1) ou ``"homologacao"`` (tpAmb 2).
+
+    Returns:
+        Binding ``Dps`` sem assinatura. Campos opcionais vazios ficam ``None``.
+    """
+    p = payload
+    cod_emissora = p["codigo_municipio_emissora"]
+    cnpj = _digitos(p["cnpj_prestador"])
+    chave_subst = _opcional(p.get("chave_nfse_substituida"))
+    subst = None
+    if chave_subst:
+        codigo = str(p.get("codigo_justificativa_substituicao") or "99")
+        subst = Tcsubstituicao(
+            chSubstda=chave_subst,
+            cMotivo=TscodJustSubst(codigo),
+            xMotivo=_MOTIVOS_SUBSTITUICAO.get(codigo, "Substituição"),
+        )
+
+    inf = TcinfDps(
+        tpAmb=_tp_amb(ambiente),
+        dhEmi=_dh_manaus(p.get("data_emissao")),
+        verAplic=VERSAO_APLICATIVO,
+        serie=str(p["serie_dps"]),
+        nDPS=str(p["numero_dps"]),
+        dCompet=str(p["data_competencia"]),
+        tpEmit=TsemitenteDps.VALUE_1,
+        finNFSe=TsrtcfinNfse.VALUE_0,
+        cLocEmi=cod_emissora,
+        subst=subst,
+        prest=TcinfoPrestador(
+            CNPJ=cnpj,
+            IM=_opcional(p.get("inscricao_municipal_prestador")),
+            regTrib=TcregTrib(
+                opSimpNac=TsopSimpNac(str(p["codigo_opcao_simples_nacional"])),
+                regEspTrib=TsregEspTrib(str(p["regime_especial_tributacao"])),
+            ),
+        ),
+        toma=_pessoa_tomador(p),
+        serv=Tcserv(
+            locPrest=TclocPrest(cLocPrestacao=p["codigo_municipio_prestacao"]),
+            cServ=Tccserv(
+                cTribNac=p["codigo_tributacao_nacional_iss"],
+                cNBS=_opcional(p.get("codigo_nbs")),
+                xDescServ=p["descricao_servico"],
+            ),
+        ),
+        valores=TcinfoValores(
+            vServPrest=TcvservPrest(vServ=f"{float(p['valor_servico']):.2f}"),
+            trib=TcinfoTributacao(
+                tribMun=TctribMunicipal(
+                    tribISSQN=TstribIssqn(str(p["tributacao_iss"])),
+                    tpRetISSQN=TstipoRetIssqn(str(p["tipo_retencao_iss"])),
+                ),
+                totTrib=TctribTotal(indTotTrib=TstipoIndTotTrib.VALUE_0),
+            ),
+        ),
+        Id=dps_id(cod_emissora, cnpj, p["serie_dps"], p["numero_dps"]),
+    )
+    return Dps(infDPS=inf, versao=VERSAO)
+
+
+def montar_cancelamento(
+    chave: str,
+    cnpj: str,
+    ambiente: str,
+    justificativa: str,
+    codigo: str = "1",
+) -> PedRegEventoNfse:
+    """Monta o pedido de registro do evento e101101 (cancelamento de NFS-e).
+
+    Args:
+        chave: Chave de acesso da NFS-e (50 posições).
+        cnpj: CNPJ do prestador (autor do evento).
+        ambiente: ``"producao"`` ou ``"homologacao"``.
+        justificativa: Texto do xMotivo.
+        codigo: cMotivo (1 = erro na emissão, 2 = serviço não prestado, 9 = outros).
+
+    Returns:
+        Binding ``PedRegEvento`` sem assinatura; ``Id`` = ``PRE`` + chave + ``101101``.
+    """
+    inf = TcinfPedReg(
+        tpAmb=_tp_amb(ambiente),
+        verAplic=VERSAO_APLICATIVO,
+        dhEvento=_dh_manaus(),
+        CNPJAutor=_digitos(cnpj),
+        chNFSe=chave,
+        e101101=Te101101(
+            xDesc=Te101101XDesc.CANCELAMENTO_DE_NFS_E,
+            cMotivo=TscodJustCanc(codigo),
+            xMotivo=justificativa,
+        ),
+        # O XSD v1.01 (TSIdPedRegEvt, maxLength 59) não admite o sufixo nPedRegEvento que a
+        # amostra da nfelib traz (62 caracteres): vale o XSD, que o servidor aplica.
+        Id=f"PRE{chave}101101",
+    )
+    return PedRegEventoNfse(infPedReg=inf, versao=VERSAO)

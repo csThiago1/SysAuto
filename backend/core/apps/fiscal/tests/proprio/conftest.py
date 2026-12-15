@@ -139,3 +139,49 @@ def certificado_vencido_salvo(empresa_teste, pfx_vencido):
         valido_ate=c.valido_ate,
         ativo=True,
     )
+
+
+@pytest.fixture
+def os_particular(tenant):
+    """OS de cliente particular com destinatário PF (CPF) e endereço em Manaus."""
+    from decimal import Decimal
+
+    from apps.persons.models import Person, PersonAddress, PersonDocument, PersonRole
+    from apps.service_orders.models import ServiceOrder, ServiceOrderStatus
+
+    pessoa = Person.objects.create(person_kind="PF", full_name="Cliente Fiscal Proprio")
+    PersonRole.objects.create(person=pessoa, role="CLIENT")
+    PersonDocument.objects.create(
+        person=pessoa, doc_type="CPF", value="12345678909", is_primary=True
+    )
+    PersonAddress.objects.create(
+        person=pessoa,
+        street="Av. Djalma Batista",
+        number="1661",
+        neighborhood="Chapada",
+        city="Manaus",
+        state="AM",
+        zip_code="69050010",
+        municipio_ibge="1302603",
+        is_primary=True,
+    )
+    ordem = ServiceOrder.objects.create(
+        number=9801,
+        plate="PRP9801",
+        customer=pessoa,
+        customer_name=pessoa.full_name,
+        customer_type="private",
+        status=ServiceOrderStatus.REPAIR,
+        services_total=Decimal("250.00"),
+        parts_total=Decimal("0.00"),
+    )
+    ordem.destinatario = pessoa  # atributo de runtime lido pelo builder (como nos testes MVP)
+    return ordem
+
+
+@pytest.fixture
+def payload_particular(fiscal_config, os_particular) -> dict:
+    """Payload do ``ManausNfseBuilder.build`` para a ``os_particular``."""
+    from apps.fiscal.services.manaus_nfse import ManausNfseBuilder
+
+    return ManausNfseBuilder.build(os_particular, fiscal_config, "ref-teste")
