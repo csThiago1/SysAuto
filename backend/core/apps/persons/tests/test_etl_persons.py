@@ -19,7 +19,9 @@ import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase
+
+from apps.tests.base import TenantTestCase
 
 
 def sha256_hex(value: str) -> str:
@@ -193,8 +195,8 @@ class TestLoadInput(SimpleTestCase):
 # ── Testes de integração (requerem DB) ────────────────────────────────────────
 
 
-class TestEtlPersonsDB(TestCase):
-    """Testa ETL com banco de dados (TestCase)."""
+class TestEtlPersonsDB(TenantTestCase):
+    """Testa ETL com banco de dados (TenantTestCase)."""
 
     def _run_etl_local(self, records: list, dry_run: bool = False) -> dict:
         """Executa ETL diretamente sem schema_context para testes locais."""

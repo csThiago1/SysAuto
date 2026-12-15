@@ -12,7 +12,9 @@ import hashlib
 from datetime import date, timedelta
 from unittest.mock import MagicMock
 
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase
+
+from apps.tests.base import TenantTestCase
 
 from apps.hr.models import Employee, EmployeeDocument, SalaryHistory
 
@@ -104,7 +106,7 @@ class TestEmployeeCpfHashUnit(SimpleTestCase):
 # ── Integration tests (requerem PostgreSQL + Docker) ──────────────────────────
 
 
-class TestEmployeeDB(TestCase):
+class TestEmployeeDB(TenantTestCase):
     def setUp(self) -> None:
         self.user = make_user()
 
@@ -184,7 +186,7 @@ class TestEmployeeDB(TestCase):
 # ── EmployeeDocument ──────────────────────────────────────────────────────────
 
 
-class TestEmployeeDocument(TestCase):
+class TestEmployeeDocument(TenantTestCase):
     def setUp(self) -> None:
         self.user = make_user("doc@dscar.com")
         self.employee = make_employee(self.user, "D001")
@@ -236,7 +238,7 @@ class TestEmployeeDocument(TestCase):
 # ── SalaryHistory ─────────────────────────────────────────────────────────────
 
 
-class TestSalaryHistory(TestCase):
+class TestSalaryHistory(TenantTestCase):
     def setUp(self) -> None:
         self.user = make_user("salary@dscar.com")
         self.employee = make_employee(self.user, "S001")

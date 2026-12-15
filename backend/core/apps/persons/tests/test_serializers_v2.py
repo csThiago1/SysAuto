@@ -20,7 +20,7 @@ class TestPersonSerializerV2(TenantTestCase):
     def test_detail_serializer_tem_client_profile(self):
         person = Person.objects.create(person_kind="PF", full_name="Ana Lima")
         PersonRole.objects.create(person=person, role="CLIENT")
-        ClientProfile.objects.create(person=person)
+        ClientProfile.objects.get_or_create(person=person)  # o sinal do papel CLIENT já cria
         data = PersonDetailSerializer(person).data
         assert "client_profile" in data
         assert data["client_profile"] is not None

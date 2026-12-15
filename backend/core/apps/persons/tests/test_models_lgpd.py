@@ -12,7 +12,7 @@ Cobertura:
 import hashlib
 from datetime import date
 
-from django.test import TestCase
+from apps.tests.base import TenantTestCase
 
 
 def sha256_hex(value: str) -> str:
@@ -39,7 +39,7 @@ def make_person(full_name: str = "João Silva", document: str = "") -> object:
 # ── T01: PersonDocument ───────────────────────────────────────────────────────
 
 
-class TestPersonDocumentEncryption(TestCase):
+class TestPersonDocumentEncryption(TenantTestCase):
     """Testa criptografia e filtro por hash em PersonDocument."""
 
     def setUp(self) -> None:
@@ -188,7 +188,7 @@ class TestPersonDocumentEncryption(TestCase):
 # ── T02: PersonAddress.municipio_ibge ────────────────────────────────────────
 
 
-class TestPersonAddressMunicipioIbge(TestCase):
+class TestPersonAddressMunicipioIbge(TenantTestCase):
     """Testa campo municipio_ibge em PersonAddress."""
 
     def setUp(self) -> None:
@@ -233,7 +233,7 @@ class TestPersonAddressMunicipioIbge(TestCase):
 # ── T03: PersonContact.value criptografado ────────────────────────────────────
 
 
-class TestPersonContactEncryption(TestCase):
+class TestPersonContactEncryption(TenantTestCase):
     """Testa criptografia em PersonContact.value."""
 
     def setUp(self) -> None:
@@ -298,7 +298,7 @@ class TestPersonContactEncryption(TestCase):
 # ── T04: Data migration backfill ─────────────────────────────────────────────
 
 
-class TestDataMigrationBackfill(TestCase):
+class TestDataMigrationBackfill(TenantTestCase):
     """Testa a lógica da data migration que cria PersonDocument a partir de Person.document."""
 
     def test_backfill_cpf(self) -> None:
