@@ -259,6 +259,62 @@ Cada um entrega software que funciona sozinho; este é o 1.
 - [ ] **Step 4:** Backend `pytest apps/fiscal -q` → PASS; web `cd apps/dscar-web && npx tsc --noEmit && npx vitest run` → PASS; conferir a tela em 390 px no navegador.
 - [ ] **Step 5:** Commit `feat(fiscal): arquivos, e-mail e certificado na tela de empresas`.
 
+### Task 10: Regras tributárias da DS Car na DPS (executar antes da Task 9)
+
+Fonte das regras: a skill `dscar-nfse-emissao` (guia de emissão da DS Car, seções 3, 6, 7, 9 e 10). A regra é escolhida pela **data de competência**, nunca pela data de emissão. Alíquotas, CST e cClassTrib ficam numa tabela por competência e regime, nunca fixos no código.
+
+**Files:**
+- Create: `backend/core/apps/fiscal/proprio/regras_nfse.py`, `backend/core/apps/fiscal/tests/proprio/test_regras_nfse.py`
+- Modify: `backend/core/apps/fiscal/services/manaus_nfse.py` (NBS, alíquota, payload com os grupos novos), `backend/core/apps/fiscal/proprio/dps.py` (grupos `tribFed`, `totTrib` com valores, `IBSCBS`)
+
+**Interfaces:**
+- Produces: `tributos_nfse(valor: Decimal, competencia: date, regime: int, iss_retido: bool) -> TributosNfse` (dataclass): `aliquota_iss`, `valor_iss`, `pis`, `cofins`, `aliquota_pis`, `aliquota_cofins`, `cst_pis_cofins`, `ibscbs` (`None` ou dict com `cst`, `cclasstrib`, `cind_op`, `base`, `cbs`, `ibs_uf`, `ibs_mun`), `trib_aprox_fed`, `trib_aprox_est`, `trib_aprox_mun`, `valor_liquido`. Cada valor arredondado a 2 casas (`ROUND_HALF_UP`).
+- Payload do builder ganha as chaves desses valores; `montar_dps` as escreve nos grupos da DPS.
+
+Valores (competência 2026):
+- Regime normal (`regime_tributario` 3, Lucro Presumido): ISS 5%; PIS/COFINS situação `01`, BC = valor, PIS 0,65%, COFINS 3,00%, não retidos; IBS/CBS informado: `cIndOp="050101"`, CST `000`, cClassTrib `000001`, base = valor − ISS − PIS − COFINS, CBS = base × 0,9%, IBS UF = base × 0,1%, IBS mun = 0; tributos aproximados: federal = PIS + COFINS, estadual = 0, municipal = ISS.
+- Simples (`regime_tributario` 1): sem PIS/COFINS, sem grupo IBS/CBS; ISS não destacado (pago no DAS); tributos aproximados pela alíquota efetiva da 1ª faixa do Anexo III: municipal = valor × 2,01%, federal = valor × 3,99%.
+- Competência ≥ 2027 no regime normal: lançar `NotImplementedError("Regras de 2027 ainda não confirmadas com a contabilidade.")`, porque a skill lista pendências para a contabilidade (Suframa, CST/cClassTrib da ZFM).
+- Código NBS: `120013110` (a skill; hoje o builder usa `120013100`, errado). Código de tributação nacional: `141201`.
+
+- [ ] **Step 1: Testes que falham:**
+  - `test_regime_normal_2026_valor_1000`: ISS 50,00; PIS 6,50; COFINS 30,00; base IBS/CBS 913,50; CBS 8,22; IBS UF 0,91; aproximado federal 36,50, municipal 50,00; líquido 1000,00.
+  - `test_regime_normal_iss_retido`: líquido = valor − ISS.
+  - `test_simples_2026`: sem PIS/COFINS, `ibscbs is None`, municipal = 20,10 e federal = 39,90 para R$ 1.000.
+  - `test_competencia_2027_regime_normal_nao_emite`: `NotImplementedError`.
+  - `test_regra_pela_competencia_nao_pela_emissao`: competência 31/12/2026 emitida em 2027 usa a regra de 2026.
+  - `test_dps_regime_normal_tem_tribfed_e_ibscbs`: a DPS montada do payload passa no XSD (`validate_xml() == []`) e contém `cIndOp` 050101, CST 000, PIS e COFINS.
+  - `test_dps_simples_sem_ibscbs`: passa no XSD, sem grupo `IBSCBS`.
+  - `test_builder_usa_nbs_120013110`.
+- [ ] **Step 2:** Rodar → falha.
+- [ ] **Step 3:** Implementar. Os nomes dos elementos vêm da amostra `nfelib/nfse/samples/v1_0/nfse-ibscbs.xml` e do XSD 1.01.
+- [ ] **Step 4:** Rodar `pytest apps/fiscal` → PASS.
+- [ ] **Step 5:** Commit `feat(fiscal): tributos da NFS-e pela competência e pelo regime`.
+
+### Task 11: Descrição, sinistro e retenção do ISS (executar antes da Task 9)
+
+Fonte: skill `dscar-nfse-emissao`, seções 4, 5 e 9.
+
+**Files:**
+- Create: `backend/core/apps/fiscal/proprio/retencao_iss.py`, `backend/core/apps/fiscal/tests/proprio/test_retencao_iss.py`, `backend/core/apps/fiscal/tests/proprio/test_descricao_nfse.py`
+- Modify: `backend/core/apps/fiscal/services/manaus_nfse.py` (`_format_discriminacao`, campo do pedido, retenção)
+
+**Interfaces:**
+- Produces: `descricao_nfse(tipo: Literal["seguradora","franquia","complemento","particular"], os, nome_cliente: str, seguradora: str | None) -> str` com os quatro modelos da skill, em maiúsculas como no modelo: `O.S. NR. {os} VEÍCULO: {placa} - {marca} - {modelo} SINISTRO: {sinistro} CLIENTE: {nome}` e os de franquia, complemento particular e particular.
+- Produces: `exige_sinistro(tipo) -> bool` e `sinistro_valido(valor: str | None) -> bool`. É inválido quando vazio, "XX", "[Nº]" ou qualquer marcador entre colchetes, ou quando só tem X. Nota de seguradora ou de franquia com sinistro inválido → `FiscalValidationError("Informe o número do sinistro antes de emitir a nota.")`. O sinistro vem de `ServiceOrder.casualty_number`; placa, marca e modelo de `plate`, `make`, `model`. O sinistro também vai no campo do número do pedido da DPS.
+- Produces: `iss_retido(tomador_doc: str, municipio_ibge: str, competencia: date, consultar: Callable[[str, date], set[str]]) -> bool`. Esta é a árvore da seção 5:
+  - CPF → `False`;
+  - PJ com município ≠ `1302603` → `False`;
+  - PJ em Manaus → `True` só quando o CNPJ está no conjunto devolvido por `consultar("1302603", competencia)`;
+  - se `consultar` falhar → `FiscalValidationError("Não foi possível confirmar a retenção de ISS do tomador; confirme antes de emitir.")`.
+- `consultar` real: `GET /parametrizacao/{codigoMunicipio}/{competencia}/retencoes` na API nacional com o mTLS do emissor, guardado em cache (Django cache) por município e competência. O formato da resposta fica a confirmar na Task 9.
+
+- [ ] **Step 1: Testes que falham:** um teste por modelo de descrição; sinistro inválido ("", "XX", "[Nº]", "XXXX") bloqueia seguradora e franquia, mas não bloqueia particular; as quatro saídas da árvore de retenção (CPF, PJ fora de Manaus, PJ em Manaus na lista, PJ em Manaus fora da lista); falha da consulta bloqueia a emissão; cache: duas chamadas na mesma competência consultam uma vez só.
+- [ ] **Step 2:** Rodar → falha.
+- [ ] **Step 3:** Implementar e ligar no `ManausNfseBuilder`: `tipo_retencao_iss` 2 (retido pelo tomador) quando retido; descrição pelo modelo. Escolha do tipo: OS com seguradora, título da seguradora → "seguradora"; título do segurado em OS com seguradora → "franquia"; OS sem seguradora → "particular".
+- [ ] **Step 4:** Rodar `pytest apps/fiscal apps/service_orders` → PASS.
+- [ ] **Step 5:** Commit `feat(fiscal): descrição, sinistro e retenção de ISS pelas regras da DS Car`.
+
 ### Task 9: Homologação com o A1 real (spike da fatia 0 + aceite)
 
 Precisa do Thiago: o arquivo `.pfx` e a senha de uma das empresas, enviados pela tela da Task 8 (nunca pelo chat).
