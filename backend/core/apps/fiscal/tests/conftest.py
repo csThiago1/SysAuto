@@ -3,32 +3,12 @@ Paddock Solutions — Fiscal — conftest.py
 Ciclo 06B: Fiscal Foundation
 
 Fixtures compartilhadas entre todos os testes do app fiscal.
-Testes que acessam modelos tenant usam a fixture `tenant` para criar o schema.
+Testes que acessam modelos tenant usam a fixture `tenant` do conftest raiz (schema `test`).
 """
 
 import uuid
 
 import pytest
-from django.db import connection
-
-
-
-
-@pytest.fixture
-def tenant(transactional_db):
-    """Cria tenant de teste com schema isolado para apps TENANT_APPS.
-
-    Usa transactional_db (não db) porque django-tenants precisa de
-    transações reais para CREATE SCHEMA.
-    """
-    from apps.tenants.models import Company, Domain
-
-    tenant = Company(schema_name="test_fiscal", name="Fiscal Test Tenant")
-    tenant.save()
-    Domain.objects.create(domain="fiscal-test.localhost", tenant=tenant, is_primary=True)
-    connection.set_tenant(tenant)
-    yield tenant
-    connection.set_schema_to_public()
 
 
 @pytest.fixture
@@ -76,6 +56,7 @@ def fiscal_document(fiscal_config):
         series="1",
         total_value="150.00",
         environment="homologation",
+        manual_reason="Stub de teste sem OS",  # sem OS, a regra do banco exige motivo
     )
 
 
