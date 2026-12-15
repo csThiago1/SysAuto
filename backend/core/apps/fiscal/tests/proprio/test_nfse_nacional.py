@@ -1,0 +1,286 @@
+"""Testes do emissor NFS-e nacional próprio (sessão ``requests`` falsa injetada)."""
+import base64
+import gzip
+import os
+
+import pytest
+import requests
+from django.core.files.storage import default_storage
+
+from apps.fiscal.models import FiscalDocument
+from apps.fiscal.proprio.certificado import CertificadoInvalido
+from apps.fiscal.proprio.dps import dps_id
+from apps.fiscal.proprio.nfse_nacional import NfseNacionalEmissor
+
+CHAVE = "13026032" + "2" * 42  # 50 dígitos
+XML_NOTA = (
+    '<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse"><infNFSe Id="NFS' + CHAVE + '">'
+    "<nNFSe>77</nNFSe></infNFSe></NFSe>"
+)
+
+
+def _b64gz(texto: str) -> str:
+    return base64.b64encode(gzip.compress(texto.encode())).decode()
+
+
+class FakeResp:
+    def __init__(self, status: int, body: dict | None = None) -> None:
+        self.status_code = status
+        self._body = body
+        self.text = ""
+        self.content = b""
+        self.headers: dict = {}
+
+    def json(self) -> dict:
+        if self._body is None:
+            raise ValueError("sem corpo")
+        return self._body
+
+
+class FakeSession:
+    """Respostas por (método, sufixo da URL); exceções são levantadas."""
+
+    def __init__(self, respostas: dict) -> None:
+        self.respostas = respostas
+        self.chamadas: list[tuple[str, str, dict | None]] = []
+
+    def request(self, method, url, json=None, **kw):
+        self.chamadas.append((method, url, json))
+        for (m, sufixo), resp in self.respostas.items():
+            if m == method and url.endswith(sufixo):
+                if isinstance(resp, Exception):
+                    raise resp
+                return resp
+        return FakeResp(404, {"erros": [{"Codigo": "E404", "Descricao": "não encontrado"}]})
+
+    def close(self) -> None:
+        pass
+
+    def posts(self) -> list:
+        return [c for c in self.chamadas if c[0] == "POST"]
+
+
+@pytest.fixture
+def storage_memoria(settings):
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+    }
+
+
+def _ok() -> FakeResp:
+    return FakeResp(
+        201, {"idDps": "x", "chaveAcesso": CHAVE, "nfseXmlGZipB64": _b64gz(XML_NOTA)}
+    )
+
+
+@pytest.mark.django_db
+def test_emite_e_guarda_xml(fiscal_config, certificado_ativo, payload_particular, storage_memoria):
+    sessao = FakeSession({("POST", "/nfse"): _ok()})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.status_code == 201
+    assert resp.data["status"] == "autorizado"
+    assert resp.data["chave_nfse"] == CHAVE
+    assert resp.data["numero_nfse"] == "77"
+    assert default_storage.exists(resp.data["caminho_xml_nota_fiscal"])
+    assert resp.data["caminho_xml_nota_fiscal"] == (
+        f"fiscal-proprio/{fiscal_config.cnpj}/nfse/{CHAVE}.xml"
+    )
+    corpo = sessao.posts()[0][2]
+    xml = gzip.decompress(base64.b64decode(corpo["dpsXmlGZipB64"]))
+    assert b"<Signature" in xml
+
+
+@pytest.mark.django_db
+def test_rejeicao_vira_erros(fiscal_config, certificado_ativo, payload_particular):
+    sessao = FakeSession(
+        {("POST", "/nfse"): FakeResp(400, {"erros": [{"Codigo": "E0312", "Descricao": "Falha"}]})}
+    )
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.status_code == 400
+    assert resp.data == {
+        "status": "erro_autorizacao",
+        "erros": [{"codigo": "E0312", "mensagem": "Falha"}],
+    }
+
+
+def _id_dps(fiscal_config, payload) -> str:
+    return dps_id(
+        payload["codigo_municipio_emissora"],
+        fiscal_config.cnpj,
+        payload["serie_dps"],
+        payload["numero_dps"],
+    )
+
+
+@pytest.mark.django_db
+def test_timeout_consulta_e_adota_nota_existente(
+    fiscal_config, certificado_ativo, payload_particular, storage_memoria
+):
+    id_dps = _id_dps(fiscal_config, payload_particular)
+    sessao = FakeSession(
+        {
+            ("POST", "/nfse"): requests.Timeout("lento"),
+            ("GET", f"/dps/{id_dps}"): FakeResp(200, {"idDps": id_dps, "chaveAcesso": CHAVE}),
+            ("GET", f"/nfse/{CHAVE}"): FakeResp(
+                200, {"chaveAcesso": CHAVE, "nfseXmlGZipB64": _b64gz(XML_NOTA)}
+            ),
+        }
+    )
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.data["status"] == "autorizado"
+    assert resp.data["chave_nfse"] == CHAVE
+    assert len(sessao.posts()) == 1
+
+
+@pytest.mark.django_db
+def test_duplicidade_cai_na_consulta(
+    fiscal_config, certificado_ativo, payload_particular, storage_memoria
+):
+    id_dps = _id_dps(fiscal_config, payload_particular)
+    sessao = FakeSession(
+        {
+            ("POST", "/nfse"): FakeResp(409, {"erros": [{"Codigo": "E0014", "Descricao": "dup"}]}),
+            ("GET", f"/dps/{id_dps}"): FakeResp(200, {"chaveAcesso": CHAVE}),
+            ("GET", f"/nfse/{CHAVE}"): FakeResp(200, {"nfseXmlGZipB64": _b64gz(XML_NOTA)}),
+        }
+    )
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.data["status"] == "autorizado"
+
+
+@pytest.mark.django_db
+def test_timeout_sem_nota_devolve_503(fiscal_config, certificado_ativo, payload_particular):
+    sessao = FakeSession({("POST", "/nfse"): requests.ConnectionError("caiu")})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.status_code == 503
+    assert resp.data["erros"][0]["codigo"] == "TIMEOUT"
+
+
+@pytest.mark.django_db
+def test_xsd_invalido_nao_chama_rede(fiscal_config, certificado_ativo, payload_particular):
+    payload_particular.pop("cnpj_prestador")
+    sessao = FakeSession({})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.status_code == 400
+    assert resp.data["erros"][0]["codigo"] == "XSD"
+    assert sessao.chamadas == []
+
+
+@pytest.mark.django_db
+def test_valueerror_do_dps_vira_dados(fiscal_config, certificado_ativo, payload_particular):
+    payload_particular["chave_nfse_substituida"] = "1" * 50
+    payload_particular["codigo_justificativa_substituicao"] = "77"
+    sessao = FakeSession({})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.status_code == 400
+    assert resp.data["erros"][0]["codigo"] == "DADOS"
+    assert "77" in resp.data["erros"][0]["mensagem"]
+    assert sessao.chamadas == []
+
+
+@pytest.mark.django_db
+def test_certificado_vencido_nao_envia(
+    fiscal_config, certificado_vencido_salvo, payload_particular
+):
+    sessao = FakeSession({})
+    with pytest.raises(CertificadoInvalido, match="vencido em"):
+        with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+            em.emit_nfse("ref-1", payload_particular)
+    assert sessao.chamadas == []
+
+
+@pytest.mark.django_db
+def test_close_apaga_pem(fiscal_config, certificado_ativo):
+    em = NfseNacionalEmissor(fiscal_config)
+    caminhos = em._pem_paths
+    assert len(caminhos) == 2
+    for c in caminhos:
+        assert os.path.exists(c)
+        assert os.stat(c).st_mode & 0o777 == 0o600
+    em.close()
+    em.close()  # idempotente
+    assert not any(os.path.exists(c) for c in caminhos)
+
+
+@pytest.mark.django_db
+def test_exit_apaga_pem(fiscal_config, certificado_ativo):
+    with NfseNacionalEmissor(fiscal_config) as em:
+        caminhos = em._pem_paths
+    assert not any(os.path.exists(c) for c in caminhos)
+
+
+def _doc(fiscal_config, payload, key=CHAVE):
+    return FiscalDocument.objects.create(
+        document_type="nfse",
+        ref="ref-doc",
+        config=fiscal_config,
+        key=key,
+        payload_enviado=payload,
+        manual_reason="teste",
+        environment="homologacao",
+    )
+
+
+@pytest.mark.django_db
+def test_cancelamento_envia_evento(fiscal_config, certificado_ativo, payload_particular):
+    _doc(fiscal_config, payload_particular)
+    sessao = FakeSession({("POST", f"/nfse/{CHAVE}/eventos"): FakeResp(201, {})})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.cancel_nfse("ref-doc", "Erro na emissão da nota fiscal")
+    assert resp.data == {"status": "cancelado"}
+    corpo = sessao.posts()[0][2]
+    xml = gzip.decompress(base64.b64decode(corpo["pedidoRegistroEventoXmlGZipB64"]))
+    assert b"<Signature" in xml and b"e101101" in xml
+
+
+@pytest.mark.django_db
+def test_cancelamento_rejeitado(fiscal_config, certificado_ativo, payload_particular):
+    _doc(fiscal_config, payload_particular)
+    sessao = FakeSession(
+        {
+            ("POST", f"/nfse/{CHAVE}/eventos"): FakeResp(
+                400, {"erros": [{"Codigo": "E1", "Descricao": "não"}]}
+            )
+        }
+    )
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.cancel_nfse("ref-doc", "Erro na emissão da nota fiscal")
+    assert resp.status_code == 400
+    assert resp.data["erros"] == [{"codigo": "E1", "mensagem": "não"}]
+
+
+@pytest.mark.django_db
+def test_consulta_por_chave(fiscal_config, certificado_ativo, payload_particular, storage_memoria):
+    _doc(fiscal_config, payload_particular)
+    sessao = FakeSession(
+        {("GET", f"/nfse/{CHAVE}"): FakeResp(200, {"nfseXmlGZipB64": _b64gz(XML_NOTA)})}
+    )
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.consult_nfse("ref-doc")
+    assert resp.data["status"] == "autorizado"
+    assert resp.data["numero_nfse"] == "77"
+
+
+@pytest.mark.django_db
+def test_consulta_sem_chave_usa_dps(
+    fiscal_config, certificado_ativo, payload_particular, storage_memoria
+):
+    _doc(fiscal_config, payload_particular, key="")
+    id_dps = _id_dps(fiscal_config, payload_particular)
+    sessao = FakeSession(
+        {
+            ("GET", f"/dps/{id_dps}"): FakeResp(200, {"chaveAcesso": CHAVE}),
+            ("GET", f"/nfse/{CHAVE}"): FakeResp(200, {"nfseXmlGZipB64": _b64gz(XML_NOTA)}),
+        }
+    )
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.consult_nfse("ref-doc")
+    assert resp.data["status"] == "autorizado"

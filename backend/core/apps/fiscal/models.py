@@ -43,7 +43,7 @@ class FiscalDocument(PaddockBaseModel):
     reference_id = models.UUIDField(db_index=True, null=True, blank=True)
     reference_type = models.CharField(max_length=50, blank=True, default="")  # 'service_order', 'sale'
     # Dados do documento
-    key = models.CharField(max_length=44, blank=True, default="", db_index=True)
+    key = models.CharField(max_length=50, blank=True, default="", db_index=True)
     number = models.CharField(max_length=20, blank=True, default="")
     series = models.CharField(max_length=5, blank=True, default="")
     xml_s3_key = models.CharField(max_length=500, blank=True, default="")
