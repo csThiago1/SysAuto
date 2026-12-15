@@ -343,6 +343,10 @@ class NfseNacionalEmissor:
             respondeu (ou deu 5xx) e a DPS não virou nota.
         """
         inicio = time.monotonic()
+        return self._enviar(ref, payload, inicio)
+
+    def _enviar(self, ref: str, payload: dict[str, Any], inicio: float) -> FocusResponse:
+        """Monta, valida, assina e envia a DPS; traduz o desfecho (usado por emissão e reenvio)."""
         try:
             dps = montar_dps(payload, self.ambiente)
         except ValueError as exc:
@@ -407,9 +411,14 @@ class NfseNacionalEmissor:
             if _chave_valida(doc.key):
                 achada = self._por_chave(doc.key, inicio)
             elif doc.payload_enviado:
-                achada = self._adotar(
-                    self._id_dps(doc.payload_enviado), inicio, ref, doc.payload_enviado
-                )
+                id_dps = self._id_dps(doc.payload_enviado)
+                if doc.status == FiscalDocument.Status.PENDING and (
+                    self._req("GET", f"/dps/{id_dps}").status_code == 404
+                ):
+                    # A DPS nunca chegou à Sefin: reenvia a mesma (mesmo Id) e traduz o desfecho.
+                    logger.info("Reenviando DPS pendente ref=%s", ref)
+                    return self._enviar(ref, doc.payload_enviado, inicio)
+                achada = self._adotar(id_dps, inicio, ref, doc.payload_enviado)
             else:
                 achada = None
         except (requests.Timeout, requests.ConnectionError):

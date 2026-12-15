@@ -97,7 +97,13 @@ class FiscalConfigModelAdmin(admin.ModelAdmin):
         (
             "Configuração Focus",
             {
-                "fields": ("focus_token", "environment", "provedor_nfse", "aliquota_iss_default", "serie_rps"),
+                "fields": ("focus_token", "environment", "aliquota_iss_default", "serie_rps"),
+            },
+        ),
+        (
+            "Emissão NFS-e",
+            {
+                "fields": ("provedor_nfse",),
             },
         ),
         (

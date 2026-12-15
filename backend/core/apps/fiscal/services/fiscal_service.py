@@ -18,7 +18,6 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.fiscal.clients.focus_nfe_client import FocusNFeClient, FocusResponse
-from apps.fiscal.proprio.nfse_nacional import NfseNacionalEmissor
 from apps.fiscal.exceptions import (
     FiscalDocumentAlreadyAuthorized,
     FiscalInvalidStatus,
@@ -33,6 +32,7 @@ from apps.fiscal.exceptions import (
     NfeBuilderError,
     NfseBuilderError,
 )
+from apps.fiscal.proprio.nfse_nacional import NfseNacionalEmissor
 
 if TYPE_CHECKING:
     from apps.fiscal.models import FiscalConfigModel, FiscalDocument
@@ -104,12 +104,38 @@ class FiscalService:
 
     @classmethod
     def _make_client_for(
-        cls, config: "FiscalConfigModel", document_type: str
+        cls, config: "FiscalConfigModel", doc: "FiscalDocument"
     ) -> FocusNFeClient | NfseNacionalEmissor:
-        """Cliente adequado ao tipo: NFS-e pelo provedor do emissor; NF-e/NFC-e na Focus."""
-        if document_type in ("nfe", "nfce"):
-            return cls._make_client(config)
-        return cls._make_nfse_client(config)
+        """Cliente do documento: NFS-e pelo provedor gravado nele; NF-e/NFC-e na Focus."""
+        if doc.document_type == "nfse" and doc.provedor == "proprio":
+            return NfseNacionalEmissor(config)
+        return cls._make_client(config)
+
+    @staticmethod
+    def _dps_de_outra_nota(resp: FocusResponse) -> bool:
+        """True se o emissor próprio devolveu 409 DPS_DE_OUTRA_NOTA."""
+        if resp.status_code != 409:
+            return False
+        erros = (resp.data or {}).get("erros") or [{}]
+        return isinstance(erros[0], dict) and erros[0].get("codigo") == "DPS_DE_OUTRA_NOTA"
+
+    @classmethod
+    def _rejeitar_dps_de_outra_nota(
+        cls, doc: "FiscalDocument", resp: FocusResponse
+    ) -> "FiscalDocument":
+        """Grava o documento como REJECTED (sem exceção) para queimar o número da DPS.
+
+        Levantar dentro do ``@transaction.atomic`` desfaria o documento e o incremento da
+        sequência, e toda nova tentativa reusaria o mesmo número e daria 409 de novo.
+        """
+        erro = (resp.data or {}).get("erros", [{}])[0]
+        doc.status = doc.Status.REJECTED
+        doc.mensagem_sefaz = str(erro.get("mensagem", ""))
+        doc.natureza_rejeicao = str(erro.get("codigo", ""))
+        doc.ultima_resposta = resp.data or {}
+        doc.save(update_fields=["status", "mensagem_sefaz", "natureza_rejeicao",
+                                "ultima_resposta"])
+        return doc
 
     @staticmethod
     def _pendente_do_emissor_proprio(config: "FiscalConfigModel", resp: FocusResponse) -> bool:
@@ -203,6 +229,7 @@ class FiscalService:
         # Criar FiscalDocument ANTES da chamada HTTP (para garantir audit trail)
         doc = FiscalDocument.objects.create(
             document_type=FiscalDocument.DocumentType.NFSE,
+            provedor=config.provedor_nfse,
             status=FiscalDocument.Status.PENDING,
             ref=ref,
             config=config,
@@ -234,6 +261,8 @@ class FiscalService:
             triggered_by=triggered_by,
         )
 
+        if config.provedor_nfse == "proprio" and cls._dps_de_outra_nota(resp):
+            return cls._rejeitar_dps_de_outra_nota(doc, resp)
         if cls._pendente_do_emissor_proprio(config, resp):
             doc.key = (resp.data or {}).get("chave_nfse", "") or doc.key
         else:
@@ -314,6 +343,7 @@ class FiscalService:
 
         doc = FiscalDocument.objects.create(
             document_type=FiscalDocument.DocumentType.NFSE,
+            provedor=config.provedor_nfse,
             status=FiscalDocument.Status.PENDING,
             ref=ref,
             config=config,
@@ -346,6 +376,8 @@ class FiscalService:
             triggered_by=FiscalEvent.TriggeredBy.USER_MANUAL,
         )
 
+        if config.provedor_nfse == "proprio" and cls._dps_de_outra_nota(resp):
+            return cls._rejeitar_dps_de_outra_nota(doc, resp)
         if cls._pendente_do_emissor_proprio(config, resp):
             doc.key = (resp.data or {}).get("chave_nfse", "") or doc.key
         else:
@@ -389,7 +421,7 @@ class FiscalService:
         from apps.fiscal.models import FiscalEvent
 
         config = doc.config or cls.get_config()
-        with cls._make_client_for(config, doc.document_type) as client:
+        with cls._make_client_for(config, doc) as client:
             if doc.document_type == "nfce":
                 resp = client.consult_nfce(doc.ref)
             elif doc.document_type == "nfe":
@@ -405,6 +437,9 @@ class FiscalService:
             duration_ms=resp.duration_ms,
             triggered_by=FiscalEvent.TriggeredBy.CELERY,
         )
+
+        if doc.provedor == "proprio" and cls._dps_de_outra_nota(resp):
+            return cls._rejeitar_dps_de_outra_nota(doc, resp)
 
         if resp.status_code == 404:
             # Documento ainda não chegou à Focus — manter pending
@@ -459,7 +494,7 @@ class FiscalService:
         )
 
         config = doc.config or cls.get_config()
-        with cls._make_client_for(config, doc.document_type) as client:
+        with cls._make_client_for(config, doc) as client:
             if doc.document_type == "nfce":
                 resp = client.cancel_nfce(doc.ref, justificativa)
             elif doc.document_type == "nfe":

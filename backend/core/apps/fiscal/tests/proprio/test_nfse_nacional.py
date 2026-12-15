@@ -496,3 +496,51 @@ def test_autorizacao_com_gzip_corrompido_vira_503_pendente(
     assert resp.status_code == 503
     assert resp.data["status"] == "pendente"
     assert resp.data["chave_nfse"] == CHAVE
+
+
+def _doc_pendente(fiscal_config, payload, ref="ref-pend", key=""):
+    return FiscalDocument.objects.create(
+        document_type="nfse", status="pending", ref=ref, config=fiscal_config,
+        manual_reason="teste", payload_enviado=payload, key=key, provedor="proprio",
+    )
+
+
+@pytest.mark.django_db
+def test_consulta_pendente_sem_dps_no_sefin_reenvia_mesma_dps(
+    fiscal_config, certificado_ativo, payload_particular, storage_memoria
+):
+    id_dps = _id_dps(fiscal_config, payload_particular)
+    _doc_pendente(fiscal_config, payload_particular)
+    sessao = FakeSession({("POST", "/nfse"): _ok()})  # GET /dps cai no 404 padrão
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.consult_nfse("ref-pend")
+    assert resp.data["status"] == "autorizado"
+    assert len(sessao.posts()) == 1
+    enviado = gzip.decompress(base64.b64decode(sessao.posts()[0][2]["dpsXmlGZipB64"]))
+    assert id_dps.encode() in enviado
+
+
+@pytest.mark.django_db
+def test_consulta_pendente_com_dps_no_sefin_adota_sem_post(
+    fiscal_config, certificado_ativo, payload_particular, storage_memoria
+):
+    id_dps = _id_dps(fiscal_config, payload_particular)
+    _doc_pendente(fiscal_config, payload_particular)
+    sessao = FakeSession(_dps_ok(id_dps))
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.consult_nfse("ref-pend")
+    assert resp.data["status"] == "autorizado"
+    assert sessao.posts() == []
+
+
+@pytest.mark.django_db
+def test_consulta_pendente_dps_com_erro_nao_404_nao_reenvia(
+    fiscal_config, certificado_ativo, payload_particular
+):
+    id_dps = _id_dps(fiscal_config, payload_particular)
+    _doc_pendente(fiscal_config, payload_particular)
+    sessao = FakeSession({("GET", f"/dps/{id_dps}"): FakeResp(500, None)})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.consult_nfse("ref-pend")
+    assert sessao.posts() == []
+    assert resp.status_code == 404

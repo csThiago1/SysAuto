@@ -55,6 +55,11 @@ class FiscalDocument(PaddockBaseModel):
         blank=True,
         default="homologacao",
     )
+    provedor = models.CharField(
+        max_length=10,
+        default="focus",
+        help_text="Quem emitiu o documento (focus/proprio); consulta e cancelamento seguem este.",
+    )
     authorized_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
     rejection_reason = models.TextField(blank=True, default="")

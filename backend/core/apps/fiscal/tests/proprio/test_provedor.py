@@ -132,7 +132,7 @@ def test_consulta_usa_emissor_do_documento(
     )
     doc = FiscalDocument.objects.create(
         document_type="nfse", status="pending", ref="ref-outra", config=outra,
-        manual_reason="teste"
+        manual_reason="teste", provedor="proprio"
     )
     recebidos: list[FiscalConfigModel] = []
 
@@ -179,3 +179,162 @@ def test_apply_focus_data_chave_50_sem_corte_e_pendente_mapeado():
     FiscalService._apply_focus_data(doc, {"chave_nfse": CHAVE, "numero_nfse": "77"})
     assert doc.key == CHAVE
     assert _FOCUS_STATUS_MAP["pendente"] == "pending"
+
+
+def _autorizado_focus(config, ref="ref-focus"):
+    return FiscalDocument.objects.create(
+        document_type="nfse", status="authorized", ref=ref, config=config,
+        manual_reason="teste", key="77",
+    )
+
+
+@pytest.mark.django_db
+def test_doc_emitido_na_focus_segue_na_focus_apos_troca_de_provedor(
+    config_propria, monkeypatch
+):
+    doc = _autorizado_focus(config_propria)
+    assert doc.provedor == "focus"
+    chamadas: list[str] = []
+    monkeypatch.setattr(
+        NfseNacionalEmissor, "__init__", lambda *a, **k: chamadas.append("proprio")
+    )
+    monkeypatch.setattr(
+        FocusNFeClient,
+        "consult_nfse",
+        lambda self, ref: chamadas.append("focus-consulta")
+        or FocusResponse(status_code=200, data={"status": "autorizado"}, duration_ms=1),
+    )
+    monkeypatch.setattr(
+        FocusNFeClient,
+        "cancel_nfse",
+        lambda self, ref, j: chamadas.append("focus-cancela")
+        or FocusResponse(status_code=200, data={"status": "cancelado"}, duration_ms=1),
+    )
+    FiscalService.consult(doc)
+    FiscalService.cancel(doc, "Cancelamento de teste com justificativa")
+    assert chamadas == ["focus-consulta", "focus-cancela"]
+
+
+@pytest.mark.django_db
+def test_cancel_com_dois_emissores_usa_config_do_documento(config_propria, monkeypatch):
+    outra = FiscalConfigModel.objects.create(
+        cnpj="98765432000110", razao_social="Outra Ltda", inscricao_municipal="9",
+        regime_tributario=1, provedor_nfse="proprio", is_active=True,
+    )
+    doc = FiscalDocument.objects.create(
+        document_type="nfse", status="authorized", ref="ref-o", config=outra,
+        manual_reason="teste", key=CHAVE, provedor="proprio",
+    )
+    recebidos: list[FiscalConfigModel] = []
+
+    def fake_init(self, config, session=None):
+        recebidos.append(config)
+        self._session = None
+        self._pem_paths = []
+
+    monkeypatch.setattr(NfseNacionalEmissor, "__init__", fake_init)
+    monkeypatch.setattr(
+        NfseNacionalEmissor,
+        "cancel_nfse",
+        lambda self, ref, j: FocusResponse(
+            status_code=200, data={"status": "cancelado"}, duration_ms=1
+        ),
+    )
+    FiscalService.cancel(doc, "Cancelamento de teste com justificativa")
+    assert recebidos == [outra]
+    assert doc.status == "cancelled"
+
+
+def _outra_nota() -> FocusResponse:
+    return FocusResponse(
+        status_code=409,
+        data={"erros": [{"codigo": "DPS_DE_OUTRA_NOTA", "mensagem": "Emita de novo."}]},
+        duration_ms=1,
+    )
+
+
+@pytest.mark.django_db
+def test_409_dps_de_outra_nota_grava_rejeitado_e_queima_numero(
+    config_propria, os_particular, monkeypatch, agendadas
+):
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", lambda self, ref, p: _outra_nota())
+    doc = FiscalService.emit_nfse(os_particular, config=config_propria)
+    config_propria.refresh_from_db()
+    assert FiscalDocument.objects.count() == 1
+    assert doc.status == "rejected"
+    assert doc.mensagem_sefaz == "Emita de novo."
+    assert config_propria.seq_nfse == 2
+    assert doc.events.filter(event_type=FiscalEvent.EventType.EMIT_RESPONSE).count() == 1
+    assert agendadas == []
+
+    from apps.fiscal.services.ref_generator import next_fiscal_ref
+
+    assert next_fiscal_ref(config_propria, "NFSE")[1] == 2
+
+
+@pytest.mark.django_db
+def test_consult_409_dps_de_outra_nota_rejeita(config_propria, monkeypatch):
+    doc = FiscalDocument.objects.create(
+        document_type="nfse", status="pending", ref="ref-p", config=config_propria,
+        manual_reason="teste", provedor="proprio",
+    )
+    monkeypatch.setattr(NfseNacionalEmissor, "consult_nfse", lambda self, ref: _outra_nota())
+    FiscalService.consult(doc)
+    doc.refresh_from_db()
+    assert doc.status == "rejected"
+    assert doc.mensagem_sefaz == "Emita de novo."
+
+
+@pytest.mark.django_db
+def test_erro_400_do_proprio_continua_levantando(
+    config_propria, os_particular, monkeypatch, agendadas
+):
+    from apps.fiscal.exceptions import FocusValidationError
+
+    monkeypatch.setattr(
+        NfseNacionalEmissor,
+        "emit_nfse",
+        lambda self, ref, p: FocusResponse(
+            status_code=400, data={"erros": [{"codigo": "XSD", "mensagem": "x"}]}, duration_ms=1
+        ),
+    )
+    with pytest.raises(FocusValidationError):
+        FiscalService.emit_nfse(os_particular, config=config_propria)
+
+
+@pytest.mark.django_db
+def test_emit_manual_503_mantem_pendente(config_propria, monkeypatch, agendadas):
+    from apps.persons.models import Person, PersonAddress, PersonDocument
+
+    pessoa = Person.objects.create(person_kind="PF", full_name="Cliente Manual")
+    PersonDocument.objects.create(
+        person=pessoa, doc_type="CPF", value="12345678909", is_primary=True
+    )
+    PersonAddress.objects.create(
+        person=pessoa, street="Av. Djalma Batista", number="1661", neighborhood="Chapada",
+        city="Manaus", state="AM", zip_code="69050010", municipio_ibge="1302603",
+        is_primary=True,
+    )
+    monkeypatch.setattr(
+        NfseNacionalEmissor,
+        "emit_nfse",
+        lambda self, ref, p: FocusResponse(
+            status_code=503, data={"erros": [{"codigo": "TIMEOUT"}]}, duration_ms=1
+        ),
+    )
+    doc = FiscalService.emit_manual_nfse(
+        {
+            "destinatario_id": str(pessoa.pk),
+            "manual_reason": "teste",
+            "discriminacao": "Serviço",
+            "itens": [
+                {"descricao": "Serviço", "quantidade": 1, "valor_unitario": "100.00"}
+            ],
+        },
+        user=None,
+        config=config_propria,
+    )
+    config_propria.refresh_from_db()
+    assert doc.status == "pending"
+    assert config_propria.seq_nfse == 2
+    assert len(agendadas) == 1
