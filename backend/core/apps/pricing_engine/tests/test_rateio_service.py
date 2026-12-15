@@ -88,7 +88,7 @@ class TestRateioServiceComParametro(TenantTestCase):
         )
 
         with patch(
-            "apps.pricing_engine.services.rateio.DespesaRecorrenteService.total_vigente",
+            "apps.pricing_engine.services.despesa_recorrente.DespesaRecorrenteService.total_vigente",
             return_value=Decimal("1680.00"),
         ):
             resultado = RateioService.por_hora(self.data, str(self.empresa.id))
@@ -116,7 +116,7 @@ class TestRateioServiceComParametro(TenantTestCase):
         )
 
         with patch(
-            "apps.pricing_engine.services.rateio.DespesaRecorrenteService.total_vigente",
+            "apps.pricing_engine.services.despesa_recorrente.DespesaRecorrenteService.total_vigente",
             return_value=Decimal("2000.00"),
         ):
             resultado = RateioService.por_hora(self.data, str(self.empresa.id))

@@ -314,17 +314,11 @@ class TestPecaCanonicoRBAC(CatalogViewsTestCase):
 class TestFornecedorRBAC(CatalogViewsTestCase):
     """Testa que Fornecedor requer MANAGER+ para leitura e escrita."""
 
-    def test_consultant_nao_pode_listar_fornecedores(self) -> None:
-        """CONSULTANT não pode GET em /fornecedores/ (requer MANAGER+) → 403."""
-        self._auth("CONSULTANT")
-        response = self.client.get(URL_FORNECEDORES)
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
-    def test_manager_pode_listar_fornecedores(self) -> None:
-        """MANAGER pode GET em /fornecedores/ → 200."""
+    def test_fornecedores_responde_410_gone(self) -> None:
+        """Endpoint deprecated (fornecedores em /persons/?role=SUPPLIER) responde 410."""
         self._auth("MANAGER")
         response = self.client.get(URL_FORNECEDORES)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.status_code, status.HTTP_410_GONE)
 
 
 # ─── AliasServico RBAC ────────────────────────────────────────────────────────

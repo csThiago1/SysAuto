@@ -8,12 +8,12 @@ Autenticação via force_authenticate com token dict para acionar RBAC corretame
 import hashlib
 
 from django.core.cache import cache
-from django.test import TestCase
 from rest_framework.test import APIClient
 
 from apps.authentication.models import GlobalUser
 from apps.parts_catalog.models import PartReference
 from apps.parts_catalog.views import _CATEGORIES_CACHE_KEY
+from apps.tests.base import TenantTestCase
 
 from .factories import (
     PartCategoryFactory,
@@ -35,7 +35,7 @@ def make_user(email: str = "parts_test@dscar.com", name: str = "Parts Tester") -
 # ── Base ──────────────────────────────────────────────────────────────────────
 
 
-class PartsCatalogViewTestCase(TestCase):
+class PartsCatalogViewTestCase(TenantTestCase):
     """Base: APIClient autenticado como ADMIN + limpeza de cache de categorias."""
 
     CATEGORIES_URL = "/api/v1/parts-catalog/categories/"
@@ -51,6 +51,8 @@ class PartsCatalogViewTestCase(TestCase):
         self.client = APIClient()
         # force_authenticate com token dict para que _get_role() leia corretamente o role
         self.client.force_authenticate(user=self.user, token={"role": "ADMIN"})
+        # Em produção toda requisição chega com o tenant (catálogo é app compartilhado).
+        self.client.defaults["HTTP_X_TENANT_DOMAIN"] = self.domain.domain
 
 
 # ── Testes de Categorias ───────────────────────────────────────────────────────
@@ -69,15 +71,14 @@ class TestPartCategoryList(PartsCatalogViewTestCase):
         response = self.client.get(self.CATEGORIES_URL)
 
         self.assertEqual(response.status_code, 200)
-        # Categorias retornam como lista direta (sem paginação)
-        data = response.json()
-        self.assertIsInstance(data, list)
+        # Lista paginada pela paginação padrão do DRF
+        data = response.json()["results"]
         codes = [cat["code"] for cat in data]
         self.assertIn("CARROCERIA", codes)
         self.assertIn("MOTOR", codes)
 
     def test_list_categories_unauthenticated_returns_401(self) -> None:
-        anon = APIClient()
+        anon = APIClient(HTTP_X_TENANT_DOMAIN=self.domain.domain)
         response = anon.get(self.CATEGORIES_URL)
         self.assertEqual(response.status_code, 401)
 

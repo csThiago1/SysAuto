@@ -157,8 +157,8 @@ class TestCustoHoraServiceRH(TenantTestCase):
         self.categoria = make_categoria_mao_obra(codigo="pintor", nome="Pintor")
         self.data = date(2024, 6, 15)
 
-    @patch("apps.pricing_engine.services.custo_hora.RHAdapter.qtd_funcionarios_categoria")
-    @patch("apps.pricing_engine.services.custo_hora.RHAdapter.total_mensal_categoria")
+    @patch("apps.pricing_engine.services.rh_adapter.RHAdapter.qtd_funcionarios_categoria")
+    @patch("apps.pricing_engine.services.rh_adapter.RHAdapter.total_mensal_categoria")
     def test_calcula_via_rh_com_defaults(
         self,
         mock_total: object,

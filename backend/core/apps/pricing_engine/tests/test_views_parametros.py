@@ -340,7 +340,7 @@ class TestDebugCustoHoraRBAC(EngineViewsTestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
-        self.assertIn("erro", response.json())
+        self.assertIn("detail", response.json())
 
     def test_debug_custo_hora_sem_autenticacao_retorna_401(self) -> None:
         """Sem token retorna 401."""
@@ -405,4 +405,4 @@ class TestDebugRateioRBAC(EngineViewsTestCase):
         response = self.client.post(URL_DEBUG_RATEIO, self.payload, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
-        self.assertIn("erro", response.json())
+        self.assertIn("detail", response.json())

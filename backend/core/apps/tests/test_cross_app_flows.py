@@ -13,7 +13,7 @@ Todos os testes usam TenantTestCase com schema_context('tenant_dscar') de forma
 implícita (TenantTestCase cria e ativa um tenant isolado por suite).
 
 Referências:
-- apps/service_orders/services.py  → ServiceOrderService.deliver()
+- apps/service_orders/services.py  → ServiceOrderDeliveryService.deliver()
 - apps/hr/services.py              → PayslipService.close_payslip()
 - apps/accounting/services.py      → JournalEntryService + AccountBalanceService
 
@@ -164,10 +164,10 @@ class TestServiceOrderToReceivable(TenantTestCase):
     def test_deliver_service_order_with_total_creates_receivable(self) -> None:
         """
         TC-FLOW-02: Entregar OS com partes+serviços > 0 deve criar ReceivableDocument
-        automaticamente via ServiceOrderService.deliver().
+        automaticamente via ServiceOrderDeliveryService.deliver().
         """
         from apps.accounts_receivable.models import ReceivableDocument
-        from apps.service_orders.services import ServiceOrderService
+        from apps.service_orders.services.delivery_service import ServiceOrderDeliveryService
 
         order = make_service_order(
             user=self.user,
@@ -180,7 +180,7 @@ class TestServiceOrderToReceivable(TenantTestCase):
 
         initial_count = ReceivableDocument.objects.count()
 
-        ServiceOrderService.deliver(
+        ServiceOrderDeliveryService.deliver(
             order=order,
             data={},
             delivered_by_id=str(self.user.id),
@@ -201,7 +201,7 @@ class TestServiceOrderToReceivable(TenantTestCase):
         apontando para a OS entregue.
         """
         from apps.accounts_receivable.models import ReceivableDocument
-        from apps.service_orders.services import ServiceOrderService
+        from apps.service_orders.services.delivery_service import ServiceOrderDeliveryService
 
         order = make_service_order(
             user=self.user,
@@ -212,7 +212,7 @@ class TestServiceOrderToReceivable(TenantTestCase):
             plate="GHI9012",
         )
 
-        ServiceOrderService.deliver(
+        ServiceOrderDeliveryService.deliver(
             order=order,
             data={},
             delivered_by_id=str(self.user.id),
@@ -239,7 +239,7 @@ class TestServiceOrderToReceivable(TenantTestCase):
         (proteção no ServiceOrderService.deliver contra títulos zerados).
         """
         from apps.accounts_receivable.models import ReceivableDocument
-        from apps.service_orders.services import ServiceOrderService
+        from apps.service_orders.services.delivery_service import ServiceOrderDeliveryService
 
         order = make_service_order(
             user=self.user,
@@ -252,7 +252,7 @@ class TestServiceOrderToReceivable(TenantTestCase):
 
         initial_count = ReceivableDocument.objects.count()
 
-        ServiceOrderService.deliver(
+        ServiceOrderDeliveryService.deliver(
             order=order,
             data={},
             delivered_by_id=str(self.user.id),
@@ -267,10 +267,10 @@ class TestServiceOrderToReceivable(TenantTestCase):
 
     def test_service_order_status_is_delivered_after_deliver(self) -> None:
         """
-        TC-FLOW-02d: Após ServiceOrderService.deliver(), o status da OS
+        TC-FLOW-02d: Após ServiceOrderDeliveryService.deliver(), o status da OS
         deve ser 'delivered'.
         """
-        from apps.service_orders.services import ServiceOrderService
+        from apps.service_orders.services.delivery_service import ServiceOrderDeliveryService
 
         order = make_service_order(
             user=self.user,
@@ -281,7 +281,7 @@ class TestServiceOrderToReceivable(TenantTestCase):
             plate="MNO7890",
         )
 
-        result = ServiceOrderService.deliver(
+        result = ServiceOrderDeliveryService.deliver(
             order=order,
             data={},
             delivered_by_id=str(self.user.id),
@@ -458,7 +458,7 @@ class TestPayslipToPayable(TenantTestCase):
         """
         TC-FLOW-03e: Tentar fechar um contracheque já fechado deve levantar ValidationError.
         """
-        from django.core.exceptions import ValidationError
+        from rest_framework.exceptions import ValidationError
 
         payslip = self._make_payslip()
 

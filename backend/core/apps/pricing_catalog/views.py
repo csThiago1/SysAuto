@@ -418,8 +418,12 @@ class PecaCanonicoViewSet(PermissionsByActionMixin, viewsets.ModelViewSet):
     partial_update=extend_schema(responses={410: _GoneSerializer}, deprecated=True),
     destroy=extend_schema(responses={410: _GoneSerializer}, deprecated=True),
 )
-class FornecedorViewSet(PermissionsByActionMixin, viewsets.ViewSet):
-    """Endpoint deprecated — fornecedores agora em /api/v1/persons/?role=SUPPLIER."""
+class FornecedorViewSet(viewsets.ViewSet):
+    """Endpoint deprecated — fornecedores agora em /api/v1/persons/?role=SUPPLIER.
+
+    Sem o PermissionsByActionMixin: ele ignorava permission_classes=[] e respondia 403 no lugar
+    do 410 que o schema documenta.
+    """
 
     serializer_class = _GoneSerializer
     authentication_classes: list = []
