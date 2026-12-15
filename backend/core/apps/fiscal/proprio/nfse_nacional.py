@@ -34,7 +34,11 @@ from lxml import etree
 from apps.fiscal.clients.focus_nfe_client import FocusResponse
 from apps.fiscal.models import FiscalConfigModel, FiscalDocument
 from apps.fiscal.proprio.assinatura import assinar
-from apps.fiscal.proprio.certificado import CertificadoCarregado, certificado_do_emissor
+from apps.fiscal.proprio.certificado import (
+    CertificadoCarregado,
+    CertificadoInvalido,
+    certificado_do_emissor,
+)
 from apps.fiscal.proprio.dps import dps_id, montar_cancelamento, montar_dps
 
 logger = logging.getLogger(__name__)
@@ -62,6 +66,14 @@ def _resp(status: int, data: dict[str, Any], inicio: float) -> FocusResponse:
 
 def _erro(codigo: str, mensagem: str) -> dict[str, Any]:
     return {"erros": [{"codigo": codigo, "mensagem": mensagem}]}
+
+
+def _digitos(valor: Any) -> str:
+    return "".join(c for c in str(valor or "") if c.isdigit())
+
+
+def _chave_valida(chave: str) -> bool:
+    return len(chave) == 50 and chave.isdigit()
 
 
 def _compactar(xml: bytes) -> str:
@@ -128,6 +140,11 @@ class NfseNacionalEmissor:
         self.ambiente = config.environment
         self.base = URL_SEFIN[self.ambiente]
         self._cert: CertificadoCarregado = certificado_do_emissor(config)
+        if self._cert.cnpj != _digitos(config.cnpj):
+            raise CertificadoInvalido(
+                f"O certificado ativo é do CNPJ {self._cert.cnpj}, "
+                f"não do emissor {config.cnpj}."
+            )
         self._pem_paths: list[str] = []
         if session is None:
             session = self._sessao_mtls()
@@ -211,26 +228,94 @@ class NfseNacionalEmissor:
     def _id_dps(self, payload: dict[str, Any]) -> str:
         return dps_id(
             payload["codigo_municipio_emissora"],
-            "".join(c for c in str(payload["cnpj_prestador"]) if c.isdigit()),
+            _digitos(payload["cnpj_prestador"]),
             payload["serie_dps"],
             payload["numero_dps"],
         )
 
     def _por_chave(self, chave: str, inicio: float) -> FocusResponse | None:
+        """Busca a nota pela chave; ``None`` se não veio com XML."""
         r = self._req("GET", f"/nfse/{chave}")
         if r.status_code != 200:
             return None
-        return self._autorizada(chave, _corpo(r).get("nfseXmlGZipB64"), inicio)
+        xml_b64 = _corpo(r).get("nfseXmlGZipB64")
+        if not xml_b64:
+            return None
+        return self._autorizada(chave, xml_b64, inicio)
 
-    def _por_dps(self, id_dps: str, inicio: float) -> FocusResponse | None:
-        """Resolve a DPS em nota; ``None`` se a Sefin não conhece essa DPS."""
-        r = self._req("GET", f"/dps/{id_dps}")
-        if r.status_code != 200:
-            return None
-        chave = str(_corpo(r).get("chaveAcesso") or "")
-        if not chave:
-            return None
-        return self._por_chave(chave, inicio) or self._autorizada(chave, None, inicio)
+    @staticmethod
+    def _confere(xml: bytes, payload: dict[str, Any]) -> bool:
+        """Confere prestador, tomador e valor do XML da nota com o payload."""
+        try:
+            raiz = etree.fromstring(
+                xml, etree.XMLParser(resolve_entities=False, no_network=True)
+            )
+        except etree.XMLSyntaxError:
+            return False
+
+        def texto(caminho: str) -> str:
+            return str(raiz.xpath(f"string({caminho})")).strip()
+
+        prest = texto("//*[local-name()='prest']/*[local-name()='CNPJ']")
+        toma = _digitos(
+            texto("//*[local-name()='toma']/*[local-name()='CPF']")
+            or texto("//*[local-name()='toma']/*[local-name()='CNPJ']")
+        )
+        valor = texto("//*[local-name()='vServPrest']/*[local-name()='vServ']")
+        esperado_toma = _digitos(payload.get("cpf_tomador")) or _digitos(
+            payload.get("cnpj_tomador")
+        )
+        try:
+            valor_ok = f"{float(valor):.2f}" == f"{float(payload['valor_servico']):.2f}"
+        except (ValueError, KeyError):
+            valor_ok = False
+        return (
+            prest == _digitos(payload["cnpj_prestador"])
+            and toma == esperado_toma
+            and valor_ok
+        )
+
+    def _pendente(self, chave: str, inicio: float) -> FocusResponse:
+        data = _erro("TIMEOUT", _MSG_TIMEOUT)
+        data.update({"status": "pendente", "chave_nfse": chave})
+        return _resp(503, data, inicio)
+
+    def _adotar(
+        self, id_dps: str, inicio: float, ref: str, payload: dict[str, Any] | None
+    ) -> FocusResponse | None:
+        """Tenta adotar a nota já existente para a DPS.
+
+        Returns:
+            Autorizada; 409 se a nota é de outro documento (só com ``payload``); 503 se a
+            Sefin não respondeu ou a nota veio sem XML; ``None`` se a DPS não existe.
+        """
+        try:
+            r = self._req("GET", f"/dps/{id_dps}")
+            if r.status_code != 200:
+                return None
+            chave = str(_corpo(r).get("chaveAcesso") or "")
+            if not chave:
+                return None
+        except (requests.Timeout, requests.ConnectionError):
+            return _resp(503, _erro("TIMEOUT", _MSG_TIMEOUT), inicio)
+        try:
+            rn = self._req("GET", f"/nfse/{chave}")
+        except (requests.Timeout, requests.ConnectionError):
+            return self._pendente(chave, inicio)
+        xml_b64 = _corpo(rn).get("nfseXmlGZipB64") if rn.status_code == 200 else None
+        if not xml_b64:
+            return self._pendente(chave, inicio)
+        if payload is not None and not self._confere(_descompactar(xml_b64), payload):
+            logger.warning("DPS de outra nota ref=%s", ref)
+            return _resp(
+                409,
+                _erro(
+                    "DPS_DE_OUTRA_NOTA",
+                    "O número da DPS já foi usado por outra nota; emita de novo.",
+                ),
+                inicio,
+            )
+        return self._autorizada(chave, xml_b64, inicio)
 
     # ── operações públicas ──────────────────────────────────────────────────────
 
@@ -243,7 +328,7 @@ class NfseNacionalEmissor:
 
         Returns:
             ``FocusResponse``; 400 sem rede se os dados/XSD falham; 503 se a Sefin não
-            respondeu e a DPS não virou nota.
+            respondeu (ou deu 5xx) e a DPS não virou nota.
         """
         inicio = time.monotonic()
         try:
@@ -256,48 +341,64 @@ class NfseNacionalEmissor:
         if problemas:
             return _resp(400, _erro("XSD", str(problemas[0])), inicio)
 
+        if _digitos(payload.get("cnpj_prestador")) != self._cert.cnpj:
+            return _resp(
+                400, _erro("DADOS", "O CNPJ do prestador não é o do certificado."), inicio
+            )
+
         xml = assinar(dps.to_xml().encode(), dps.infDPS.Id, self._cert, ALGORITMO_ASSINATURA)
         id_dps = dps.infDPS.Id
         try:
             r = self._req("POST", "/nfse", {"dpsXmlGZipB64": _compactar(xml)})
         except (requests.Timeout, requests.ConnectionError):
             logger.warning("Sefin sem resposta no envio ref=%s; consultando a DPS", ref)
-            return self._adotar_ou_503(id_dps, inicio)
+            return self._adotar_ou_503(id_dps, inicio, ref, payload)
 
         corpo = _corpo(r)
         logger.info("Sefin emissão ref=%s status=%s", ref, r.status_code)
+        if r.status_code >= 500:
+            return self._adotar_ou_503(id_dps, inicio, ref, payload)
         if 200 <= r.status_code < 300:
-            return self._autorizada(
-                str(corpo.get("chaveAcesso") or ""),
-                corpo.get("nfseXmlGZipB64"),
-                inicio,
-                r.status_code,
+            chave = str(corpo.get("chaveAcesso") or "")
+            if chave and corpo.get("nfseXmlGZipB64"):
+                return self._autorizada(chave, corpo["nfseXmlGZipB64"], inicio, r.status_code)
+            # Nossa própria DPS foi aceita, mas sem chave/XML: busca pela consulta.
+            return self._adotar(id_dps, inicio, ref, None) or _resp(
+                503, _erro("TIMEOUT", _MSG_TIMEOUT), inicio
             )
         codigos = {e["codigo"] for e in _erros(corpo, r.status_code)}
         if r.status_code == 409 or codigos & CODIGOS_DUPLICIDADE:
-            adotada = self._por_dps(id_dps, inicio)
+            adotada = self._adotar(id_dps, inicio, ref, payload)
             if adotada is not None:
                 return adotada
         return self._rejeitada(r.status_code, corpo, inicio)
 
-    def _adotar_ou_503(self, id_dps: str, inicio: float) -> FocusResponse:
-        try:
-            adotada = self._por_dps(id_dps, inicio)
-        except (requests.Timeout, requests.ConnectionError):
-            adotada = None
+    def _adotar_ou_503(
+        self, id_dps: str, inicio: float, ref: str, payload: dict[str, Any]
+    ) -> FocusResponse:
+        adotada = self._adotar(id_dps, inicio, ref, payload)
         if adotada is not None:
             return adotada
         return _resp(503, _erro("TIMEOUT", _MSG_TIMEOUT), inicio)
 
+    @staticmethod
+    def _nao_encontrado(inicio: float) -> FocusResponse:
+        return _resp(404, _erro("NAO_ENCONTRADA", "Documento não encontrado."), inicio)
+
     def consult_nfse(self, ref: str) -> FocusResponse:
         """Consulta a NFS-e do documento ``ref`` (pela chave ou, sem ela, pelo Id da DPS)."""
         inicio = time.monotonic()
-        doc = FiscalDocument.objects.get(ref=ref)
         try:
-            if doc.key:
+            doc = FiscalDocument.objects.get(ref=ref)
+        except FiscalDocument.DoesNotExist:
+            return self._nao_encontrado(inicio)
+        try:
+            if _chave_valida(doc.key):
                 achada = self._por_chave(doc.key, inicio)
             elif doc.payload_enviado:
-                achada = self._por_dps(self._id_dps(doc.payload_enviado), inicio)
+                achada = self._adotar(
+                    self._id_dps(doc.payload_enviado), inicio, ref, doc.payload_enviado
+                )
             else:
                 achada = None
         except (requests.Timeout, requests.ConnectionError):
@@ -309,9 +410,12 @@ class NfseNacionalEmissor:
     def cancel_nfse(self, ref: str, justificativa: str) -> FocusResponse:
         """Registra o evento de cancelamento (e101101) da NFS-e do documento ``ref``."""
         inicio = time.monotonic()
-        doc = FiscalDocument.objects.get(ref=ref)
-        if not doc.key:
-            return _resp(400, _erro("DADOS", "Documento sem chave de acesso."), inicio)
+        try:
+            doc = FiscalDocument.objects.get(ref=ref)
+        except FiscalDocument.DoesNotExist:
+            return self._nao_encontrado(inicio)
+        if not _chave_valida(doc.key):
+            return _resp(400, _erro("DADOS", "Nota sem chave de acesso nacional."), inicio)
         pedido = montar_cancelamento(doc.key, self.config.cnpj, self.ambiente, justificativa)
         problemas = pedido.validate_xml()
         if problemas:
