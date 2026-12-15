@@ -346,6 +346,12 @@ class FiscalConfigModel(models.Model):
         choices=[("homologacao", "Homologação"), ("producao", "Produção")],
         default="homologacao",
     )
+    provedor_nfse = models.CharField(
+        max_length=10,
+        choices=[("focus", "Focus NF-e"), ("proprio", "Emissão própria")],
+        default="focus",
+        help_text="Quem emite a NFS-e deste emissor. NF-e e NFC-e seguem na Focus.",
+    )
     # ── NF-e: endereço do emitente ────────────────────────────────────────────
     nfe_logradouro = models.CharField(max_length=100, blank=True, default="")
     nfe_numero = models.CharField(max_length=10, blank=True, default="")

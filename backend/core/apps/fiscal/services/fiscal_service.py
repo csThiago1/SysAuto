@@ -18,6 +18,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.fiscal.clients.focus_nfe_client import FocusNFeClient, FocusResponse
+from apps.fiscal.proprio.nfse_nacional import NfseNacionalEmissor
 from apps.fiscal.exceptions import (
     FiscalDocumentAlreadyAuthorized,
     FiscalInvalidStatus,
@@ -47,6 +48,7 @@ _FOCUS_STATUS_MAP: dict[str, str] = {
     "erro_autorizacao": "rejected",
     "denegado": "rejected",
     "cancelado": "cancelled",
+    "pendente": "pending",
 }
 
 
@@ -86,6 +88,38 @@ class FiscalService:
         )
         token = config.focus_token or ""
         return FocusNFeClient(token=token, base_url=base_url)
+
+    @classmethod
+    def _make_nfse_client(
+        cls, config: "FiscalConfigModel"
+    ) -> FocusNFeClient | NfseNacionalEmissor:
+        """Cliente de NFS-e do emissor: próprio se ``provedor_nfse == "proprio"``, senão Focus.
+
+        Raises:
+            CertificadoInvalido: Provedor próprio sem certificado válido do CNPJ do emissor.
+        """
+        if config.provedor_nfse == "proprio":
+            return NfseNacionalEmissor(config)
+        return cls._make_client(config)
+
+    @classmethod
+    def _make_client_for(
+        cls, config: "FiscalConfigModel", document_type: str
+    ) -> FocusNFeClient | NfseNacionalEmissor:
+        """Cliente adequado ao tipo: NFS-e pelo provedor do emissor; NF-e/NFC-e na Focus."""
+        if document_type in ("nfe", "nfce"):
+            return cls._make_client(config)
+        return cls._make_nfse_client(config)
+
+    @staticmethod
+    def _pendente_do_emissor_proprio(config: "FiscalConfigModel", resp: FocusResponse) -> bool:
+        """True se o emissor próprio não soube dizer se a DPS virou nota (503).
+
+        Nesse caso o documento fica PENDING e o polling resolve; não se levanta exceção
+        para não desfazer o FiscalDocument nem o incremento da sequência (o número da DPS
+        não pode ser reaproveitado, pois a Sefin pode já tê-la aceito).
+        """
+        return config.provedor_nfse == "proprio" and resp.status_code == 503
 
     @classmethod
     @transaction.atomic
@@ -188,7 +222,7 @@ class FiscalService:
         )
 
         # Chamar Focus
-        with cls._make_client(config) as client:
+        with cls._make_nfse_client(config) as client:
             resp = client.emit_nfse(ref, payload)
 
         FiscalEvent.objects.create(
@@ -200,7 +234,10 @@ class FiscalService:
             triggered_by=triggered_by,
         )
 
-        cls._raise_for_http(resp)
+        if cls._pendente_do_emissor_proprio(config, resp):
+            doc.key = (resp.data or {}).get("chave_nfse", "") or doc.key
+        else:
+            cls._raise_for_http(resp)
 
         # Atualizar snapshot de resposta
         doc.ultima_resposta = resp.data or {}
@@ -297,7 +334,7 @@ class FiscalService:
             triggered_by=FiscalEvent.TriggeredBy.USER_MANUAL,
         )
 
-        with cls._make_client(config) as client:
+        with cls._make_nfse_client(config) as client:
             resp = client.emit_nfse(ref, payload)
 
         FiscalEvent.objects.create(
@@ -309,7 +346,10 @@ class FiscalService:
             triggered_by=FiscalEvent.TriggeredBy.USER_MANUAL,
         )
 
-        cls._raise_for_http(resp)
+        if cls._pendente_do_emissor_proprio(config, resp):
+            doc.key = (resp.data or {}).get("chave_nfse", "") or doc.key
+        else:
+            cls._raise_for_http(resp)
 
         doc.ultima_resposta = resp.data or {}
         if resp.data:
@@ -349,7 +389,7 @@ class FiscalService:
         from apps.fiscal.models import FiscalEvent
 
         config = doc.config or cls.get_config()
-        with cls._make_client(config) as client:
+        with cls._make_client_for(config, doc.document_type) as client:
             if doc.document_type == "nfce":
                 resp = client.consult_nfce(doc.ref)
             elif doc.document_type == "nfe":
@@ -419,7 +459,7 @@ class FiscalService:
         )
 
         config = doc.config or cls.get_config()
-        with cls._make_client(config) as client:
+        with cls._make_client_for(config, doc.document_type) as client:
             if doc.document_type == "nfce":
                 resp = client.cancel_nfce(doc.ref, justificativa)
             elif doc.document_type == "nfe":
@@ -960,7 +1000,10 @@ class FiscalService:
         chave_raw = data.get("chave_nfe", "") or ""
         if chave_raw.startswith("NFe"):
             chave_raw = chave_raw[3:]
-        doc.key = chave_raw[:44] or data.get("numero_nfse", "") or ""
+        # NFS-e nacional: chave de 50 dígitos, sem corte.
+        doc.key = (
+            data.get("chave_nfse", "") or chave_raw[:44] or data.get("numero_nfse", "") or ""
+        )
 
         doc.number = data.get("numero_nfse", "") or data.get("numero", "") or ""
 

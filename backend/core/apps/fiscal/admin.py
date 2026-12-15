@@ -71,6 +71,7 @@ class FiscalConfigModelAdmin(admin.ModelAdmin):
         "razao_social",
         "cnpj",
         "environment",
+        "provedor_nfse",
         "is_active",
         "seq_nfse",
         "seq_nfe",
@@ -96,7 +97,7 @@ class FiscalConfigModelAdmin(admin.ModelAdmin):
         (
             "Configuração Focus",
             {
-                "fields": ("focus_token", "environment", "aliquota_iss_default", "serie_rps"),
+                "fields": ("focus_token", "environment", "provedor_nfse", "aliquota_iss_default", "serie_rps"),
             },
         ),
         (
