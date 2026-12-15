@@ -309,7 +309,7 @@ class FinancialSummaryEndpointTestCase(TenantTestCase):
     def setUp(self) -> None:
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
-        self.client.defaults["SERVER_NAME"] = "dscar.localhost"
+        self.client.defaults["SERVER_NAME"] = self.domain.domain
 
     def _summary_url(self, os_id=None) -> str:
         oid = os_id or str(self.os.id)
@@ -327,7 +327,7 @@ class FinancialSummaryEndpointTestCase(TenantTestCase):
 
     def test_financial_summary_endpoint_unauthenticated_returns_401(self) -> None:
         anon = APIClient()
-        anon.defaults["SERVER_NAME"] = "dscar.localhost"
+        anon.defaults["SERVER_NAME"] = self.domain.domain
         resp = anon.get(self._summary_url())
         self.assertEqual(resp.status_code, 401)
 

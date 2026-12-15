@@ -41,11 +41,12 @@ class PartsHistoryLoggingTestCase(TenantTestCase):
     def setUp(self) -> None:
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
+        self.client.defaults["HTTP_X_TENANT_DOMAIN"] = self.domain.domain
         self.os = make_open_os(self.user)
 
     def test_add_part_logs_part_added(self) -> None:
         self.client.post(
-            f"/api/service-orders/{self.os.id}/parts/",
+            f"/api/v1/service-orders/{self.os.id}/parts/",
             {"description": "Filtro de óleo", "quantity": "1", "unit_price": "45.00", "discount": "0"},
             format="json",
         )
@@ -58,13 +59,13 @@ class PartsHistoryLoggingTestCase(TenantTestCase):
 
     def test_edit_part_logs_part_updated(self) -> None:
         resp = self.client.post(
-            f"/api/service-orders/{self.os.id}/parts/",
+            f"/api/v1/service-orders/{self.os.id}/parts/",
             {"description": "Filtro", "quantity": "1", "unit_price": "45.00", "discount": "0"},
             format="json",
         )
         part_id = resp.data["id"]
         self.client.patch(
-            f"/api/service-orders/{self.os.id}/parts/{part_id}/",
+            f"/api/v1/service-orders/{self.os.id}/parts/{part_id}/",
             {"unit_price": "52.00"},
             format="json",
         )
@@ -77,12 +78,12 @@ class PartsHistoryLoggingTestCase(TenantTestCase):
 
     def test_remove_part_logs_part_removed(self) -> None:
         resp = self.client.post(
-            f"/api/service-orders/{self.os.id}/parts/",
+            f"/api/v1/service-orders/{self.os.id}/parts/",
             {"description": "Filtro", "quantity": "1", "unit_price": "45.00", "discount": "0"},
             format="json",
         )
         part_id = resp.data["id"]
-        self.client.delete(f"/api/service-orders/{self.os.id}/parts/{part_id}/")
+        self.client.delete(f"/api/v1/service-orders/{self.os.id}/parts/{part_id}/")
         assert ServiceOrderActivityLog.objects.filter(
             service_order=self.os, activity_type="part_removed"
         ).exists()
@@ -103,11 +104,12 @@ class LaborHistoryLoggingTestCase(TenantTestCase):
     def setUp(self) -> None:
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
+        self.client.defaults["HTTP_X_TENANT_DOMAIN"] = self.domain.domain
         self.os = make_open_os(self.user)
 
     def test_add_labor_logs_labor_added(self) -> None:
         self.client.post(
-            f"/api/service-orders/{self.os.id}/labor/",
+            f"/api/v1/service-orders/{self.os.id}/labor/",
             {"description": "Troca de óleo", "quantity": "1", "unit_price": "80.00", "discount": "0"},
             format="json",
         )
@@ -120,13 +122,13 @@ class LaborHistoryLoggingTestCase(TenantTestCase):
 
     def test_edit_labor_logs_labor_updated(self) -> None:
         resp = self.client.post(
-            f"/api/service-orders/{self.os.id}/labor/",
+            f"/api/v1/service-orders/{self.os.id}/labor/",
             {"description": "Pintura", "quantity": "1", "unit_price": "800.00", "discount": "0"},
             format="json",
         )
         labor_id = resp.data["id"]
         self.client.patch(
-            f"/api/service-orders/{self.os.id}/labor/{labor_id}/",
+            f"/api/v1/service-orders/{self.os.id}/labor/{labor_id}/",
             {"unit_price": "900.00"},
             format="json",
         )
@@ -139,12 +141,12 @@ class LaborHistoryLoggingTestCase(TenantTestCase):
 
     def test_remove_labor_logs_labor_removed(self) -> None:
         resp = self.client.post(
-            f"/api/service-orders/{self.os.id}/labor/",
+            f"/api/v1/service-orders/{self.os.id}/labor/",
             {"description": "Pintura", "quantity": "1", "unit_price": "800.00", "discount": "0"},
             format="json",
         )
         labor_id = resp.data["id"]
-        self.client.delete(f"/api/service-orders/{self.os.id}/labor/{labor_id}/")
+        self.client.delete(f"/api/v1/service-orders/{self.os.id}/labor/{labor_id}/")
         assert ServiceOrderActivityLog.objects.filter(
             service_order=self.os, activity_type="labor_removed"
         ).exists()

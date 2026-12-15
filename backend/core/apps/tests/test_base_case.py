@@ -58,3 +58,14 @@ class TestDominioProprio(TenantTestCase):
     def test_dominio_da_classe_existe(self) -> None:
         self.assertEqual(self.domain.domain, "dominio-proprio.test.com")
         self.assertEqual(self.domain.tenant_id, self.tenant.pk)
+
+
+class TestSchemaVoltaAoTenant(TenantTestCase):
+    """Um teste que deixa a conexão no schema público não contamina o seguinte."""
+
+    def test_1_deixa_no_publico(self) -> None:
+        connection.set_schema_to_public()
+        self.assertEqual(connection.schema_name, "public")
+
+    def test_2_comeca_no_tenant(self) -> None:
+        self.assertEqual(connection.schema_name, self.tenant.schema_name)

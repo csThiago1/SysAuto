@@ -42,8 +42,8 @@ class ComplementCRUDTestCase(TenantTestCase):
 
     def setUp(self) -> None:
         self.client = APIClient()
-        self.client.force_authenticate(user=self.user)
-        self.client.defaults["SERVER_NAME"] = "dscar.localhost"
+        self.client.force_authenticate(user=self.user, token={"role": "MANAGER"})
+        self.client.defaults["SERVER_NAME"] = self.domain.domain
 
     # ── URLs auxiliares ────────────────────────────────────────────────────────
 
@@ -57,7 +57,7 @@ class ComplementCRUDTestCase(TenantTestCase):
 
     def _item_url(self, item_pk, os_id=None) -> str:
         oid = os_id or str(self.os.id)
-        return f"/api/v1/service-orders/{oid}/complement/{item_pk}/"
+        return f"/api/v1/service-orders/{oid}/complement/items/{item_pk}/"
 
     def _bill_url(self, os_id=None) -> str:
         oid = os_id or str(self.os.id)
@@ -309,8 +309,8 @@ class ComplementBillingTestCase(TenantTestCase):
 
     def setUp(self) -> None:
         self.client = APIClient()
-        self.client.force_authenticate(user=self.user)
-        self.client.defaults["SERVER_NAME"] = "dscar.localhost"
+        self.client.force_authenticate(user=self.user, token={"role": "MANAGER"})
+        self.client.defaults["SERVER_NAME"] = self.domain.domain
 
     def _bill_url(self, os_id: str) -> str:
         return f"/api/v1/service-orders/{os_id}/complement/bill/"
@@ -424,6 +424,6 @@ class ComplementBillingTestCase(TenantTestCase):
             created_by=self.user,
         )
         anon = APIClient()
-        anon.defaults["SERVER_NAME"] = "dscar.localhost"
+        anon.defaults["SERVER_NAME"] = self.domain.domain
         resp = anon.post(self._bill_url(str(os.id)))
         self.assertEqual(resp.status_code, 401)

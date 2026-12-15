@@ -28,7 +28,7 @@ class CalendarViewTestCase(TenantTestCase):
     def setUp(self) -> None:
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
-        self.client.defaults["SERVER_NAME"] = "dscar.localhost"
+        self.client.defaults["SERVER_NAME"] = self.domain.domain
 
     def _make_os(
         self,

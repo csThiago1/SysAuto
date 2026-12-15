@@ -33,3 +33,22 @@ REST_FRAMEWORK = {  # type: ignore[name-defined]
     "DEFAULT_THROTTLE_CLASSES": [],
 }
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Tenant: como em produção (RailwayTenantMiddleware), o header X-Tenant-Domain vem primeiro;
+# sem ele, vale o host da requisição (testes que usam SERVER_NAME).
+from django_tenants.middleware.main import TenantMainMiddleware  # noqa: E402
+
+
+class TestTenantMiddleware(TenantMainMiddleware):
+    """Resolve o tenant pelo header X-Tenant-Domain e, sem ele, pelo host."""
+
+    def hostname_from_request(self, request) -> str:  # type: ignore[no-untyped-def, override]
+        return request.META.get("HTTP_X_TENANT_DOMAIN", "") or super().hostname_from_request(
+            request
+        )
+
+
+MIDDLEWARE = [  # type: ignore[name-defined]
+    "config.settings.test.TestTenantMiddleware" if m.endswith("TenantMainMiddleware") else m
+    for m in MIDDLEWARE  # type: ignore[name-defined]
+]

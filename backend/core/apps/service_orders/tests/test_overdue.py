@@ -51,7 +51,7 @@ class OverdueEndpointTestCase(TenantTestCase):
     def setUp(self) -> None:
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
-        self.client.defaults["SERVER_NAME"] = "dscar.localhost"
+        self.client.defaults["SERVER_NAME"] = self.domain.domain
 
     def test_overdue_excludes_delivered_and_cancelled(self) -> None:
         resp = self.client.get("/api/v1/service-orders/overdue/")

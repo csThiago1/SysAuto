@@ -29,6 +29,12 @@ class TenantTestCase(FastTenantTestCase):
         cls.domain = cls._domain_da_classe()
         TestCase.setUpClass.__func__(cls)  # type: ignore[attr-defined]
 
+    def setUp(self) -> None:
+        # Requisição que o middleware resolve para outro schema deixa a conexão lá; cada teste
+        # volta a começar no schema do tenant.
+        connection.set_tenant(self.tenant)
+        super().setUp()
+
     @classmethod
     def tearDownClass(cls) -> None:
         TestCase.tearDownClass.__func__(cls)  # type: ignore[attr-defined]

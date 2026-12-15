@@ -34,7 +34,7 @@ class DashboardStatsViewTestCase(TenantTestCase):
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
         # TenantTestCase cria tenant com domínio acessível via self.tenant
-        domain = self.tenant.get_primary_domain().domain
+        domain = self.domain.domain
         self.client.defaults["SERVER_NAME"] = domain
 
     def _make_os(self, number: int, **kwargs) -> ServiceOrder:
@@ -56,7 +56,7 @@ class DashboardStatsViewTestCase(TenantTestCase):
 
     def test_unauthenticated_returns_401(self) -> None:
         anon = APIClient()
-        domain = self.tenant.get_primary_domain().domain
+        domain = self.domain.domain
         anon.defaults["SERVER_NAME"] = domain
         response = anon.get(URL)
         self.assertEqual(response.status_code, 401)
