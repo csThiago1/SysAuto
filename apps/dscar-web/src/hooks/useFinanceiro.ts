@@ -297,6 +297,13 @@ const receivableListPageSchema = z.object({
       status: z.enum(["open", "partial", "received", "overdue", "cancelled"]),
       origin: z.enum(["MAN", "OS", "NFE", "NFCE", "NFSE"]),
       service_order_id: z.string().nullable().optional(),
+      // da OS do título; opcionais pelo mesmo motivo (web publica antes do backend)
+      payer_type: z.enum(["insurer", "customer", ""]).optional(),
+      category: z.enum(["services", "parts", "deductible", "full", ""]).optional(),
+      os_number: z.number().nullable().optional(),
+      plate: z.string().optional(),
+      vehicle: z.string().optional(),
+      insurer_name: z.string().optional(),
       created_at: z.string(),
     })
   ),
