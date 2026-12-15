@@ -1,7 +1,7 @@
 "use client"
 
-import { useState } from "react"
-import { Plus, Building2 } from "lucide-react"
+import { useRef, useState } from "react"
+import { Plus, Building2, ShieldCheck } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -13,11 +13,116 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { useEmpresas, useCreateEmpresa, useUpdateEmpresa } from "@/hooks/usePricingProfile"
+import {
+  useEmpresas,
+  useCreateEmpresa,
+  useUpdateEmpresa,
+  useCertificados,
+  useUploadCertificado,
+} from "@/hooks/usePricingProfile"
+import type { CertificadoDigital } from "@/hooks/usePricingProfile"
+import { PermissionGate } from "@/components/PermissionGate"
 import type { EmpresaPayload } from "@/hooks/usePricingProfile"
 import { TableSkeleton } from "@/components/ui/table-skeleton"
 import { formatCNPJ, onlyDigits } from "@paddock/utils"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
+
+const DIAS_AVISO_VENCIMENTO = 30
+
+/** Dias inteiros do dia de hoje até o dia do vencimento (negativo = já venceu). */
+function diasAteVencer(validoAte: string, hoje: Date = new Date()): number {
+  const fim = new Date(validoAte)
+  const a = Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())
+  const b = Date.UTC(fim.getFullYear(), fim.getMonth(), fim.getDate())
+  return Math.round((b - a) / 86_400_000)
+}
+
+function formatarData(iso: string): string {
+  return new Date(iso).toLocaleDateString("pt-BR")
+}
+
+/** Situação do certificado: vermelho com ≤ 30 dias; "vencido" se passou; "Sem certificado" se não há. */
+function EstadoCertificado({
+  certificado,
+  compacto = false,
+}: {
+  certificado: CertificadoDigital | undefined
+  compacto?: boolean
+}) {
+  if (!certificado) return <span className="text-muted-foreground">Sem certificado</span>
+  const dias = diasAteVencer(certificado.valido_ate)
+  const data = formatarData(certificado.valido_ate)
+  const prefixo = compacto ? "" : "Certificado digital: "
+  if (dias < 0) return <span className="text-destructive">{prefixo}vencido em {data}</span>
+  if (dias <= DIAS_AVISO_VENCIMENTO) {
+    return (
+      <span className="text-destructive">
+        {prefixo}válido até {data} (vence em {dias} {dias === 1 ? "dia" : "dias"})
+      </span>
+    )
+  }
+  return <span>{prefixo}válido até {data}</span>
+}
+
+function CertificadoEmpresa({
+  empresaId,
+  certificado,
+}: {
+  empresaId: string
+  certificado: CertificadoDigital | undefined
+}) {
+  const { mutateAsync: enviar, isPending } = useUploadCertificado()
+  const arquivoRef = useRef<HTMLInputElement>(null)
+  const [senha, setSenha] = useState("")
+
+  async function handleEnviar() {
+    const arquivo = arquivoRef.current?.files?.[0]
+    if (!arquivo || !senha) {
+      toast.error("Escolha o arquivo .pfx e informe a senha.")
+      return
+    }
+    try {
+      await enviar({ empresaId, arquivo, senha })
+      toast.success("Certificado enviado.")
+      setSenha("")
+      if (arquivoRef.current) arquivoRef.current.value = ""
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao enviar o certificado.")
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-md border p-3" data-testid={`certificado-${empresaId}`}>
+      <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <EstadoCertificado certificado={certificado} />
+      </p>
+      <PermissionGate role="ADMIN">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={arquivoRef}
+            type="file"
+            accept=".pfx,.p12"
+            aria-label="Arquivo do certificado (.pfx)"
+            className="min-w-0 flex-1 text-xs"
+          />
+          <Input
+            type="password"
+            autoComplete="off"
+            placeholder="Senha do certificado"
+            aria-label="Senha do certificado"
+            className="min-w-0 flex-1"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+          />
+          <Button type="button" size="sm" variant="outline" onClick={handleEnviar} disabled={isPending}>
+            {isPending ? "Enviando..." : "Enviar certificado (.pfx)"}
+          </Button>
+        </div>
+      </PermissionGate>
+    </div>
+  )
+}
 
 const EMPTY_FORM: EmpresaPayload = {
   cnpj: "",
@@ -33,6 +138,7 @@ export default function EmpresasPage() {
   const { mutateAsync: criar, isPending: isCreating } = useCreateEmpresa()
   const { mutateAsync: atualizar, isPending: isUpdating } = useUpdateEmpresa()
   const isPending = isCreating || isUpdating
+  const { data: certificados } = useCertificados()
 
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -95,8 +201,8 @@ export default function EmpresasPage() {
 
   return (
     <div className="px-0 py-3 md:p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-y-2">
+        <div className="min-w-0">
           <h1 className="page-title">Empresas</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Os CNPJs do grupo. Cada título e cada nota saem por um deles; o padrão de cada
@@ -110,7 +216,7 @@ export default function EmpresasPage() {
       </div>
 
       {isLoading ? (
-        <TableSkeleton columns={4} rows={4} />
+        <TableSkeleton columns={6} rows={4} />
       ) : empresas.length === 0 ? (
         <div className="rounded-md border px-4 py-12 text-center space-y-3">
           <Building2 className="mx-auto h-8 w-8 text-muted-foreground/40" />
@@ -129,6 +235,7 @@ export default function EmpresasPage() {
                 <TableHead>CNPJ</TableHead>
                 <TableHead>Razão Social</TableHead>
                 <TableHead>Padrão para</TableHead>
+                <TableHead>Certificado</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
@@ -142,6 +249,14 @@ export default function EmpresasPage() {
                     {[e.padrao_seguradora && "Seguradora", e.padrao_particular && "Particular"]
                       .filter(Boolean)
                       .join(" · ") || "—"}
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    {certificados && (
+                      <EstadoCertificado
+                        compacto
+                        certificado={certificados.find((c) => c.empresa_id === e.id)}
+                      />
+                    )}
                   </TableCell>
                   <TableCell>
                     <span
@@ -220,6 +335,12 @@ export default function EmpresasPage() {
                 Para o particular (franquia, serviços, acessórios)
               </label>
             </fieldset>
+            {editingId && certificados && (
+              <CertificadoEmpresa
+                empresaId={editingId}
+                certificado={certificados.find((c) => c.empresa_id === editingId)}
+              />
+            )}
             <div className="flex gap-2 pt-2">
               <Button variant="outline" className="flex-1" onClick={() => setSheetOpen(false)}>
                 Cancelar

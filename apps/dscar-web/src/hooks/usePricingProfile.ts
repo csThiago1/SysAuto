@@ -4,7 +4,8 @@
  * e Enquadramentos de Veículo.
  */
 
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { z } from "zod"
 
 import { apiFetch, fetchList } from "@/lib/api"
 import { useCreate, useDelete, useUpdate } from "@/lib/crud-mutations"
@@ -212,3 +213,46 @@ export const useUpdateEnquadramento = () =>
   useUpdate<EnquadramentoVeiculo, Partial<EnquadramentoPayload>>("pricing/enquadramentos", ENQUADRAMENTOS_OPTS)
 export const useDeleteEnquadramento = () =>
   useDelete("pricing/enquadramentos", ENQUADRAMENTOS_OPTS)
+
+// ─── Certificado digital A1 (emissão própria de NFS-e) ───────────────────────
+
+const certificadoSchema = z.object({
+  id: z.string(),
+  empresa_id: z.string(),
+  titular_cnpj: z.string(),
+  titular_nome: z.string(),
+  valido_de: z.string(),
+  valido_ate: z.string(),
+})
+export type CertificadoDigital = z.infer<typeof certificadoSchema>
+
+const CERT_URL = "/api/proxy/fiscal/certificados/"
+const certificadosKey = ["fiscal", "certificados"] as const
+
+export function useCertificados() {
+  return useQuery<CertificadoDigital[]>({
+    queryKey: certificadosKey,
+    queryFn: async () => z.array(certificadoSchema).parse(await fetchList<unknown>(CERT_URL)),
+  })
+}
+
+export interface UploadCertificadoInput {
+  empresaId: string
+  arquivo: File
+  senha: string
+}
+
+/** Envia o .pfx (multipart): FormData não cabe no factory de CRUD. */
+export function useUploadCertificado() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ empresaId, arquivo, senha }: UploadCertificadoInput) => {
+      const body = new FormData()
+      body.append("empresa_id", empresaId)
+      body.append("arquivo", arquivo)
+      body.append("senha", senha)
+      return certificadoSchema.parse(await apiFetch<unknown>(CERT_URL, { method: "POST", body }))
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: certificadosKey }),
+  })
+}

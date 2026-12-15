@@ -743,10 +743,22 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
         if doc.status != "authorized":
             raise ValidationError({"detail": "Só é possível enviar documentos autorizados."})
 
+        from django.core.exceptions import ValidationError as DjangoValidationError
+        from django.core.validators import validate_email
+
+        for addr in emails:
+            try:
+                validate_email(addr)
+            except (DjangoValidationError, TypeError):
+                raise ValidationError({"emails": "Há um email inválido na lista."})
+
+        if doc.provedor == "proprio" and doc.document_type == "nfse":
+            return self._enviar_email_proprio(doc, emails)
+
         from apps.fiscal.services.fiscal_service import FiscalService
 
-        config = FiscalService.get_config()
-        client = FocusNFeClient(config.focus_token, config.focus_base_url)
+        config = doc.config or FiscalService.get_config()
+        client = FiscalService._make_client(config)
         try:
             if doc.document_type == "nfse":
                 resp = client.send_nfse_email(doc.ref, emails)
@@ -776,6 +788,47 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
             )
         finally:
             client.close()
+
+    @staticmethod
+    def _enviar_email_proprio(doc: FiscalDocument, emails: list[str]) -> Response:
+        """Envia a NFS-e de emissão própria por e-mail com XML e PDF anexados do storage."""
+        from django.core.files.storage import default_storage
+        from django.core.mail import EmailMessage
+        from django.utils import timezone
+
+        razao = doc.config.razao_social if doc.config else ""
+        msg = EmailMessage(
+            subject=f"NFS-e {doc.number} — {razao}",
+            body=f"Segue em anexo a NFS-e {doc.number} emitida por {razao}.",
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=emails,
+        )
+        anexos = [(doc.caminho_xml, "application/xml", "xml"), (doc.caminho_pdf, "application/pdf", "pdf")]
+        for caminho, mimetype, ext in anexos:
+            if not _caminho_proprio_valido(caminho) or not default_storage.exists(caminho):
+                continue
+            with default_storage.open(caminho, "rb") as fh:
+                msg.attach(f"nfse-{doc.number or doc.pk}.{ext}", fh.read(), mimetype)
+        if not msg.attachments:
+            raise ValidationError({"detail": "Documento sem arquivos para enviar."})
+        try:
+            msg.send(fail_silently=False)
+        except Exception as exc:
+            logger.error("send_email proprio: falha no envio do doc %s: %s", doc.pk, type(exc).__name__)
+            return Response({"detail": "Erro ao enviar email."}, status=status.HTTP_502_BAD_GATEWAY)
+
+        FiscalEvent.objects.create(
+            document=doc,
+            event_type="CONSULT",
+            triggered_by="USER",
+            payload={"emails": emails},
+            response={},
+            http_status=200,
+            duration_ms=0,
+        )
+        doc.email_sent_at = timezone.now()
+        doc.save(update_fields=["email_sent_at"])
+        return Response({"status": "ok", "emails": emails})
 
     def destroy(self, request: Request, *args, **kwargs) -> Response:  # type: ignore[override]
         """Cancela documento fiscal autorizado (MANAGER+)."""
@@ -1043,6 +1096,14 @@ class NfeRecebidaManifestView(APIView):
         )
 
 
+PREFIXO_ARQUIVO_PROPRIO = "fiscal-proprio/"
+
+
+def _caminho_proprio_valido(path: str) -> bool:
+    """True se o caminho é de arquivo da emissão própria e não escapa do prefixo."""
+    return bool(path) and path.startswith(PREFIXO_ARQUIVO_PROPRIO) and ".." not in path
+
+
 class FiscalFileProxyView(APIView):
     """Proxy autenticado para PDF/XML da Focus NF-e.
 
@@ -1071,6 +1132,9 @@ class FiscalFileProxyView(APIView):
         path = doc.caminho_pdf if file_type == "pdf" else doc.caminho_xml
         if not path:
             return Response({"detail": f"Documento sem {file_type.upper()} disponível."}, status=status.HTTP_404_NOT_FOUND)
+
+        if path.startswith(PREFIXO_ARQUIVO_PROPRIO):
+            return self._servir_proprio(doc, path, file_type)
 
         base_url = "https://homologacao.focusnfe.com.br"
         if doc.environment == "producao":
@@ -1111,6 +1175,29 @@ class FiscalFileProxyView(APIView):
             http_resp = HttpResponse(resp.content, content_type=content_type)
         http_resp["Content-Disposition"] = f'inline; filename="{filename}"'
         return http_resp
+
+    @staticmethod
+    def _servir_proprio(doc: FiscalDocument, path: str, file_type: str):  # type: ignore[no-untyped-def]
+        """Serve o arquivo da emissão própria a partir do ``default_storage``."""
+        from django.core.files.storage import default_storage
+        from django.http import HttpResponse
+
+        nao_achou = Response({"detail": "Arquivo não encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        if not _caminho_proprio_valido(path):
+            return nao_achou
+        try:
+            if not default_storage.exists(path):
+                return nao_achou
+            with default_storage.open(path, "rb") as fh:
+                conteudo = fh.read()
+        except Exception as exc:
+            logger.error("FiscalFileProxyView: storage falhou para doc %s: %s", doc.pk, type(exc).__name__)
+            return nao_achou
+        content_type = "application/pdf" if file_type == "pdf" else "application/xml"
+        resp = HttpResponse(conteudo, content_type=content_type)
+        nome = doc.number or doc.key or str(doc.pk)
+        resp["Content-Disposition"] = f'inline; filename="nfse-{nome}.{file_type}"'
+        return resp
 
 
 # ─── S3-T3: Inutilização de Numeração NF-e ──────────────────────────────────
