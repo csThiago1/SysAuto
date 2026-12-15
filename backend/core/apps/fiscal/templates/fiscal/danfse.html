@@ -48,6 +48,7 @@
 </table>
 
 <h2>Tomador</h2>
+{% if tomador %}
 <table>
   <tr>
     <td><span class="rot">Nome / Razão social</span>{{ tomador.nome }}</td>
@@ -55,6 +56,9 @@
   </tr>
   {% if tomador.endereco %}<tr><td colspan="2"><span class="rot">Endereço</span>{{ tomador.endereco }}</td></tr>{% endif %}
 </table>
+{% else %}
+<p>Tomador não identificado</p>
+{% endif %}
 
 <h2>Serviço</h2>
 <table>

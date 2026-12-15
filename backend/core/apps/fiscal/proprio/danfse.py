@@ -39,7 +39,9 @@ def _brl(valor: str) -> str:
     """Formata '1234.5' como 'R$ 1.234,50'; vazio se não for número."""
     try:
         n = Decimal(valor)
-    except (InvalidOperation, ValueError):
+    except (InvalidOperation, ValueError, TypeError):
+        return ""
+    if not n.is_finite():
         return ""
     inteiro = f"{n:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     return f"R$ {inteiro}"
@@ -109,7 +111,7 @@ def _contexto_danfse(nfse_xml: bytes) -> dict[str, Any]:
     quem = emit or inf.xpath(f".//{_p('prest')}")
     prestador = _parte(quem[0] if quem else inf)
     toma = inf.xpath(f".//{_p('toma')}")
-    tomador = _parte(toma[0]) if toma else _parte(inf)
+    tomador = _parte(toma[0]) if toma else {}
     vals = inf.xpath(f"{_p('valores')}")
     vals = vals[0] if vals else inf
     valor_servico = _txt(inf, f".//{_p('vServPrest')}/{_p('vServ')}")
@@ -149,5 +151,5 @@ def gerar_danfse_pdf(nfse_xml: bytes) -> bytes:
 
     html = render_to_string("fiscal/danfse.html", _contexto_danfse(nfse_xml))
     buf = BytesIO()
-    HTML(string=html, base_url=".").write_pdf(buf)
+    HTML(string=html, base_url=None).write_pdf(buf)
     return buf.getvalue()
