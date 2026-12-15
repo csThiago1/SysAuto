@@ -128,7 +128,8 @@ class FiscalService:
         Levantar dentro do ``@transaction.atomic`` desfaria o documento e o incremento da
         sequência, e toda nova tentativa reusaria o mesmo número e daria 409 de novo.
         """
-        erro = (resp.data or {}).get("erros", [{}])[0]
+        erros = (resp.data or {}).get("erros") or [{}]
+        erro = erros[0] if isinstance(erros[0], dict) else {}
         doc.status = doc.Status.REJECTED
         doc.mensagem_sefaz = str(erro.get("mensagem", ""))
         doc.natureza_rejeicao = str(erro.get("codigo", ""))
@@ -438,7 +439,17 @@ class FiscalService:
             triggered_by=FiscalEvent.TriggeredBy.CELERY,
         )
 
-        if doc.provedor == "proprio" and cls._dps_de_outra_nota(resp):
+        if (
+            doc.provedor == "proprio"
+            and doc.status == doc.Status.PENDING
+            and (
+                cls._dps_de_outra_nota(resp)
+                or (
+                    400 <= resp.status_code < 500
+                    and (resp.data or {}).get("status") == "erro_autorizacao"
+                )
+            )
+        ):
             return cls._rejeitar_dps_de_outra_nota(doc, resp)
 
         if resp.status_code == 404:

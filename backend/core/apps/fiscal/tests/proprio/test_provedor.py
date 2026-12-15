@@ -65,6 +65,7 @@ def test_emit_nfse_proprio_autoriza_e_guarda_chave_50(
     monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", lambda self, ref, p: _autorizada())
     doc = FiscalService.emit_nfse(os_particular, config=config_propria)
     assert doc.status == "authorized"
+    assert doc.provedor == "proprio"
     assert len(doc.key) == 50
     assert doc.key == CHAVE
     tipos = set(doc.events.values_list("event_type", flat=True))
@@ -283,6 +284,44 @@ def test_consult_409_dps_de_outra_nota_rejeita(config_propria, monkeypatch):
     doc.refresh_from_db()
     assert doc.status == "rejected"
     assert doc.mensagem_sefaz == "Emita de novo."
+    assert doc.events.filter(event_type=FiscalEvent.EventType.CONSULT).count() == 1
+
+
+@pytest.mark.django_db
+def test_consult_4xx_rejeitado_do_emissor_rejeita_sem_levantar(config_propria, monkeypatch):
+    doc = FiscalDocument.objects.create(
+        document_type="nfse", status="pending", ref="ref-r", config=config_propria,
+        manual_reason="teste", provedor="proprio",
+    )
+    monkeypatch.setattr(
+        NfseNacionalEmissor,
+        "consult_nfse",
+        lambda self, ref: FocusResponse(
+            status_code=400,
+            data={"status": "erro_autorizacao", "erros": [{"codigo": "E1", "mensagem": "Nao"}]},
+            duration_ms=1,
+        ),
+    )
+    FiscalService.consult(doc)
+    doc.refresh_from_db()
+    assert doc.status == "rejected"
+    assert doc.mensagem_sefaz == "Nao"
+    assert doc.events.filter(event_type=FiscalEvent.EventType.CONSULT).count() == 1
+
+
+@pytest.mark.django_db
+def test_consult_nao_rejeita_documento_autorizado(config_propria, monkeypatch):
+    doc = FiscalDocument.objects.create(
+        document_type="nfse", status="authorized", ref="ref-a", config=config_propria,
+        manual_reason="teste", provedor="proprio", key=CHAVE,
+    )
+    monkeypatch.setattr(NfseNacionalEmissor, "consult_nfse", lambda self, ref: _outra_nota())
+    from apps.fiscal.exceptions import FocusConflict
+
+    with pytest.raises(FocusConflict):
+        FiscalService.consult(doc)
+    doc.refresh_from_db()
+    assert doc.status == "authorized"
 
 
 @pytest.mark.django_db
@@ -336,5 +375,6 @@ def test_emit_manual_503_mantem_pendente(config_propria, monkeypatch, agendadas)
     )
     config_propria.refresh_from_db()
     assert doc.status == "pending"
+    assert doc.provedor == "proprio"
     assert config_propria.seq_nfse == 2
     assert len(agendadas) == 1

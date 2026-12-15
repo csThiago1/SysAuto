@@ -412,7 +412,10 @@ class NfseNacionalEmissor:
                 achada = self._por_chave(doc.key, inicio)
             elif doc.payload_enviado:
                 id_dps = self._id_dps(doc.payload_enviado)
-                if doc.status == FiscalDocument.Status.PENDING and (
+                if (
+                    doc.status == FiscalDocument.Status.PENDING
+                    and doc.environment == self.ambiente
+                ) and (
                     self._req("GET", f"/dps/{id_dps}").status_code == 404
                 ):
                     # A DPS nunca chegou à Sefin: reenvia a mesma (mesmo Id) e traduz o desfecho.

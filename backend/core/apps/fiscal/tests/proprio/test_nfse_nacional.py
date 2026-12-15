@@ -544,3 +544,33 @@ def test_consulta_pendente_dps_com_erro_nao_404_nao_reenvia(
         resp = em.consult_nfse("ref-pend")
     assert sessao.posts() == []
     assert resp.status_code == 404
+
+
+@pytest.mark.django_db
+def test_reenvio_rejeitado_pela_sefin_devolve_erro_autorizacao(
+    fiscal_config, certificado_ativo, payload_particular
+):
+    _doc_pendente(fiscal_config, payload_particular)
+    sessao = FakeSession(
+        {("POST", "/nfse"): FakeResp(400, {"erros": [{"Codigo": "E9", "Descricao": "ruim"}]})}
+    )
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.consult_nfse("ref-pend")
+    assert resp.status_code == 400
+    assert resp.data["status"] == "erro_autorizacao"
+    assert len(sessao.posts()) == 1
+
+
+@pytest.mark.django_db
+def test_nao_reenvia_para_ambiente_diferente_do_documento(
+    fiscal_config, certificado_ativo, payload_particular
+):
+    doc = _doc_pendente(fiscal_config, payload_particular)
+    assert doc.environment == "homologacao"
+    fiscal_config.environment = "producao"
+    fiscal_config.save(update_fields=["environment"])
+    sessao = FakeSession({("POST", "/nfse"): _ok()})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.consult_nfse("ref-pend")
+    assert sessao.posts() == []
+    assert resp.status_code == 404
