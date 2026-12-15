@@ -80,6 +80,14 @@ class PayableDocument(PaddockBaseModel):
         choices=PayableOrigin.choices,
         default=PayableOrigin.MANUAL,
     )
+    empresa = models.ForeignKey(
+        "pricing_profile.Empresa",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Empresa (CNPJ)"),
+    )
     cost_center = models.ForeignKey(
         CostCenter,
         on_delete=models.SET_NULL,

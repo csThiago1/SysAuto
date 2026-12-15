@@ -5,6 +5,7 @@
  * Sprint 14
  */
 
+import { EmpresaSelect } from "@/components/financeiro";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import React from "react";
@@ -95,6 +96,7 @@ export default function NovoContaReceberPage(): React.ReactElement {
 
   // Installment state
   const [numParcelas, setNumParcelas] = React.useState(1);
+  const [empresaId, setEmpresaId] = React.useState("");
   const [intervalDays, setIntervalDays] = React.useState(30);
 
   // Customer search
@@ -165,6 +167,7 @@ export default function NovoContaReceberPage(): React.ReactElement {
       // título manual: OS e nota nascem do faturamento, nunca deste formulário
       origin: "MAN" as const,
       notes: result.data.notes,
+      empresa_id: empresaId || null,
     };
 
     const onSuccess = (): void => {
@@ -303,6 +306,12 @@ export default function NovoContaReceberPage(): React.ReactElement {
                   placeholder="Ex: NFS-e 98765"
                 />
               </FormField>
+              <EmpresaSelect
+                label="CNPJ"
+                value={empresaId}
+                onChange={setEmpresaId}
+                emptyLabel="CNPJ padrão (particular)"
+              />
               <FormField label="Valor *" error={errors.amount}>
                 <Input
                   type="number"

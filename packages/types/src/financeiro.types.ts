@@ -109,6 +109,8 @@ export interface PayableDocumentListItem {
   amount_remaining: string;
   status: PayableStatus;
   origin: PayableOrigin;
+  empresa?: string | null;
+  empresa_nome?: string | null;
   created_at: string;
 }
 
@@ -123,6 +125,7 @@ export interface CreatePayableDocumentPayload {
   cost_center_id?: string | null;
   expense_account_id?: string | null;
   notes?: string;
+  empresa_id?: string | null;
 }
 
 export interface RecordPaymentPayload {
@@ -223,6 +226,9 @@ export interface ReceivableDocumentListItem {
   plate?: string;
   vehicle?: string;
   insurer_name?: string;
+  /** CNPJ do grupo que fatura o título (null sem empresa). */
+  empresa?: string | null;
+  empresa_nome?: string | null;
   created_at: string;
 }
 
@@ -237,6 +243,7 @@ export interface CreateReceivablePayload {
   service_order_id?: string | null;
   document_number?: string;
   notes?: string;
+  empresa_id?: string | null;
 }
 
 export interface RecordReceiptPayload {

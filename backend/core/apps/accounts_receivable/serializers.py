@@ -12,6 +12,24 @@ from .models import ReceivableDocument, ReceivableOrigin, ReceivableReceipt, Rec
 logger = logging.getLogger(__name__)
 
 
+class EmpresaDoTituloMixin(serializers.Serializer):
+    """CNPJ do título na criação: o escolhido ou o padrão (attrs["empresa_id"], None sem empresa)."""
+
+    empresa_id = serializers.UUIDField(required=False, allow_null=True)
+    payer_type_padrao = ""
+
+    def validate(self, attrs: dict) -> dict:
+        from apps.pricing_profile.models import Empresa
+
+        try:
+            empresa = Empresa.escolher(attrs.get("empresa_id"), self.payer_type_padrao)
+        except ValueError as exc:
+            raise serializers.ValidationError({"empresa_id": str(exc)}) from None
+        # os serviços (e o parcelamento, que repassa os dados validados) recebem empresa_id
+        attrs["empresa_id"] = empresa.pk if empresa else None
+        return super().validate(attrs)
+
+
 # ── ReceivableReceipt ──────────────────────────────────────────────────────────
 
 
@@ -62,6 +80,7 @@ class ReceivableReceiptSerializer(serializers.ModelSerializer):
 class ReceivableDocumentListSerializer(serializers.ModelSerializer):
     """Serializer de listagem de titulos a receber — dados essenciais para tabelas."""
 
+    empresa_nome = serializers.CharField(source="empresa.nome_fantasia", read_only=True, default=None)
     amount_remaining = serializers.SerializerMethodField()
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     origin_display = serializers.CharField(source="get_origin_display", read_only=True)
@@ -85,6 +104,8 @@ class ReceivableDocumentListSerializer(serializers.ModelSerializer):
             "service_order_id",
             "payer_type",
             "category",
+            "empresa",
+            "empresa_nome",
             "os_number",
             "plate",
             "vehicle",
@@ -128,6 +149,8 @@ class ReceivableDocumentSerializer(serializers.ModelSerializer):
     origin_display = serializers.CharField(source="get_origin_display", read_only=True)
     cancelled_by_name = serializers.SerializerMethodField()
 
+    empresa_nome = serializers.CharField(source="empresa.nome_fantasia", read_only=True, default=None)
+
     class Meta:
         model = ReceivableDocument
         fields = [
@@ -149,6 +172,8 @@ class ReceivableDocumentSerializer(serializers.ModelSerializer):
             "service_order_id",
             "payer_type",
             "category",
+            "empresa",
+            "empresa_nome",
             "cost_center",
             "notes",
             "cancelled_at",
@@ -170,6 +195,7 @@ class ReceivableDocumentSerializer(serializers.ModelSerializer):
             "service_order_id",
             "payer_type",
             "category",
+            "empresa",
             "cancelled_at",
             "cancelled_by",
             "cancel_reason",
@@ -229,8 +255,10 @@ class ReceivableDocumentSerializer(serializers.ModelSerializer):
         return None
 
 
-class CreateReceivableDocumentSerializer(serializers.Serializer):
+class CreateReceivableDocumentSerializer(EmpresaDoTituloMixin, serializers.Serializer):
     """Serializer de escrita para criacao de titulo a receber."""
+
+    payer_type_padrao = "customer"
 
     customer_id = serializers.UUIDField()
     customer_name = serializers.CharField(max_length=200)

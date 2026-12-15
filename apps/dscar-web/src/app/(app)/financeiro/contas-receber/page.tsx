@@ -26,6 +26,7 @@ import {
   ReceiveBatchDialog,
   CancelDialog,
   FinanceiroTableSkeleton,
+  EmpresaSelect,
 } from "@/components/financeiro";
 import { type Selection, hasBalance, headerState, reconcile, toggle, toggleAll, total } from "./_lib/selection";
 import { type OsState, groupByDayAndOS, monthOptions, monthRange, monthTotals } from "./_lib/month";
@@ -118,6 +119,7 @@ export default function ContasReceberPage(): React.ReactElement {
   const [month, setMonth] = React.useState(today.slice(0, 7));
   const [payer, setPayer] = React.useState("");
   const [category, setCategory] = React.useState("");
+  const [empresa, setEmpresa] = React.useState("");
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -129,7 +131,9 @@ export default function ContasReceberPage(): React.ReactElement {
   if (dueDateLte) filters.due_date_lte = dueDateLte;
   if (payer) filters.payer_type = payer;
   if (category) filters.category = category;
-  const monthFilters: Record<string, string> = {};
+  // o CNPJ vale também para os cartões do mês
+  const monthFilters: Record<string, string> = empresa ? { empresa } : {};
+  if (empresa) filters.empresa = empresa;
   if (month) {
     const range = monthRange(month);
     monthFilters.competence_date_gte = range.gte;
@@ -456,6 +460,7 @@ export default function ContasReceberPage(): React.ReactElement {
               </option>
             ))}
           </NativeSelect>
+          <EmpresaSelect value={empresa} onChange={setEmpresa} emptyLabel="Todos os CNPJs" />
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">Venc. de</span>
             <DateField value={dueDateGte} onChange={setDueDateGte} />

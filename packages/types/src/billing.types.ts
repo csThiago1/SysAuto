@@ -42,10 +42,21 @@ export interface BillingPreviewItem {
   amount: string
   default_payment_method: BillingPaymentMethod
   default_payment_term_days: number
+  /** CNPJ sugerido para o pagador (padrão da empresa); null sem empresa cadastrada. */
+  default_empresa_id?: string | null
   note: string | null
 }
 
+/** Empresa do grupo (um CNPJ) que pode faturar o título. */
+export interface BillingEmpresa {
+  id: string
+  nome_fantasia: string
+  cnpj: string
+}
+
 export interface BillingPreview {
+  /** Opcional enquanto a web publica antes do backend. */
+  empresas?: BillingEmpresa[]
   parts_total: string
   services_total: string
   discount_total: string
@@ -58,11 +69,12 @@ export interface BillingPreview {
   can_bill: boolean
 }
 
-/** O servidor recalcula o valor pela OS; o cliente só escolhe o prazo de cada título. */
+/** O servidor recalcula o valor pela OS; o cliente escolhe o prazo e o CNPJ de cada título. */
 export interface BillingItemPayload {
   recipient_type: BillingRecipientType
   category: BillingCategory
   payment_term_days: number
+  empresa_id?: string | null
 }
 
 export interface BillingPayload {

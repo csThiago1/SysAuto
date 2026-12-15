@@ -39,6 +39,7 @@ vi.mock("@/hooks/useFinanceiro", () => ({
   useRecordReceiptsBatch: () => ({ ...idle, mutate: batchMutate }),
 }))
 vi.mock("@/hooks/usePermission", () => ({ usePermission: () => true }))
+vi.mock("@/hooks/usePricingProfile", () => ({ useEmpresas: () => ({ data: [] }) }))
 vi.mock("@/hooks/useDebounce", () => ({ useDebounce: (value: string) => value }))
 vi.mock("@/components/ErrorBoundary", () => ({
   ErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>,

@@ -77,7 +77,7 @@ class ReceivableDocumentViewSet(ModelViewSet):
 
     queryset = (
         ReceivableDocument.objects.filter(is_active=True)
-        .select_related("cost_center", "cancelled_by")
+        .select_related("cost_center", "cancelled_by", "empresa")
         .prefetch_related(
             Prefetch("receipts", queryset=ReceivableReceipt.objects.select_related("reversed_by"))
         )
@@ -145,6 +145,7 @@ class ReceivableDocumentViewSet(ModelViewSet):
             document_number=data.get("document_number", ""),
             cost_center_id=(str(data["cost_center_id"]) if data.get("cost_center_id") else None),
             notes=data.get("notes", ""),
+            empresa_id=data.get("empresa_id"),
             user=request.user,
         )
 

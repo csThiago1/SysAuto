@@ -6,13 +6,14 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { useEmpresas, useCreateEmpresa } from "@/hooks/usePricingProfile"
+import { useEmpresas, useCreateEmpresa, useUpdateEmpresa } from "@/hooks/usePricingProfile"
 import type { EmpresaPayload } from "@/hooks/usePricingProfile"
 import { TableSkeleton } from "@/components/ui/table-skeleton"
 import { formatCNPJ, onlyDigits } from "@paddock/utils"
@@ -23,17 +24,53 @@ const EMPTY_FORM: EmpresaPayload = {
   nome_fantasia: "",
   razao_social: "",
   inscricao_estadual: "",
+  padrao_seguradora: false,
+  padrao_particular: false,
 }
 
 export default function EmpresasPage() {
   const { data: empresas = [], isLoading } = useEmpresas()
-  const { mutateAsync: criar, isPending } = useCreateEmpresa()
+  const { mutateAsync: criar, isPending: isCreating } = useCreateEmpresa()
+  const { mutateAsync: atualizar, isPending: isUpdating } = useUpdateEmpresa()
+  const isPending = isCreating || isUpdating
 
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<EmpresaPayload>(EMPTY_FORM)
 
-  const set = (field: keyof EmpresaPayload, value: string) =>
+  const set = <K extends keyof EmpresaPayload>(field: K, value: EmpresaPayload[K]) =>
     setForm((p) => ({ ...p, [field]: value }))
+
+  function openNew() {
+    setEditingId(null)
+    setForm(EMPTY_FORM)
+    setSheetOpen(true)
+  }
+
+  function openEdit(e: (typeof empresas)[number]) {
+    setEditingId(e.id)
+    setForm({
+      cnpj: e.cnpj,
+      nome_fantasia: e.nome_fantasia,
+      razao_social: e.razao_social,
+      inscricao_estadual: e.inscricao_estadual ?? "",
+      padrao_seguradora: e.padrao_seguradora ?? false,
+      padrao_particular: e.padrao_particular ?? false,
+    })
+    setSheetOpen(true)
+  }
+
+  // Um padrão por pagador: marcar aqui desmarca nas outras empresas.
+  async function soltarPadroes() {
+    const flags = (["padrao_seguradora", "padrao_particular"] as const).filter((f) => form[f])
+    const outras = empresas.filter((e) => e.id !== editingId && flags.some((f) => e[f]))
+    for (const e of outras) {
+      await atualizar({
+        id: e.id,
+        data: Object.fromEntries(flags.filter((f) => e[f]).map((f) => [f, false])),
+      })
+    }
+  }
 
   async function handleSave() {
     if (!form.cnpj || !form.nome_fantasia || !form.razao_social) {
@@ -41,12 +78,18 @@ export default function EmpresasPage() {
       return
     }
     try {
-      await criar({ ...form, is_active: true })
-      toast.success("Empresa cadastrada com sucesso.")
+      await soltarPadroes()
+      if (editingId) {
+        await atualizar({ id: editingId, data: form })
+        toast.success("Empresa atualizada.")
+      } else {
+        await criar({ ...form, is_active: true })
+        toast.success("Empresa cadastrada com sucesso.")
+      }
       setSheetOpen(false)
       setForm(EMPTY_FORM)
     } catch {
-      toast.error("Erro ao cadastrar empresa. Verifique os dados e tente novamente.")
+      toast.error("Erro ao salvar empresa. Verifique os dados e tente novamente.")
     }
   }
 
@@ -56,10 +99,11 @@ export default function EmpresasPage() {
         <div>
           <h1 className="page-title">Empresas</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Empresas cadastradas no motor de orçamentos.
+            Os CNPJs do grupo. Cada título e cada nota saem por um deles; o padrão de cada
+            pagador já vem escolhido no faturamento.
           </p>
         </div>
-        <Button onClick={() => setSheetOpen(true)}>
+        <Button onClick={openNew}>
           <Plus className="h-4 w-4 mr-1" />
           Nova Empresa
         </Button>
@@ -71,7 +115,7 @@ export default function EmpresasPage() {
         <div className="rounded-md border px-4 py-12 text-center space-y-3">
           <Building2 className="mx-auto h-8 w-8 text-muted-foreground/40" />
           <p className="text-sm text-muted-foreground">Nenhuma empresa cadastrada.</p>
-          <Button variant="outline" size="sm" onClick={() => setSheetOpen(true)}>
+          <Button variant="outline" size="sm" onClick={openNew}>
             <Plus className="h-3.5 w-3.5 mr-1" />
             Cadastrar primeira empresa
           </Button>
@@ -84,15 +128,21 @@ export default function EmpresasPage() {
                 <TableHead>Nome Fantasia</TableHead>
                 <TableHead>CNPJ</TableHead>
                 <TableHead>Razão Social</TableHead>
+                <TableHead>Padrão para</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {empresas.map((e) => (
-                <TableRow key={e.id}>
+                <TableRow key={e.id} className="cursor-pointer" onClick={() => openEdit(e)}>
                   <TableCell className="font-medium">{e.nome_fantasia}</TableCell>
-                  <TableCell className="text-muted-foreground font-mono text-xs">{e.cnpj}</TableCell>
+                  <TableCell className="text-muted-foreground font-mono text-xs">{formatCNPJ(e.cnpj)}</TableCell>
                   <TableCell>{e.razao_social}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
+                    {[e.padrao_seguradora && "Seguradora", e.padrao_particular && "Particular"]
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </TableCell>
                   <TableCell>
                     <span
                       className={[
@@ -113,9 +163,9 @@ export default function EmpresasPage() {
       )}
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent className="w-[420px]">
+        <SheetContent className="w-full sm:w-[420px]">
           <SheetHeader>
-            <SheetTitle>Nova Empresa</SheetTitle>
+            <SheetTitle>{editingId ? "Editar Empresa" : "Nova Empresa"}</SheetTitle>
           </SheetHeader>
           <div className="mt-6 space-y-4">
             <div className="space-y-1.5">
@@ -151,6 +201,25 @@ export default function EmpresasPage() {
                 onChange={(e) => set("inscricao_estadual", e.target.value)}
               />
             </div>
+            <fieldset className="space-y-2">
+              <legend className="text-xs font-medium mb-1">CNPJ padrão ao faturar</legend>
+              <label htmlFor="padrao_seguradora" className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  id="padrao_seguradora"
+                  checked={form.padrao_seguradora ?? false}
+                  onCheckedChange={(v) => set("padrao_seguradora", v === true)}
+                />
+                Para a seguradora (sinistro)
+              </label>
+              <label htmlFor="padrao_particular" className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  id="padrao_particular"
+                  checked={form.padrao_particular ?? false}
+                  onCheckedChange={(v) => set("padrao_particular", v === true)}
+                />
+                Para o particular (franquia, serviços, acessórios)
+              </label>
+            </fieldset>
             <div className="flex gap-2 pt-2">
               <Button variant="outline" className="flex-1" onClick={() => setSheetOpen(false)}>
                 Cancelar

@@ -41,6 +41,7 @@ import {
   Ban,
   Landmark,
   Car,
+  Building2,
   type LucideIcon,
 } from "lucide-react";
 import type { AreaId } from "./areas";
@@ -134,6 +135,7 @@ export const NAV_SECTIONS: NavSection[] = [
           { id: "cad-pessoas",       label: "Pessoas",       href: "/cadastros",                    icon: Users },
           { id: "cad-servicos",      label: "Serviços",      href: "/cadastros/servicos",         icon: Wrench },
           { id: "cad-seguradoras",   label: "Seguradoras",   href: "/cadastros/seguradoras",      icon: Shield },
+          { id: "cad-empresas",      label: "Empresas (CNPJ)", href: "/cadastros/empresas",       icon: Building2 },
           { id: "cad-bancos",        label: "Bancos",        href: "/cadastros/bancos",           icon: Landmark },
           { id: "cad-montadoras",    label: "Montadoras",    href: "/cadastros/montadoras",        icon: Car },
           { id: "cad-corretores",    label: "Corretores",    href: "/cadastros/corretores",       icon: Handshake },

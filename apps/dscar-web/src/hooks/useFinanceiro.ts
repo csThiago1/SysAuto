@@ -304,6 +304,8 @@ const receivableListPageSchema = z.object({
       plate: z.string().optional(),
       vehicle: z.string().optional(),
       insurer_name: z.string().optional(),
+      empresa: z.string().nullable().optional(),
+      empresa_nome: z.string().nullable().optional(),
       created_at: z.string(),
     })
   ),

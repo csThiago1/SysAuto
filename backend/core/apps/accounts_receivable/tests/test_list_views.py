@@ -248,3 +248,52 @@ class TestFiltroPorPagador(ARListTestCase):
         self.assertEqual([r["description"] for r in por_pagador.data["results"]], ["seguradora servicos"])
         por_categoria = self.client.get(URL, {"category": "deductible"})
         self.assertEqual([r["description"] for r in por_categoria.data["results"]], ["cliente franquia"])
+
+
+class TestTituloPorCnpj(ARListTestCase):
+    """Multi-CNPJ: o título manual escolhe o CNPJ e a lista filtra por ele."""
+
+    def test_cria_com_cnpj_e_filtra(self) -> None:
+        from apps.pricing_profile.models import Empresa
+
+        a = Empresa.objects.create(cnpj="44444444000144", nome_fantasia="A", razao_social="A")
+        Empresa.objects.create(cnpj="55555555000155", nome_fantasia="B", razao_social="B")
+        payload = {
+            "customer_id": "00000000-0000-0000-0000-000000000001",
+            "customer_name": "Cliente CNPJ",
+            "description": "manual com cnpj",
+            "amount": "100.00",
+            "due_date": "2026-12-30",
+            "competence_date": "2026-12-14",
+        }
+        sem_escolha = self.client.post(URL, payload, format="json")
+        self.assertEqual(sem_escolha.status_code, 400, sem_escolha.data)
+        self.assertIn("empresa_id", sem_escolha.data)
+
+        criado = self.client.post(URL, {**payload, "empresa_id": str(a.pk)}, format="json")
+        self.assertEqual(criado.status_code, 201, criado.data)
+        self.assertEqual(criado.data["empresa_nome"], "A")
+        self._doc(description="sem cnpj")
+        filtrado = self.client.get(URL, {"empresa": str(a.pk)})
+        self.assertEqual([r["description"] for r in filtrado.data["results"]], ["manual com cnpj"])
+
+    def test_parcelamento_leva_o_cnpj(self) -> None:
+        from apps.pricing_profile.models import Empresa
+
+        unica = Empresa.objects.create(cnpj="66666666000166", nome_fantasia="U", razao_social="U")
+        resp = self.client.post(
+            URL + "installments/",
+            {
+                "customer_id": "00000000-0000-0000-0000-000000000002",
+                "customer_name": "Parcelado",
+                "description": "parcelado",
+                "amount": "300.00",
+                "due_date": "2026-12-30",
+                "competence_date": "2026-12-14",
+                "num_parcelas": 3,
+                "interval_days": 30,
+            },
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 201, resp.data)
+        self.assertEqual({r["empresa"] for r in resp.data}, {unica.pk})

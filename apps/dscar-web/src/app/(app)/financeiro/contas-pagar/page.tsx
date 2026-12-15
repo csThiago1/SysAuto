@@ -21,6 +21,7 @@ import {
   RecordPaymentDialog,
   CancelDialog,
   FinanceiroTableSkeleton,
+  EmpresaSelect,
 } from "@/components/financeiro";
 import type {
   PayableDocumentListItem,
@@ -69,6 +70,7 @@ export default function ContasPagarPage(): React.ReactElement {
   const [origin, setOrigin] = React.useState<FilterOrigin>("");
   const [dueDateGte, setDueDateGte] = React.useState("");
   const [dueDateLte, setDueDateLte] = React.useState("");
+  const [empresa, setEmpresa] = React.useState("");
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -78,6 +80,7 @@ export default function ContasPagarPage(): React.ReactElement {
   if (origin) filters.origin = origin;
   if (dueDateGte) filters.due_date_gte = dueDateGte;
   if (dueDateLte) filters.due_date_lte = dueDateLte;
+  if (empresa) filters.empresa = empresa;
 
   const { data, isLoading, isError } = usePayableDocuments(filters);
   const recordPayment = useRecordPayment();
@@ -185,6 +188,7 @@ export default function ContasPagarPage(): React.ReactElement {
               </option>
             ))}
           </NativeSelect>
+          <EmpresaSelect value={empresa} onChange={setEmpresa} emptyLabel="Todos os CNPJs" />
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-muted-foreground whitespace-nowrap">Venc. de</span>
             <DateField value={dueDateGte} onChange={setDueDateGte} />

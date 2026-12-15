@@ -92,7 +92,7 @@ class PayableDocumentViewSet(ModelViewSet):
 
     queryset = (
         PayableDocument.objects.filter(is_active=True)
-        .select_related("supplier", "cost_center", "cancelled_by")
+        .select_related("supplier", "cost_center", "cancelled_by", "empresa")
         .prefetch_related("payments")
     )
     permission_classes = [IsAuthenticated, IsConsultantOrAbove]
@@ -154,6 +154,7 @@ class PayableDocumentViewSet(ModelViewSet):
                 str(data["expense_account_id"]) if data.get("expense_account_id") else None
             ),
             notes=data.get("notes", ""),
+            empresa_id=data.get("empresa_id"),
             user=request.user,
         )
 

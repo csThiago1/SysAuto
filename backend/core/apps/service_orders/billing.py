@@ -230,7 +230,18 @@ class BillingService:
                     }
                 )
 
+        from apps.pricing_profile.models import Empresa
+
+        padroes = {p: Empresa.padrao_para(p) for p in ("insurer", "customer")}
+        for item in items:
+            padrao = padroes[item["recipient_type"]]
+            item["default_empresa_id"] = str(padrao.pk) if padrao else None
+
         return {
+            "empresas": [
+                {"id": str(e.pk), "nome_fantasia": e.nome_fantasia, "cnpj": e.cnpj}
+                for e in Empresa.objects.filter(is_active=True)
+            ],
             "parts_total": str(parts),
             "services_total": str(services),
             "discount_total": str(discount),
@@ -299,20 +310,23 @@ class BillingService:
     ) -> list[dict[str, Any]]:
         """Itens a faturar com o valor calculado da OS; do navegador vale só o prazo.
 
-        O prazo de cada item vem do pedido, casado por (recipient_type, category); sem ele,
-        vale o prazo padrão do preview.
+        O prazo e o CNPJ (empresa_id) de cada item vêm do pedido, casados por
+        (recipient_type, category); sem eles, valem o prazo e o CNPJ padrão do preview.
 
         Raises:
-            ValueError: prazo fora de 0 a 365 dias.
+            ValueError: prazo fora de 0 a 365 dias, ou CNPJ inválido/não escolhido.
         """
-        terms: dict[tuple[Any, Any], Any] = {
-            (it.get("recipient_type"), it.get("category")): it.get("payment_term_days")
+        from apps.pricing_profile.models import Empresa
+
+        pedidos: dict[tuple[Any, Any], dict[str, Any]] = {
+            (it.get("recipient_type"), it.get("category")): it
             for it in requested
             if isinstance(it, dict)
         }
         items: list[dict[str, Any]] = []
         for item in cls.preview(order)["items"]:
-            term = terms.get((item["recipient_type"], item["category"]))
+            pedido = pedidos.get((item["recipient_type"], item["category"]), {})
+            term = pedido.get("payment_term_days")
             if term is None:
                 term = item["default_payment_term_days"]
             try:
@@ -321,7 +335,13 @@ class BillingService:
                 raise ValueError(f"Prazo inválido: {term!r}.") from None
             if not 0 <= term_days <= 365:
                 raise ValueError("O prazo deve ficar entre 0 e 365 dias.")
-            items.append({**item, "payment_term_days": term_days})
+            empresa = None
+            if _d(item["amount"]) > ZERO:
+                empresa = Empresa.escolher(
+                    pedido.get("empresa_id") or item["default_empresa_id"],
+                    item["recipient_type"],
+                )
+            items.append({**item, "payment_term_days": term_days, "empresa": empresa})
         return items
 
     @classmethod
@@ -379,6 +399,7 @@ class BillingService:
 
             recipient_type = item.get("recipient_type", "customer")
             category = item.get("category", "full")
+            empresa = item.get("empresa")
             term_days = int(item.get("payment_term_days", item.get("default_payment_term_days", 0)))
             due_date = today + timezone.timedelta(days=term_days)
 
@@ -423,12 +444,13 @@ class BillingService:
                 receivable.competence_date = today
                 receivable.payer_type = recipient_type
                 receivable.category = category
+                receivable.empresa = empresa
                 if due_date >= today:
                     receivable.status = ReceivableStatus.OPEN
                 receivable.save(
                     update_fields=[
                         "amount", "due_date", "competence_date", "status",
-                        "payer_type", "category", "updated_at",
+                        "payer_type", "category", "empresa", "updated_at",
                     ]
                 )
             if receivable is None:
@@ -443,6 +465,7 @@ class BillingService:
                     service_order_id=str(order.pk),
                     payer_type=recipient_type,
                     category=category,
+                    empresa_id=empresa.pk if empresa else None,
                     user=user,
                 )
             result.receivables.append(receivable)
@@ -472,7 +495,7 @@ class BillingService:
                 continue  # pula emissão fiscal para franquia
 
             try:
-                config = FiscalService.get_config()
+                config = FiscalService.get_config(cnpj=empresa.cnpj if empresa else None)
                 if is_services:
                     fiscal_doc = FiscalService.emit_nfse(
                         order,
@@ -707,11 +730,15 @@ class BillingService:
             person = cls._resolve_customer_person(order)
             from apps.accounts_receivable.services import ReceivableDocumentService
 
+            from apps.pricing_profile.models import Empresa
+
             for item in items:
+                # shortcut: complemento usa o CNPJ padrão do pagador; sem padrão fica sem CNPJ
+                padrao = Empresa.padrao_para(item.get("recipient_type", "customer"))
                 ReceivableDocumentService.create_from_billing(
                     order=order,
                     person=person,
-                    billing_item=item,
+                    billing_item={**item, "empresa_id": padrao.pk if padrao else None},
                 )
         except (ImportError, AttributeError, Exception) as e:
             logger.warning("Receivable creation skipped for complement: %s", e)

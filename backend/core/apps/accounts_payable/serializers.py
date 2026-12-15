@@ -12,6 +12,24 @@ from .models import DocumentStatus, PayableDocument, PayablePayment
 logger = logging.getLogger(__name__)
 
 
+class EmpresaDoTituloMixin(serializers.Serializer):
+    """CNPJ do título na criação: o escolhido ou o padrão (attrs["empresa_id"], None sem empresa)."""
+
+    empresa_id = serializers.UUIDField(required=False, allow_null=True)
+    payer_type_padrao = ""
+
+    def validate(self, attrs: dict) -> dict:
+        from apps.pricing_profile.models import Empresa
+
+        try:
+            empresa = Empresa.escolher(attrs.get("empresa_id"), self.payer_type_padrao)
+        except ValueError as exc:
+            raise serializers.ValidationError({"empresa_id": str(exc)}) from None
+        # os serviços (e o parcelamento, que repassa os dados validados) recebem empresa_id
+        attrs["empresa_id"] = empresa.pk if empresa else None
+        return super().validate(attrs)
+
+
 # Supplier serializers removidos — usar persons.PersonSerializer (?role=SUPPLIER).
 # Mantemos SupplierListSerializer mínimo pra retro-compat em PayableDocumentSerializer.
 
@@ -64,6 +82,7 @@ class PayablePaymentSerializer(serializers.ModelSerializer):
 class PayableDocumentListSerializer(serializers.ModelSerializer):
     """Serializer de listagem de titulos a pagar — dados essenciais para tabelas."""
 
+    empresa_nome = serializers.CharField(source="empresa.nome_fantasia", read_only=True, default=None)
     supplier_name = serializers.SerializerMethodField()
     amount_remaining = serializers.SerializerMethodField()
     status_display = serializers.CharField(source="get_status_display", read_only=True)
@@ -84,6 +103,8 @@ class PayableDocumentListSerializer(serializers.ModelSerializer):
             "status_display",
             "origin",
             "origin_display",
+            "empresa",
+            "empresa_nome",
             "created_at",
         ]
         read_only_fields = fields
@@ -107,6 +128,7 @@ class PayableDocumentSerializer(serializers.ModelSerializer):
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     origin_display = serializers.CharField(source="get_origin_display", read_only=True)
     cancelled_by_name = serializers.SerializerMethodField()
+    empresa_nome = serializers.CharField(source="empresa.nome_fantasia", read_only=True, default=None)
 
     class Meta:
         model = PayableDocument
@@ -126,6 +148,8 @@ class PayableDocumentSerializer(serializers.ModelSerializer):
             "status_display",
             "origin",
             "origin_display",
+            "empresa",
+            "empresa_nome",
             "cost_center",
             "expense_account",
             "notes",
@@ -142,6 +166,7 @@ class PayableDocumentSerializer(serializers.ModelSerializer):
             "id",
             "amount_paid",
             "status",
+            "empresa",
             "cancelled_at",
             "cancelled_by",
             "created_at",
@@ -159,7 +184,7 @@ class PayableDocumentSerializer(serializers.ModelSerializer):
         return None
 
 
-class CreatePayableDocumentSerializer(serializers.Serializer):
+class CreatePayableDocumentSerializer(EmpresaDoTituloMixin, serializers.Serializer):
     """Serializer de escrita para criacao de titulo a pagar."""
 
     # Person tem PK inteira (BigAutoField), não UUID. Declarado como UUIDField,

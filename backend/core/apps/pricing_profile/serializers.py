@@ -20,6 +20,8 @@ class EmpresaSerializer(serializers.ModelSerializer):
             "nome_fantasia",
             "razao_social",
             "inscricao_estadual",
+            "padrao_seguradora",
+            "padrao_particular",
             "is_active",
             "created_at",
         ]

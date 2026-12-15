@@ -40,6 +40,7 @@ class PayableDocumentService:
         cost_center_id: str | None = None,
         expense_account_id: str | None = None,
         notes: str = "",
+        empresa_id: "object | None" = None,
         user: "object",
     ) -> PayableDocument:
         """
@@ -92,6 +93,7 @@ class PayableDocumentService:
             cost_center_id=cost_center_id,
             expense_account_id=expense_account_id,
             notes=notes,
+            empresa_id=empresa_id,
             status=initial_status,
             created_by=user,
         )

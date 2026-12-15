@@ -16,6 +16,7 @@ class ReceivableDocumentFilter(django_filters.FilterSet):
     origin = django_filters.CharFilter(field_name="origin")
     payer_type = django_filters.CharFilter(field_name="payer_type")
     category = django_filters.CharFilter(field_name="category")
+    empresa = django_filters.UUIDFilter(field_name="empresa_id")
     customer_id = django_filters.UUIDFilter(field_name="customer_id")
     due_date_gte = django_filters.DateFilter(field_name="due_date", lookup_expr="gte")
     due_date_lte = django_filters.DateFilter(field_name="due_date", lookup_expr="lte")
@@ -29,6 +30,7 @@ class ReceivableDocumentFilter(django_filters.FilterSet):
             "origin",
             "payer_type",
             "category",
+            "empresa",
             "customer_id",
             "due_date_gte",
             "due_date_lte",

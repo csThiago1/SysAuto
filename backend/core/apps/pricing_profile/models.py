@@ -4,7 +4,9 @@ Motor de Orçamentos (MO) — Sprint 01: Perfil Veicular
 """
 import logging
 from decimal import Decimal
+from typing import Any
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
@@ -35,6 +37,16 @@ class Empresa(PaddockBaseModel):
         blank=True,
         verbose_name="Inscrição estadual",
     )
+    padrao_seguradora = models.BooleanField(
+        default=False,
+        verbose_name="Padrão para seguradora",
+        help_text="CNPJ sugerido ao faturar para a seguradora (sinistro).",
+    )
+    padrao_particular = models.BooleanField(
+        default=False,
+        verbose_name="Padrão para particular",
+        help_text="CNPJ sugerido ao faturar para o cliente (franquia, serviço particular).",
+    )
     # is_active herdado de PaddockBaseModel
 
     class Meta:
@@ -44,6 +56,40 @@ class Empresa(PaddockBaseModel):
 
     def __str__(self) -> str:
         return f"{self.nome_fantasia} ({self.cnpj})"
+
+    @classmethod
+    def padrao_para(cls, payer_type: str = "") -> "Empresa | None":
+        """CNPJ sugerido para o pagador; com uma empresa só, é ela."""
+        ativas = cls.objects.filter(is_active=True)
+        flag = {"insurer": "padrao_seguradora", "customer": "padrao_particular"}.get(payer_type)
+        if flag:
+            marcada = ativas.filter(**{flag: True}).first()
+            if marcada is not None:
+                return marcada
+        return ativas.first() if ativas.count() == 1 else None
+
+    @classmethod
+    def escolher(cls, empresa_id: Any = None, payer_type: str = "") -> "Empresa | None":
+        """CNPJ de um título: o escolhido, senão o padrão do pagador.
+
+        Devolve None só quando não há empresa cadastrada (o título fica sem CNPJ, como antes).
+
+        Raises:
+            ValueError: empresa inexistente/inativa, ou várias empresas sem padrão nem escolha.
+        """
+        ativas = cls.objects.filter(is_active=True)
+        if empresa_id:
+            try:
+                empresa = ativas.filter(pk=empresa_id).first()
+            except (ValueError, TypeError, DjangoValidationError):
+                empresa = None
+            if empresa is None:
+                raise ValueError("CNPJ não encontrado entre as empresas ativas.")
+            return empresa
+        empresa = cls.padrao_para(payer_type)
+        if empresa is None and ativas.exists():
+            raise ValueError("Escolha o CNPJ que fatura este título.")
+        return empresa
 
 
 class SegmentoVeicular(PaddockBaseModel):

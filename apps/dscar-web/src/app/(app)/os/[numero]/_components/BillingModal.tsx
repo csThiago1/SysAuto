@@ -39,6 +39,7 @@ function formatBRL(value: string | number): string {
 
 interface ItemLocalState {
   payment_term_days: number
+  empresa_id: string
 }
 
 interface BillingModalProps {
@@ -64,13 +65,14 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
       setItemStates(
         preview.items.map((item) => ({
           payment_term_days: item.default_payment_term_days,
+          empresa_id: item.default_empresa_id ?? "",
         }))
       )
     }
   }, [preview])
 
   const updateItem = useCallback(
-    (index: number, field: keyof ItemLocalState, value: number) => {
+    <K extends keyof ItemLocalState>(index: number, field: K, value: ItemLocalState[K]) => {
       setItemStates((prev) => {
         const next = [...prev]
         next[index] = { ...next[index], [field]: value }
@@ -83,15 +85,21 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
   function handleConfirm() {
     if (!preview) return
 
-    // Valor sai da OS no servidor; daqui vai só o prazo de cada título.
+    // Valor sai da OS no servidor; daqui vão só o prazo e o CNPJ de cada título.
     const items: BillingItemPayload[] = preview.items
-      .map((item, i) => ({ item, term: itemStates[i]?.payment_term_days }))
+      .map((item, i) => ({ item, state: itemStates[i] }))
       .filter(({ item }) => parseFloat(item.amount) > 0)
-      .map(({ item, term }) => ({
+      .map(({ item, state }) => ({
         recipient_type: item.recipient_type,
         category: item.category,
-        payment_term_days: term ?? item.default_payment_term_days,
+        payment_term_days: state?.payment_term_days ?? item.default_payment_term_days,
+        empresa_id: state?.empresa_id || null,
       }))
+
+    if ((preview.empresas?.length ?? 0) > 1 && items.some((it) => !it.empresa_id)) {
+      toast.error("Escolha o CNPJ de cada título.")
+      return
+    }
 
     if (items.length === 0) {
       toast.error("Nenhum item com valor para faturar.")
@@ -261,6 +269,26 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
                                   ))}
                                 </NativeSelect>
                               </div>
+                              {(preview.empresas?.length ?? 0) > 1 && (
+                                <div className="flex-1 min-w-0">
+                                  <label className="label-mono text-muted-foreground text-xs mb-1 block">
+                                    CNPJ
+                                  </label>
+                                  <NativeSelect
+                                    value={localState.empresa_id}
+                                    onChange={(e) => updateItem(i, "empresa_id", e.target.value)}
+                                    className="h-8 text-xs"
+                                    aria-label={`CNPJ de ${item.label}`}
+                                  >
+                                    <option value="">Escolha o CNPJ</option>
+                                    {(preview.empresas ?? []).map((emp) => (
+                                      <option key={emp.id} value={emp.id}>
+                                        {emp.nome_fantasia}
+                                      </option>
+                                    ))}
+                                  </NativeSelect>
+                                </div>
+                              )}
                             </div>
                           )
                         )}

@@ -5,6 +5,7 @@
  * Sprint 14
  */
 
+import { EmpresaSelect } from "@/components/financeiro";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -169,6 +170,7 @@ export default function NovoContaPagarPage(): React.ReactElement {
 
   // Installment state
   const [numParcelas, setNumParcelas] = React.useState(1);
+  const [empresaId, setEmpresaId] = React.useState("");
   const [intervalDays, setIntervalDays] = React.useState(30);
 
   const [errors, setErrors] = React.useState<FormErrors>({});
@@ -232,6 +234,7 @@ export default function NovoContaPagarPage(): React.ReactElement {
       origin: result.data.origin,
       expense_account_id: result.data.expense_account_id ?? null,
       notes: result.data.notes,
+      empresa_id: empresaId || null,
     };
 
     const onSuccess = (): void => {
@@ -354,6 +357,12 @@ export default function NovoContaPagarPage(): React.ReactElement {
                   placeholder="Ex: NF-123456"
                 />
               </FormField>
+              <EmpresaSelect
+                label="CNPJ"
+                value={empresaId}
+                onChange={setEmpresaId}
+                emptyLabel="Escolha o CNPJ"
+              />
               <FormField label="Valor *" error={errors.amount}>
                 <Input
                   type="number"

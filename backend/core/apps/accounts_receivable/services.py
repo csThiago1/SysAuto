@@ -101,6 +101,7 @@ class ReceivableDocumentService:
         fiscal_document: "object | None" = None,
         payer_type: str = "",
         category: str = "",
+        empresa_id: "object | None" = None,
         user: "object",
     ) -> ReceivableDocument:
         """
@@ -154,6 +155,7 @@ class ReceivableDocumentService:
             notes=notes,
             status=initial_status,
             fiscal_document=fiscal_document,
+            empresa_id=empresa_id,
             payer_type=payer_type,
             category=category,
             created_by=user,
@@ -216,6 +218,7 @@ class ReceivableDocumentService:
             fiscal_document=fiscal_document,
             payer_type=billing_item.get("recipient_type", "customer"),
             category=category,
+            empresa_id=billing_item.get("empresa_id"),
             user=getattr(order, "created_by", None),
         )
 

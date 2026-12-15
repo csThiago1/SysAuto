@@ -58,15 +58,23 @@ class FiscalService:
     """
 
     @classmethod
-    def get_config(cls) -> "FiscalConfigModel":
-        """Retorna a configuração fiscal ativa.
+    def get_config(cls, cnpj: str | None = None) -> "FiscalConfigModel":
+        """Retorna a configuração fiscal ativa; com cnpj, a do emissor desse CNPJ.
 
         Raises:
-            FiscalConfigModel.DoesNotExist: Nenhum emissor cadastrado.
+            FiscalConfigModel.DoesNotExist: Nenhum emissor cadastrado (para o CNPJ).
         """
         from apps.fiscal.models import FiscalConfigModel
 
-        return FiscalConfigModel.objects.get(is_active=True)
+        ativas = FiscalConfigModel.objects.filter(is_active=True)
+        if not cnpj:
+            return ativas.get()
+        config = ativas.filter(cnpj=cnpj).first()
+        if config is None:
+            raise FiscalConfigModel.DoesNotExist(
+                f"Nenhum emissor fiscal ativo para o CNPJ {cnpj}."
+            )
+        return config
 
     @classmethod
     def _make_client(cls, config: "FiscalConfigModel") -> FocusNFeClient:

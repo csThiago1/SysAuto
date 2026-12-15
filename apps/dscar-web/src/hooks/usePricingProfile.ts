@@ -11,7 +11,8 @@ import { useCreate, useDelete, useUpdate } from "@/lib/crud-mutations"
 import type { ApiSchema } from "@/types"
 
 // Gerados dos ModelSerializers do pricing_profile.
-export type Empresa = ApiSchema<"Empresa">
+// shortcut: padrões declarados à mão até regerar api.d.ts (a regeração hoje quebra o tsc em documents)
+export type Empresa = ApiSchema<"Empresa"> & { padrao_seguradora?: boolean; padrao_particular?: boolean }
 export type SegmentoVeicular = ApiSchema<"SegmentoVeicular">
 export type CategoriaTamanho = ApiSchema<"CategoriaTamanho">
 export type TipoPintura = ApiSchema<"TipoPintura">
@@ -64,6 +65,8 @@ export interface EmpresaPayload {
   nome_fantasia: string
   razao_social: string
   inscricao_estadual?: string
+  padrao_seguradora?: boolean
+  padrao_particular?: boolean
   is_active?: boolean
 }
 
