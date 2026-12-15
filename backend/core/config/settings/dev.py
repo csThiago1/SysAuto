@@ -154,3 +154,4 @@ SPECTACULAR_SETTINGS = {  # type: ignore[name-defined]
 
 # Tempo real local (websocket); em prod fica desligado até a VM nova.
 REALTIME_ENABLED = True
+PRICING_API_ENABLED = True

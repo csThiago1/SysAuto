@@ -294,6 +294,8 @@ CHANNEL_LAYERS = {
 
 # Tempo real: desligado por padrão; dev.py liga.
 REALTIME_ENABLED = config("REALTIME_ENABLED", default=False, cast=bool)
+# Motor de precificação (pricing_*): fora do MVP, rotas só em dev e testes.
+PRICING_API_ENABLED = config("PRICING_API_ENABLED", default=False, cast=bool)
 
 # ─── Cache ────────────────────────────────────────────────────────────────────
 CACHES = {

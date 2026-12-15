@@ -69,13 +69,8 @@ if settings.REALTIME_ENABLED:
     # Tempo real só em dev local; produção não expõe a rota.
     urlpatterns += [path("api/v1/realtime/", include("apps.realtime.urls"))]
 
-if settings.DEBUG:
-    import debug_toolbar
-    from django.conf.urls.static import static
-
-    # PRD §9: Motor de precificação (pricing_*) está fora do MVP — só exposto
-    # em dev. Quando o motor for reativado em prod, mover para o bloco
-    # principal acima.
+if settings.PRICING_API_ENABLED:
+    # PRD §9: Motor de precificação (pricing_*) está fora do MVP — desligado em produção.
     urlpatterns += [
         path("api/v1/pricing/", include("apps.pricing_profile.urls")),
         path("api/v1/pricing/catalog/", include("apps.pricing_catalog.urls")),
@@ -84,5 +79,10 @@ if settings.DEBUG:
         path("api/v1/pricing/", include("apps.pricing_benchmark.urls")),
         path("api/v1/pricing/variancias/", include("apps.pricing_tech.urls_variancia")),
     ]
+
+if settings.DEBUG:
+    import debug_toolbar
+    from django.conf.urls.static import static
+
     urlpatterns = [path("__debug__/", include(debug_toolbar.urls))] + urlpatterns
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

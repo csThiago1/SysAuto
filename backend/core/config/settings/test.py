@@ -4,6 +4,7 @@ from decouple import config
 from .base import *  # noqa: F401, F403
 
 DEBUG = False
+PRICING_API_ENABLED = True  # rotas do motor de precificação, testadas mesmo fora do MVP
 
 # Fiscal: garantir homologação nos testes — evita ImproperlyConfigured
 FOCUS_NFE_AMBIENTE = "homologacao"
@@ -31,6 +32,11 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 REST_FRAMEWORK = {  # type: ignore[name-defined]
     **REST_FRAMEWORK,  # type: ignore[name-defined]  # noqa: F405
     "DEFAULT_THROTTLE_CLASSES": [],
+    # Como em dev: o JWT nativo de produção e o HS256 de dev-credentials que os testes emitem.
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "apps.authentication.backends.NativeJWTAuthentication",
+        "config.settings.dev.DevJWTAuthentication",
+    ],
 }
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
