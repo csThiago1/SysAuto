@@ -32,6 +32,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import jwt as pyjwt
+import pytest
 from apps.tests.base import TenantTestCase
 from rest_framework.test import APIClient
 
@@ -146,7 +147,10 @@ class TestDevJWTValidToken(AuthFlowTestCase):
     def test_valid_token_response_contains_user_fields(self) -> None:
         """Resposta do /me/ deve conter id, name, role e email_hash."""
         email = "me_fields@dscar.com"
-        make_user(email=email, name="Me Fields User")
+        user = make_user(email=email, name="Me Fields User")
+        # /me/ usa o papel gravado no usuário antes do claim do token.
+        user.role = "ADMIN"
+        user.save(update_fields=["role"])
 
         token = build_dev_jwt(email=email, role="ADMIN")
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
@@ -269,6 +273,11 @@ class TestDevJWTWrongSecret(AuthFlowTestCase):
 # ─── TC-AUTH-05: RS256 com JWKS mockado → 200 ────────────────────────────────
 
 
+@pytest.mark.xfail(
+    strict=True,
+    reason="KeycloakJWTAuthentication é DEPRECATED e saiu do dev (sem _get_keycloak_jwks_client); "
+    "produção na VM autentica só com NativeJWT. Remover junto com o backend do Keycloak.",
+)
 class TestKeycloakJWTMockedJWKS(AuthFlowTestCase):
     """
     TC-AUTH-05 — KeycloakJWTAuthentication valida RS256 com JWKS mockado.

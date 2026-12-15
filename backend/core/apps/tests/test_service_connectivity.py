@@ -21,6 +21,8 @@ import logging
 from django.db import connection
 from django.test import TestCase
 
+from apps.tests.base import TenantTestCase
+
 logger = logging.getLogger(__name__)
 
 
@@ -124,8 +126,8 @@ class TestCeleryConnectivity(TestCase):
         self.assertIn("redis", broker_url.lower())
 
 
-class TestMultitenancyConnectivity(TestCase):
-    """TC-CONN-04 — Multitenancy: schemas public e tenant_dscar existem e são acessíveis."""
+class TestMultitenancyConnectivity(TenantTestCase):
+    """TC-CONN-04 — Multitenancy: schema public e o do tenant de teste existem e são acessíveis."""
 
     def _schema_exists(self, schema_name: str) -> bool:
         """Verifica se um schema PostgreSQL existe via information_schema."""
@@ -147,9 +149,8 @@ class TestMultitenancyConnectivity(TestCase):
     def test_tenant_dscar_schema_exists(self) -> None:
         """Schema 'tenant_dscar' deve existir (tenant de desenvolvimento)."""
         self.assertTrue(
-            self._schema_exists("tenant_dscar"),
-            "Schema 'tenant_dscar' não encontrado. "
-            "Rode: make migrate && make dev para criar o tenant de desenvolvimento.",
+            self._schema_exists(self.tenant.schema_name),
+            f"Schema '{self.tenant.schema_name}' do tenant de teste não encontrado.",
         )
 
     def test_public_schema_has_global_user_table(self) -> None:
@@ -179,17 +180,17 @@ class TestMultitenancyConnectivity(TestCase):
                 """
                 SELECT COUNT(*)
                 FROM information_schema.tables
-                WHERE table_schema = 'tenant_dscar'
-                  AND table_name = 'service_orders_serviceorder'
-                """
+                WHERE table_schema = %s
+                  AND table_name = 'service_orders_order'
+                """,
+                [self.tenant.schema_name],
             )
             row = cursor.fetchone()
         self.assertIsNotNone(row)
         self.assertEqual(
             row[0],
             1,
-            "Tabela 'service_orders_serviceorder' não encontrada no schema tenant_dscar. "
-            "Rode: make migrate",
+            "Tabela 'service_orders_order' não encontrada no schema do tenant.",
         )
 
     def test_can_query_tenant_model_in_public_schema(self) -> None:
@@ -204,11 +205,11 @@ class TestMultitenancyConnectivity(TestCase):
         from django_tenants.utils import schema_context
 
         executed = False
-        with schema_context("tenant_dscar"):
+        with schema_context(self.tenant.schema_name):
             with connection.cursor() as cursor:
                 cursor.execute("SELECT current_schema()")
                 row = cursor.fetchone()
-            self.assertEqual(row[0], "tenant_dscar")
+            self.assertEqual(row[0], self.tenant.schema_name)
             executed = True
 
         self.assertTrue(executed, "Bloco schema_context não foi executado")
