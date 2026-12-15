@@ -235,3 +235,16 @@ class TestListaComCarro(ARListTestCase):
             self.assertEqual(
                 [r["description"] for r in resp.data["results"]], ["Titulo da OS"], termo
             )
+
+
+class TestFiltroPorPagador(ARListTestCase):
+    """Fatia 5 (F07): 'só seguradora' e 'só franquia' na lista."""
+
+    def test_filtra_por_pagador_e_categoria(self) -> None:
+        self._doc(description="seguradora servicos", payer_type="insurer", category="services")
+        self._doc(description="cliente franquia", payer_type="customer", category="deductible")
+        self._doc(description="manual")
+        por_pagador = self.client.get(URL, {"payer_type": "insurer"})
+        self.assertEqual([r["description"] for r in por_pagador.data["results"]], ["seguradora servicos"])
+        por_categoria = self.client.get(URL, {"category": "deductible"})
+        self.assertEqual([r["description"] for r in por_categoria.data["results"]], ["cliente franquia"])

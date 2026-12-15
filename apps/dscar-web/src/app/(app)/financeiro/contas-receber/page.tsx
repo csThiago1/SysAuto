@@ -28,6 +28,7 @@ import {
   FinanceiroTableSkeleton,
 } from "@/components/financeiro";
 import { type Selection, hasBalance, headerState, reconcile, toggle, toggleAll, total } from "./_lib/selection";
+import { type OsState, groupByDayAndOS, monthOptions, monthRange, monthTotals } from "./_lib/month";
 import type {
   ReceivableDocumentListItem,
   ReceivableStatus,
@@ -38,14 +39,14 @@ import {
   RECEIVABLE_STATUS_COLOR,
   RECEIVABLE_ORIGIN_LABELS,
 } from "@paddock/types";
-import { formatDate } from "@paddock/utils";
+import { formatDate, todayISO } from "@paddock/utils";
 import { DateField } from "@/components/ui/date-field"
 
 // ── Formatting helpers ────────────────────────────────────────────────────────
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
-function formatBRL(value: string): string {
+function formatBRL(value: string | number): string {
   return brl.format(Number(value));
 }
 
@@ -69,6 +70,24 @@ function osLine(doc: ReceivableDocumentListItem): string {
     .filter(Boolean)
     .join(" · ");
 }
+
+const OS_STATE: Record<OsState, { label: string; className: string }> = {
+  received: { label: "RECEBIDO", className: "text-success-400" },
+  partial: { label: "PARCIAL", className: "text-warning-400" },
+  open: { label: "EM ABERTO", className: "text-muted-foreground" },
+};
+
+const PAYER_OPTIONS: [string, string][] = [
+  ["insurer", "Seguradora"],
+  ["customer", "Cliente"],
+];
+
+const CATEGORY_OPTIONS: [string, string][] = [
+  ["services", "Serviços"],
+  ["parts", "Peças"],
+  ["deductible", "Franquia"],
+  ["full", "Total da OS"],
+];
 
 // Limite de títulos por chamada da baixa em lote (contrato da API).
 const BATCH_MAX = 200;
@@ -94,6 +113,11 @@ export default function ContasReceberPage(): React.ReactElement {
   const [origin, setOrigin] = React.useState<FilterOrigin>("");
   const [dueDateGte, setDueDateGte] = React.useState("");
   const [dueDateLte, setDueDateLte] = React.useState("");
+  const today = todayISO();
+  // mês da competência (faturamento); "" = todos os meses
+  const [month, setMonth] = React.useState(today.slice(0, 7));
+  const [payer, setPayer] = React.useState("");
+  const [category, setCategory] = React.useState("");
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -103,6 +127,15 @@ export default function ContasReceberPage(): React.ReactElement {
   if (origin) filters.origin = origin;
   if (dueDateGte) filters.due_date_gte = dueDateGte;
   if (dueDateLte) filters.due_date_lte = dueDateLte;
+  if (payer) filters.payer_type = payer;
+  if (category) filters.category = category;
+  const monthFilters: Record<string, string> = {};
+  if (month) {
+    const range = monthRange(month);
+    monthFilters.competence_date_gte = range.gte;
+    monthFilters.competence_date_lte = range.lte;
+    Object.assign(filters, monthFilters);
+  }
 
   const { data, isLoading, isError } = useReceivableDocuments(filters);
   const isManager = usePermission("MANAGER");
@@ -140,9 +173,126 @@ export default function ContasReceberPage(): React.ReactElement {
 
   // ── Summary computations ──────────────────────────────────────────────────
   const { data: summary, isLoading: isAllLoading } = useReceivableSummary();
+  // cartões do mês: só o mês, sem os outros filtros (sem outro filtro é a mesma consulta da lista)
+  const { data: monthData, isLoading: isMonthLoading } = useReceivableDocuments(
+    monthFilters,
+    Boolean(month)
+  );
+  const monthSum = monthData ? monthTotals(monthData.results, today) : null;
+  const filteredSum = monthTotals(documents, today);
 
   const canCancel = (s: ReceivableStatus): boolean =>
     s === "open" || s === "partial" || s === "overdue";
+
+  const renderRow = (doc: ReceivableDocumentListItem, showOs: boolean): React.ReactElement => (
+                <div
+                  key={doc.id}
+                  className="grid grid-cols-1 md:grid-cols-[2fr_3fr_1fr_1fr_1fr_1fr_1fr_2rem] gap-3 px-5 py-3.5 items-center text-sm hover:bg-muted/30 transition-colors"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    {isManager &&
+                      (hasBalance(doc) ? (
+                        <label className="-mx-2.5 -my-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                          <Checkbox
+                            checked={doc.id in selection}
+                            onCheckedChange={() => setSelection((current) => toggle(current, doc))}
+                            aria-label={`Selecionar título de ${doc.customer_name}`}
+                          />
+                        </label>
+                      ) : (
+                        <span className="w-6 shrink-0" />
+                      ))}
+                    <Link
+                      href={`/financeiro/contas-receber/${doc.id}` as Route}
+                      className="font-medium text-foreground truncate hover:underline"
+                    >
+                      {doc.customer_name}
+                    </Link>
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-foreground/60 truncate">
+                      {doc.description}
+                      {doc.document_number && (
+                        <span className="ml-1 text-xs text-muted-foreground">
+                          #{doc.document_number}
+                        </span>
+                      )}
+                      <span className="ml-1.5 text-xs text-muted-foreground/60">
+                        {RECEIVABLE_ORIGIN_LABELS[doc.origin]}
+                      </span>
+                    </span>
+                    {showOs && osLine(doc) && (
+                      <span className="block truncate font-mono text-xs text-muted-foreground">
+                        {osLine(doc)}
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    className={
+                      isOverdue(doc.due_date, doc.status)
+                        ? "text-xs text-error-400 font-medium"
+                        : "text-xs text-foreground/60"
+                    }
+                  >
+                    <span className="md:hidden text-muted-foreground">Vence </span>
+                    {formatDate(doc.due_date)}
+                  </span>
+                  <span className="font-mono text-xs text-foreground md:text-right">
+                    <span className="md:hidden font-sans text-muted-foreground">Valor </span>
+                    {formatBRL(doc.amount)}
+                  </span>
+                  <span className="font-mono text-xs text-success-400 md:text-right">
+                    <span className="md:hidden font-sans text-muted-foreground">Recebido </span>
+                    {formatBRL(doc.amount_received)}
+                  </span>
+                  <span className="font-mono text-xs text-foreground font-semibold md:text-right">
+                    <span className="md:hidden font-sans font-normal text-muted-foreground">Restante </span>
+                    {formatBRL(doc.amount_remaining)}
+                  </span>
+                  <div>
+                    <FinanceiroStatusBadge
+                      status={displayStatus(doc)}
+                      labels={RECEIVABLE_STATUS_LABELS}
+                      colors={RECEIVABLE_STATUS_COLOR}
+                    />
+                  </div>
+                  <div className="relative">
+                    {/* Receber e Cancelar valem para os mesmos status e só para gerente: sem item, sem gatilho */}
+                    {isManager && canCancel(doc.status) && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setOpenMenu(openMenu === doc.id ? null : doc.id)}
+                          className="inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
+                        >
+                          &middot;&middot;&middot;
+                        </button>
+                        {openMenu === doc.id && (
+                          <>
+                            <div className="fixed inset-0 z-40" onClick={() => setOpenMenu(null)} />
+                            <div className="absolute right-0 top-full mt-1 z-50 min-w-[140px] rounded-lg bg-popover border border-border shadow-lg py-1">
+                              <button
+                                type="button"
+                                onClick={() => { setReceivingDoc(doc); setOpenMenu(null); }}
+                                className="w-full text-left px-3 py-1.5 text-xs text-foreground/70 hover:bg-muted/50 transition-colors"
+                              >
+                                Receber
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { setCancellingDoc(doc); setOpenMenu(null); }}
+                                className="w-full text-left px-3 py-1.5 text-xs text-error-400/80 hover:bg-muted/50 transition-colors"
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+  );
 
   return (
     <ErrorBoundary>
@@ -167,7 +317,39 @@ export default function ContasReceberPage(): React.ReactElement {
           </Button>
         </div>
 
-        {/* Summary cards */}
+        {/* Summary cards: do mês escolhido, ou os globais em "todos os meses" */}
+        {month ? (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <SummaryCard
+              label="Faturado no Mês"
+              value={monthSum ? formatBRL(monthSum.billed) : "—"}
+              iconBg="bg-muted/50"
+              icon={<TrendingUp className="h-5 w-5 text-foreground/70" />}
+              isLoading={isMonthLoading}
+            />
+            <SummaryCard
+              label="Recebido do Mês"
+              value={monthSum ? formatBRL(monthSum.received) : "—"}
+              iconBg="bg-success-500/10"
+              icon={<CheckCircle2 className="h-5 w-5 text-success-400" />}
+              isLoading={isMonthLoading}
+            />
+            <SummaryCard
+              label="Em Aberto do Mês"
+              value={monthSum ? formatBRL(monthSum.open) : "—"}
+              iconBg="bg-warning-500/10"
+              icon={<Clock className="h-5 w-5 text-warning-400" />}
+              isLoading={isMonthLoading}
+            />
+            <SummaryCard
+              label="Vencido do Mês"
+              value={monthSum ? formatBRL(monthSum.overdue) : "—"}
+              iconBg="bg-error-500/10"
+              icon={<AlertCircle className="h-5 w-5 text-error-400" />}
+              isLoading={isMonthLoading}
+            />
+          </div>
+        ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <SummaryCard
             label="Total a Receber"
@@ -198,14 +380,29 @@ export default function ContasReceberPage(): React.ReactElement {
             isLoading={isAllLoading}
           />
         </div>
+        )}
 
         {/* Filters */}
         <div className="flex flex-wrap gap-3">
+          <NativeSelect
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            className="w-auto capitalize"
+            wrapperClassName="w-auto"
+            aria-label="Mês de faturamento"
+          >
+            <option value="">Todos os meses</option>
+            {monthOptions(today).map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
+            ))}
+          </NativeSelect>
           <Input
             placeholder="Buscar cliente, descrição, placa ou nº da OS..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-60"
+            className="w-60 max-md:min-w-0 max-md:flex-1"
           />
           <NativeSelect
             value={status}
@@ -228,6 +425,32 @@ export default function ContasReceberPage(): React.ReactElement {
           >
             <option value="">Todas as origens</option>
             {ORIGIN_OPTIONS.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </NativeSelect>
+          <NativeSelect
+            value={payer}
+            onChange={(e) => setPayer(e.target.value)}
+            className="w-auto"
+            wrapperClassName="w-auto"
+          >
+            <option value="">Todos os pagadores</option>
+            {PAYER_OPTIONS.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </NativeSelect>
+          <NativeSelect
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="w-auto"
+            wrapperClassName="w-auto"
+          >
+            <option value="">Todas as categorias</option>
+            {CATEGORY_OPTIONS.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
@@ -291,111 +514,47 @@ export default function ContasReceberPage(): React.ReactElement {
             </div>
           ) : (
             <div className="divide-y divide-white/5">
-              {documents.map((doc) => (
-                <div
-                  key={doc.id}
-                  className="grid grid-cols-1 md:grid-cols-[2fr_3fr_1fr_1fr_1fr_1fr_1fr_2rem] gap-3 px-5 py-3.5 items-center text-sm hover:bg-muted/30 transition-colors"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    {isManager &&
-                      (hasBalance(doc) ? (
-                        <label className="-mx-2.5 -my-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
-                          <Checkbox
-                            checked={doc.id in selection}
-                            onCheckedChange={() => setSelection((current) => toggle(current, doc))}
-                            aria-label={`Selecionar título de ${doc.customer_name}`}
-                          />
-                        </label>
-                      ) : (
-                        <span className="w-6 shrink-0" />
-                      ))}
-                    <Link
-                      href={`/financeiro/contas-receber/${doc.id}` as Route}
-                      className="font-medium text-foreground truncate hover:underline"
-                    >
-                      {doc.customer_name}
-                    </Link>
-                  </div>
-                  <div className="min-w-0">
-                    <span className="block text-foreground/60 truncate">
-                      {doc.description}
-                      {doc.document_number && (
-                        <span className="ml-1 text-xs text-muted-foreground">
-                          #{doc.document_number}
+              {month
+                ? groupByDayAndOS(documents, today).map((day) => (
+                    <div key={day.day}>
+                      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 bg-muted/40 px-5 py-2 text-xs">
+                        <span className="font-semibold text-foreground">{formatDate(day.day)}</span>
+                        <span className="font-mono tabular-nums text-muted-foreground">
+                          faturado {formatBRL(day.totals.billed)} · recebido{" "}
+                          {formatBRL(day.totals.received)} · em aberto {formatBRL(day.totals.open)}
                         </span>
-                      )}
-                      <span className="ml-1.5 text-xs text-muted-foreground/60">
-                        {RECEIVABLE_ORIGIN_LABELS[doc.origin]}
-                      </span>
-                    </span>
-                    {osLine(doc) && (
-                      <span className="block truncate font-mono text-xs text-muted-foreground">
-                        {osLine(doc)}
-                      </span>
-                    )}
-                  </div>
-                  <span
-                    className={
-                      isOverdue(doc.due_date, doc.status)
-                        ? "text-xs text-error-400 font-medium"
-                        : "text-xs text-foreground/60"
-                    }
-                  >
-                    {formatDate(doc.due_date)}
-                  </span>
-                  <span className="text-right font-mono text-xs text-foreground">
-                    {formatBRL(doc.amount)}
-                  </span>
-                  <span className="text-right font-mono text-xs text-success-400">
-                    {formatBRL(doc.amount_received)}
-                  </span>
-                  <span className="text-right font-mono text-xs text-foreground font-semibold">
-                    {formatBRL(doc.amount_remaining)}
-                  </span>
-                  <div>
-                    <FinanceiroStatusBadge
-                      status={displayStatus(doc)}
-                      labels={RECEIVABLE_STATUS_LABELS}
-                      colors={RECEIVABLE_STATUS_COLOR}
-                    />
-                  </div>
-                  <div className="relative">
-                    {/* Receber e Cancelar valem para os mesmos status e só para gerente: sem item, sem gatilho */}
-                    {isManager && canCancel(doc.status) && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setOpenMenu(openMenu === doc.id ? null : doc.id)}
-                          className="inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
-                        >
-                          &middot;&middot;&middot;
-                        </button>
-                        {openMenu === doc.id && (
-                          <>
-                            <div className="fixed inset-0 z-40" onClick={() => setOpenMenu(null)} />
-                            <div className="absolute right-0 top-full mt-1 z-50 min-w-[140px] rounded-lg bg-popover border border-border shadow-lg py-1">
-                              <button
-                                type="button"
-                                onClick={() => { setReceivingDoc(doc); setOpenMenu(null); }}
-                                className="w-full text-left px-3 py-1.5 text-xs text-foreground/70 hover:bg-muted/50 transition-colors"
-                              >
-                                Receber
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => { setCancellingDoc(doc); setOpenMenu(null); }}
-                                className="w-full text-left px-3 py-1.5 text-xs text-error-400/80 hover:bg-muted/50 transition-colors"
-                              >
-                                Cancelar
-                              </button>
+                      </div>
+                      {day.groups.map((group) => (
+                        <div key={group.key} className="divide-y divide-white/5">
+                          {group.label && (
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 pt-3 text-xs">
+                              <span className="min-w-0 truncate font-mono text-foreground/80">
+                                {group.label}
+                              </span>
+                              <span className={cn("font-semibold", OS_STATE[group.state].className)}>
+                                {OS_STATE[group.state].label}
+                              </span>
+                              <span className="ml-auto font-mono tabular-nums text-muted-foreground">
+                                {formatBRL(group.totals.received)} de {formatBRL(group.totals.billed)}
+                              </span>
                             </div>
-                          </>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
-              ))}
+                          )}
+                          {group.docs.map((doc) => renderRow(doc, !group.label))}
+                        </div>
+                      ))}
+                    </div>
+                  ))
+                : documents.map((doc) => renderRow(doc, true))}
+            </div>
+          )}
+          {documents.length > 0 && (
+            <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border px-5 py-3 font-mono text-xs tabular-nums text-muted-foreground">
+              <span className="font-sans">
+                {documents.length} título{documents.length !== 1 ? "s" : ""} no filtro
+              </span>
+              <span>valor {formatBRL(filteredSum.billed)}</span>
+              <span className="text-success-400">recebido {formatBRL(filteredSum.received)}</span>
+              <span className="text-foreground">restante {formatBRL(filteredSum.open)}</span>
             </div>
           )}
         </div>

@@ -309,7 +309,7 @@ const receivableListPageSchema = z.object({
   ),
 });
 
-// shortcut: carrega todos os títulos do filtro; trocar por filtro de mês quando a tela do mês existir
+// carrega todos os títulos do filtro; com a tela do mês o padrão é um mês de competência
 export async function fetchAllReceivables(
   filters: Record<string, string> = {},
   signal?: AbortSignal
@@ -337,11 +337,13 @@ export async function fetchAllReceivables(
 }
 
 export function useReceivableDocuments(
-  filters: Record<string, string> = {}
+  filters: Record<string, string> = {},
+  enabled = true
 ): ReturnType<typeof useQuery<PaginatedResponse<ReceivableDocumentListItem>>> {
   return useQuery<PaginatedResponse<ReceivableDocumentListItem>>({
     queryKey: financeiroKeys.receivable.documents(filters),
     queryFn: ({ signal }) => fetchAllReceivables(filters, signal),
+    enabled,
   });
 }
 
