@@ -123,8 +123,8 @@ def dps_id(cod_municipio: str, cnpj: str, serie: str, numero: str) -> str:
 
 
 def _pessoa_tomador(p: dict[str, Any]) -> TcinfoPessoa:
-    cpf = _opcional(p.get("cpf_tomador"))
-    cnpj = _opcional(p.get("cnpj_tomador"))
+    cpf = _opcional(_digitos(p.get("cpf_tomador")))
+    cnpj = _opcional(_digitos(p.get("cnpj_tomador")))
     return TcinfoPessoa(
         CNPJ=None if cpf else cnpj,
         CPF=cpf,
@@ -160,10 +160,12 @@ def montar_dps(payload: dict[str, Any], ambiente: Ambiente) -> Dps:
     subst = None
     if chave_subst:
         codigo = str(p.get("codigo_justificativa_substituicao") or "99")
+        if codigo not in _MOTIVOS_SUBSTITUICAO:
+            raise ValueError(f"Código de justificativa de substituição inválido: {codigo}.")
         subst = Tcsubstituicao(
             chSubstda=chave_subst,
             cMotivo=TscodJustSubst(codigo),
-            xMotivo=_MOTIVOS_SUBSTITUICAO.get(codigo, "Substituição"),
+            xMotivo=_MOTIVOS_SUBSTITUICAO[codigo],
         )
 
     inf = TcinfDps(

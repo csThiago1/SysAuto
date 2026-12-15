@@ -1,4 +1,6 @@
 """Testes da montagem da DPS e do pedido de cancelamento (NFS-e nacional)."""
+from datetime import datetime
+
 import pytest
 
 from apps.fiscal.proprio.dps import dps_id, montar_cancelamento, montar_dps
@@ -29,7 +31,7 @@ def test_dps_particular_valida_no_xsd(fiscal_config, payload_particular) -> None
     assert inf.tpAmb.value == "2"
     assert inf.toma.CPF == "12345678909"
     assert inf.prest.regTrib.opSimpNac.value == "2"
-    assert "." not in inf.dhEmi.split("T")[1].split("-")[0]
+    assert datetime.fromisoformat(inf.dhEmi).microsecond == 0
 
 
 @pytest.mark.django_db
@@ -70,14 +72,18 @@ def test_dps_com_contatos_e_complemento_valida(payload_particular) -> None:
     assert dps.validate_xml() == []
 
 
+def _com_substituicao(payload: dict, codigo: str) -> dict:
+    """Como a NfseSubstituirView: ``update`` com as chaves extras sobre o payload do builder."""
+    resultado = dict(payload)
+    resultado.update(
+        {"chave_nfse_substituida": CHAVE, "codigo_justificativa_substituicao": codigo}
+    )
+    return resultado
+
+
 @pytest.mark.django_db
 def test_dps_substituicao_preenche_subst(payload_particular) -> None:
-    payload = {
-        **payload_particular,
-        "chave_nfse_substituida": CHAVE,
-        "codigo_justificativa_substituicao": "01",
-    }
-    dps = montar_dps(payload, "homologacao")
+    dps = montar_dps(_com_substituicao(payload_particular, "01"), "homologacao")
     subst = dps.infDPS.subst
     assert subst.chSubstda == CHAVE
     assert subst.cMotivo.value == "01"
@@ -86,13 +92,34 @@ def test_dps_substituicao_preenche_subst(payload_particular) -> None:
 
 
 @pytest.mark.django_db
-def test_dps_substituicao_codigo_desconhecido_usa_descricao_padrao(payload_particular) -> None:
-    payload = {
-        **payload_particular,
-        "chave_nfse_substituida": CHAVE,
-        "codigo_justificativa_substituicao": "99",
-    }
-    assert montar_dps(payload, "homologacao").infDPS.subst.xMotivo == "Outros"
+def test_dps_substituicao_codigo_99_usa_outros(payload_particular) -> None:
+    dps = montar_dps(_com_substituicao(payload_particular, "99"), "homologacao")
+    assert dps.infDPS.subst.xMotivo == "Outros"
+
+
+@pytest.mark.django_db
+def test_dps_substituicao_codigo_invalido_levanta_erro_claro(payload_particular) -> None:
+    with pytest.raises(ValueError, match="substituição inválido: 77"):
+        montar_dps(_com_substituicao(payload_particular, "77"), "homologacao")
+
+
+@pytest.mark.django_db
+def test_dps_cpf_formatado_vira_so_digitos(payload_particular) -> None:
+    payload = {**payload_particular, "cpf_tomador": "123.456.789-09"}
+    dps = montar_dps(payload, "homologacao")
+    assert dps.infDPS.toma.CPF == "12345678909"
+    assert dps.validate_xml() == []
+
+
+@pytest.mark.django_db
+def test_dps_cnpj_formatado_vira_so_digitos(payload_particular) -> None:
+    payload = dict(payload_particular)
+    payload.pop("cpf_tomador")
+    payload["cnpj_tomador"] = "11.222.333/0001-81"
+    dps = montar_dps(payload, "homologacao")
+    assert dps.infDPS.toma.CNPJ == "11222333000181"
+    assert dps.infDPS.toma.CPF is None
+    assert dps.validate_xml() == []
 
 
 def test_cancelamento_valido_no_xsd() -> None:
