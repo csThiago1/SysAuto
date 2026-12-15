@@ -85,7 +85,7 @@ class FetchCiliaBudgetTest(TenantTestCase):
         original_cilia_attempt = cilia_models.ImportAttempt
         try:
             cilia_models.ImportAttempt = ImportsImportAttempt  # type: ignore[attr-defined]
-            with patch("apps.cilia.sources.cilia_client.CiliaClient", return_value=mock_client_instance), \
+            with patch("apps.cilia.client.CiliaClient", return_value=mock_client_instance), \
                  patch("apps.cilia.sources.cilia_parser.CiliaParser") as MockParser, \
                  patch.object(ImportService, "_persist_cilia_budget", return_value=(real_os, real_version)):
                 MockParser.parse.return_value = mock_parsed
@@ -104,7 +104,7 @@ class FetchCiliaBudgetTest(TenantTestCase):
         mock_client_instance = MagicMock()
         mock_client_instance.get_budget.side_effect = CiliaError("timeout")
 
-        with patch("apps.cilia.sources.cilia_client.CiliaClient", return_value=mock_client_instance):
+        with patch("apps.cilia.client.CiliaClient", return_value=mock_client_instance):
             attempt = ImportService.fetch_cilia_budget(
                 casualty_number="SIN-002",
                 budget_number="ORC-002",
@@ -134,7 +134,7 @@ class FetchCiliaBudgetTest(TenantTestCase):
         mock_client_instance = MagicMock()
         mock_client_instance.get_budget.return_value = mock_response
 
-        with patch("apps.cilia.sources.cilia_client.CiliaClient", return_value=mock_client_instance), \
+        with patch("apps.cilia.client.CiliaClient", return_value=mock_client_instance), \
              patch("apps.cilia.sources.cilia_parser.CiliaParser") as MockParser:
             MockParser.parse.return_value = mock_parsed
 

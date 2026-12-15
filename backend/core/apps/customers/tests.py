@@ -91,6 +91,8 @@ class UnifiedCustomerCreateSerializerTest(TestCase):
         payload = {
             "name": "Carlos",
             "phone": "92988880001",
+            "cpf": "52998224725",
+            "email": "carlos@cliente.com",
             "lgpd_consent": True,
             "zip_code": "69010-050",
             "street": "Av. Getúlio Vargas",
@@ -105,6 +107,8 @@ class UnifiedCustomerCreateSerializerTest(TestCase):
         payload = {
             "name": "Daniela",
             "phone": "92977770001",
+            "cpf": "11144477735",
+            "email": "daniela@cliente.com",
             "lgpd_consent": True,
         }
         s = UnifiedCustomerCreateSerializer(data=payload)

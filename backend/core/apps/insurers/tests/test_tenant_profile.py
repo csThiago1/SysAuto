@@ -28,4 +28,4 @@ class TestInsurerTenantProfile(TenantTestCase):
 
     def test_insurer_tem_accessor(self):
         InsurerTenantProfile.objects.create(insurer=self.insurer)
-        assert hasattr(self.insurer, 'tenant_profile')
+        assert self.insurer.tenant_profiles.count() == 1
