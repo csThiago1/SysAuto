@@ -83,9 +83,36 @@ class ReceivableDocumentListSerializer(serializers.ModelSerializer):
             "origin",
             "origin_display",
             "service_order_id",
+            "payer_type",
+            "category",
+            "os_number",
+            "plate",
+            "vehicle",
+            "insurer_name",
             "created_at",
         ]
         read_only_fields = fields
+
+    os_number = serializers.SerializerMethodField()
+    plate = serializers.SerializerMethodField()
+    vehicle = serializers.SerializerMethodField()
+    insurer_name = serializers.SerializerMethodField()
+
+    def _os(self, obj: ReceivableDocument) -> dict:
+        """Resumo da OS montado uma vez por página pela view (contexto 'os_resumo')."""
+        return self.context.get("os_resumo", {}).get(str(obj.service_order_id), {})
+
+    def get_os_number(self, obj: ReceivableDocument) -> int | None:
+        return self._os(obj).get("number")
+
+    def get_plate(self, obj: ReceivableDocument) -> str:
+        return self._os(obj).get("plate", "")
+
+    def get_vehicle(self, obj: ReceivableDocument) -> str:
+        return self._os(obj).get("vehicle", "")
+
+    def get_insurer_name(self, obj: ReceivableDocument) -> str:
+        return self._os(obj).get("insurer_name", "")
 
     def get_amount_remaining(self, obj: ReceivableDocument) -> str:
         """Retorna saldo restante a receber."""
@@ -120,6 +147,8 @@ class ReceivableDocumentSerializer(serializers.ModelSerializer):
             "origin",
             "origin_display",
             "service_order_id",
+            "payer_type",
+            "category",
             "cost_center",
             "notes",
             "cancelled_at",
@@ -139,6 +168,8 @@ class ReceivableDocumentSerializer(serializers.ModelSerializer):
             "status",
             "origin",
             "service_order_id",
+            "payer_type",
+            "category",
             "cancelled_at",
             "cancelled_by",
             "cancel_reason",

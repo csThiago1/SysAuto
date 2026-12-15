@@ -54,6 +54,22 @@ function isOverdue(dueDate: string, status: ReceivableStatus): boolean {
   return new Date(dueDate + "T00:00:00") < new Date(new Date().toDateString());
 }
 
+// Vencido é pela data, como no backend: aberto ou parcial com vencimento passado aparece "Vencido".
+function displayStatus(doc: ReceivableDocumentListItem): ReceivableStatus {
+  return isOverdue(doc.due_date, doc.status) ? "overdue" : doc.status;
+}
+
+function osLine(doc: ReceivableDocumentListItem): string {
+  return [
+    doc.os_number ? `OS ${doc.os_number}` : "",
+    doc.plate,
+    doc.vehicle,
+    doc.insurer_name,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 // Limite de títulos por chamada da baixa em lote (contrato da API).
 const BATCH_MAX = 200;
 
@@ -186,7 +202,7 @@ export default function ContasReceberPage(): React.ReactElement {
         {/* Filters */}
         <div className="flex flex-wrap gap-3">
           <Input
-            placeholder="Buscar cliente ou descrição..."
+            placeholder="Buscar cliente, descrição, placa ou nº da OS..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-60"
@@ -300,17 +316,24 @@ export default function ContasReceberPage(): React.ReactElement {
                       {doc.customer_name}
                     </Link>
                   </div>
-                  <span className="text-foreground/60 truncate">
-                    {doc.description}
-                    {doc.document_number && (
-                      <span className="ml-1 text-xs text-muted-foreground">
-                        #{doc.document_number}
+                  <div className="min-w-0">
+                    <span className="block text-foreground/60 truncate">
+                      {doc.description}
+                      {doc.document_number && (
+                        <span className="ml-1 text-xs text-muted-foreground">
+                          #{doc.document_number}
+                        </span>
+                      )}
+                      <span className="ml-1.5 text-xs text-muted-foreground/60">
+                        {RECEIVABLE_ORIGIN_LABELS[doc.origin]}
+                      </span>
+                    </span>
+                    {osLine(doc) && (
+                      <span className="block truncate font-mono text-xs text-muted-foreground">
+                        {osLine(doc)}
                       </span>
                     )}
-                    <span className="ml-1.5 text-xs text-muted-foreground/60">
-                      {RECEIVABLE_ORIGIN_LABELS[doc.origin]}
-                    </span>
-                  </span>
+                  </div>
                   <span
                     className={
                       isOverdue(doc.due_date, doc.status)
@@ -331,7 +354,7 @@ export default function ContasReceberPage(): React.ReactElement {
                   </span>
                   <div>
                     <FinanceiroStatusBadge
-                      status={doc.status}
+                      status={displayStatus(doc)}
                       labels={RECEIVABLE_STATUS_LABELS}
                       colors={RECEIVABLE_STATUS_COLOR}
                     />

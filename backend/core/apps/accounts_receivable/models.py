@@ -39,6 +39,18 @@ class ReceivableStatus(models.TextChoices):
     CANCELLED = "cancelled", "Cancelado"
 
 
+class ReceivablePayerType(models.TextChoices):
+    INSURER = "insurer", "Seguradora"
+    CUSTOMER = "customer", "Cliente"
+
+
+class ReceivableCategory(models.TextChoices):
+    SERVICES = "services", "Serviços"
+    PARTS = "parts", "Peças"
+    DEDUCTIBLE = "deductible", "Franquia"
+    FULL = "full", "Total da OS"
+
+
 def em_aberto_q() -> Q:
     """Título ativo com saldo a receber: qualquer status menos recebido e cancelado."""
     return Q(is_active=True) & ~Q(status__in=[ReceivableStatus.RECEIVED, ReceivableStatus.CANCELLED])
@@ -92,6 +104,21 @@ class ReceivableDocument(PaddockBaseModel):
     )
     # Referencia a OS — sem FK (cross-schema)
     service_order_id = models.UUIDField(_("ID da OS"), null=True, blank=True, db_index=True)
+    # Quem paga e o que cobra: gravados pelo faturamento da OS; vazios no título manual.
+    payer_type = models.CharField(
+        _("Tipo de pagador"),
+        max_length=10,
+        choices=ReceivablePayerType.choices,
+        blank=True,
+        default="",
+    )
+    category = models.CharField(
+        _("Categoria"),
+        max_length=12,
+        choices=ReceivableCategory.choices,
+        blank=True,
+        default="",
+    )
     cost_center = models.ForeignKey(
         CostCenter,
         on_delete=models.SET_NULL,

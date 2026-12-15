@@ -42,9 +42,21 @@ from .serializers import (
     RecordReceiptSerializer,
     ReverseReceiptSerializer,
 )
-from .services import ReceivableDocumentService
+from .services import ReceivableDocumentService, os_ids_por_busca, resumo_das_os
 
 logger = logging.getLogger(__name__)
+
+
+class BuscaComCarroFilter(filters.SearchFilter):
+    """Busca da lista: descrição, documento e cliente, mais placa ou número da OS."""
+
+    def filter_queryset(self, request: Request, queryset: Any, view: Any) -> Any:
+        achados = super().filter_queryset(request, queryset, view)
+        termo = request.query_params.get(self.search_param, "").strip()
+        os_ids = os_ids_por_busca(termo) if termo else []
+        if not os_ids:
+            return achados
+        return (achados | queryset.filter(service_order_id__in=os_ids)).distinct()
 
 
 class ReceivableDocumentViewSet(ModelViewSet):
@@ -71,7 +83,7 @@ class ReceivableDocumentViewSet(ModelViewSet):
         )
     )
     permission_classes = [IsAuthenticated, IsConsultantOrAbove]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filter_backends = [DjangoFilterBackend, BuscaComCarroFilter, filters.OrderingFilter]
     filterset_class = ReceivableDocumentFilter
     search_fields = ["description", "document_number", "customer_name"]
     ordering_fields = ["due_date", "amount", "status", "created_at"]
@@ -92,6 +104,18 @@ class ReceivableDocumentViewSet(ModelViewSet):
         if self.action == "receive":
             return RecordReceiptSerializer
         return ReceivableDocumentSerializer
+
+    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Lista paginada com número da OS, placa, veículo e seguradora (uma consulta por página)."""
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        rows = page if page is not None else list(queryset)
+        context = {
+            **self.get_serializer_context(),
+            "os_resumo": resumo_das_os(doc.service_order_id for doc in rows),
+        }
+        data = ReceivableDocumentListSerializer(rows, many=True, context=context).data
+        return self.get_paginated_response(data) if page is not None else Response(data)
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """

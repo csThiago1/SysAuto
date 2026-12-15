@@ -212,27 +212,27 @@ class DashboardStatsView(APIView):
         try:
             from apps.accounts_receivable.models import ReceivableDocument
 
-            month_docs = ReceivableDocument.objects.filter(
+            faturados = ReceivableDocument.objects.filter(is_active=True).exclude(
+                status="cancelled"
+            )
+            month_docs = faturados.filter(
                 competence_date__gte=month_start,
                 competence_date__lte=today,
             )
-            billing_month = month_docs.aggregate(total=Sum("amount"))["total"] or Decimal("0")
-
-            insurer_total = (
-                month_docs.filter(origin="OS_INSURER").aggregate(t=Sum("amount"))["t"]
-                or Decimal("0")
+            # por quem paga, gravado no faturamento (título manual não entra na divisão)
+            totals = month_docs.aggregate(
+                total=Sum("amount"),
+                insurer=Sum("amount", filter=Q(payer_type="insurer")),
+                private_t=Sum("amount", filter=Q(payer_type="customer")),
             )
-            private_total = (
-                month_docs.filter(origin="OS_PRIVATE").aggregate(t=Sum("amount"))["t"]
-                or Decimal("0")
-            )
+            billing_month = totals["total"] or Decimal("0")
             billing_by_type = {
-                "insurer": str(insurer_total),
-                "private": str(private_total),
+                "insurer": str(totals["insurer"] or Decimal("0")),
+                "private": str(totals["private_t"] or Decimal("0")),
             }
 
             billing_raw = (
-                ReceivableDocument.objects
+                faturados
                 .filter(competence_date__gte=month_start - timedelta(days=180))
                 .annotate(month=TruncMonth("competence_date"))
                 .values("month")

@@ -215,6 +215,14 @@ export interface ReceivableDocumentListItem {
   status: ReceivableStatus;
   origin: ReceivableOrigin;
   service_order_id?: string | null;
+  /** Quem paga e o que cobra, gravados pelo faturamento; vazios no título manual. */
+  payer_type?: "insurer" | "customer" | "";
+  category?: "services" | "parts" | "deductible" | "full" | "";
+  /** Da OS do título (null/vazio sem OS). */
+  os_number?: number | null;
+  plate?: string;
+  vehicle?: string;
+  insurer_name?: string;
   created_at: string;
 }
 

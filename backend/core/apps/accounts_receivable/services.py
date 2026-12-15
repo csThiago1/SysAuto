@@ -5,12 +5,13 @@ ReceivableDocumentService — criacao, baixa e cancelamento de titulos a receber
 """
 
 import logging
+from collections.abc import Iterable
 from decimal import Decimal
 from uuid import UUID, uuid5
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 
 from .models import ReceivableDocument, ReceivableOrigin, ReceivableReceipt, ReceivableStatus
@@ -34,6 +35,43 @@ def normalize_free_reference_id(value: object, *, kind: str = "ref") -> str:
         return str(UUID(text))
     except ValueError:
         return str(uuid5(FREE_REFERENCE_NAMESPACE, f"{kind}:{text}"))
+
+
+def resumo_das_os(os_ids: "Iterable[object]") -> dict[str, dict[str, object]]:
+    """Número, placa, veículo e seguradora das OS dos títulos, numa consulta só.
+
+    O título guarda só o id da OS (sem FK); a lista usa isto para mostrar o carro.
+    """
+    from apps.service_orders.models import ServiceOrder
+
+    ids = {str(i) for i in os_ids if i}
+    if not ids:
+        return {}
+    resumo: dict[str, dict[str, object]] = {}
+    for os_ in ServiceOrder.objects.filter(pk__in=ids).select_related("insurer").only(
+        "pk", "number", "plate", "make", "model", "insurer__name", "insurer__trade_name"
+    ):
+        seguradora = os_.insurer and (os_.insurer.trade_name or os_.insurer.name) or ""
+        resumo[str(os_.pk)] = {
+            "number": os_.number,
+            "plate": os_.plate or "",
+            "vehicle": " ".join(p for p in (os_.make, os_.model) if p),
+            "insurer_name": seguradora,
+        }
+    return resumo
+
+
+def os_ids_por_busca(termo: str) -> list[object]:
+    """Ids das OS cuja placa contém o termo (sem hífen) ou cujo número é o termo."""
+    from apps.service_orders.models import ServiceOrder
+
+    placa = "".join(c for c in termo.upper() if c.isalnum())
+    if not placa:
+        return []
+    filtro = Q(plate__icontains=placa)
+    if termo.strip().isdigit():
+        filtro |= Q(number=int(termo.strip()))
+    return list(ServiceOrder.objects.filter(filtro).values_list("pk", flat=True)[:500])
 
 
 class ReceivableDocumentService:
@@ -61,6 +99,8 @@ class ReceivableDocumentService:
         cost_center_id: str | None = None,
         notes: str = "",
         fiscal_document: "object | None" = None,
+        payer_type: str = "",
+        category: str = "",
         user: "object",
     ) -> ReceivableDocument:
         """
@@ -83,6 +123,8 @@ class ReceivableDocumentService:
             cost_center_id: UUID do centro de custo (opcional).
             notes: Observacoes (opcional).
             fiscal_document: FiscalDocument vinculado (opcional).
+            payer_type: Quem paga (insurer/customer); vazio no título manual.
+            category: services, parts, deductible ou full; vazio no título manual.
             user: Usuario criador.
 
         Returns:
@@ -112,6 +154,8 @@ class ReceivableDocumentService:
             notes=notes,
             status=initial_status,
             fiscal_document=fiscal_document,
+            payer_type=payer_type,
+            category=category,
             created_by=user,
         )
 
@@ -170,6 +214,8 @@ class ReceivableDocumentService:
             origin=origin,
             service_order_id=str(order.pk),
             fiscal_document=fiscal_document,
+            payer_type=billing_item.get("recipient_type", "customer"),
+            category=category,
             user=getattr(order, "created_by", None),
         )
 

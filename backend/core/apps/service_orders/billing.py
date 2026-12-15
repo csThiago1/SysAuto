@@ -421,10 +421,15 @@ class BillingService:
                 receivable.amount = amount
                 receivable.due_date = due_date
                 receivable.competence_date = today
+                receivable.payer_type = recipient_type
+                receivable.category = category
                 if due_date >= today:
                     receivable.status = ReceivableStatus.OPEN
                 receivable.save(
-                    update_fields=["amount", "due_date", "competence_date", "status", "updated_at"]
+                    update_fields=[
+                        "amount", "due_date", "competence_date", "status",
+                        "payer_type", "category", "updated_at",
+                    ]
                 )
             if receivable is None:
                 receivable = ReceivableDocumentService.create_receivable(
@@ -436,6 +441,8 @@ class BillingService:
                     competence_date=today,
                     origin=origin,
                     service_order_id=str(order.pk),
+                    payer_type=recipient_type,
+                    category=category,
                     user=user,
                 )
             result.receivables.append(receivable)

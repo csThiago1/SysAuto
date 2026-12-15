@@ -177,6 +177,8 @@ class ServiceOrderDeliveryService:
                     competence_date=timezone.localdate(now),
                     origin=ReceivableOrigin.OS,
                     service_order_id=str(order.id),
+                    payer_type="customer",
+                    category="full",
                     user=GlobalUser.objects.filter(id=delivered_by_id).first(),
                 )
                 _tx.savepoint_commit(_sp)

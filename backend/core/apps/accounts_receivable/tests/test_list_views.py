@@ -197,3 +197,41 @@ class TestSummaryPorDataEBaixa(ARListTestCase):
         self.assertEqual([r["description"] for r in resp.data["results"]], ["parcial vencido"])
         resp = self.client.get(URL, {"status": "partial"})
         self.assertEqual(resp.data["count"], 0)
+
+
+class TestListaComCarro(ARListTestCase):
+    """Fatia 4 (F04): a lista mostra a OS, a placa, o veículo e a seguradora, e busca pelo carro."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        from apps.insurers.models import Insurer
+        from apps.service_orders.models import ServiceOrder
+
+        seguradora = Insurer.objects.create(
+            name="Lista Seguros S.A.", trade_name="Lista Seguros",
+            cnpj="11.222.333/0001-81", cnpjs=["11222333000181"],
+        )
+        self.os = ServiceOrder.objects.create(
+            number=7781, plate="ABC1D23", make="Fiat", model="Argo",
+            customer_name="Cliente Carro", customer_type="insurer", insurer=seguradora,
+            created_by=self.user,
+        )
+        self._doc(description="Titulo da OS", service_order_id=self.os.pk,
+                  payer_type="insurer", category="services")
+        self._doc(description="Titulo manual")
+
+    def test_lista_traz_dados_da_os(self) -> None:
+        resp = self.client.get(URL, {"search": "Titulo da OS"})
+        row = resp.data["results"][0]
+        self.assertEqual(
+            (row["os_number"], row["plate"], row["vehicle"], row["insurer_name"],
+             row["payer_type"], row["category"]),
+            (7781, "ABC1D23", "Fiat Argo", "Lista Seguros", "insurer", "services"),
+        )
+
+    def test_busca_pela_placa_com_hifen_e_pelo_numero(self) -> None:
+        for termo in ("abc-1d23", "7781"):
+            resp = self.client.get(URL, {"search": termo})
+            self.assertEqual(
+                [r["description"] for r in resp.data["results"]], ["Titulo da OS"], termo
+            )

@@ -74,6 +74,26 @@ class BillingReceivablesTestCase(TenantTestCase):
         titulos = ReceivableDocument.objects.filter(service_order_id=order.pk)
         assert [t.amount for t in titulos] == [Decimal("750.00")]
 
+    def test_titulo_grava_pagador_e_categoria(self) -> None:
+        """Fatia 4 (F16): o título sabe quem paga e o que cobra."""
+        order = ServiceOrder.objects.create(
+            number=9413, plate="PAG1D23", customer_name="Cliente Pagador",
+            customer_type="insurer", status=ServiceOrderStatus.REPAIR, created_by=self.user,
+        )
+        items = [
+            {"recipient_type": "insurer", "category": "services", "amount": "900.00"},
+            {"recipient_type": "customer", "category": "deductible", "amount": "300.00"},
+        ]
+        BillingService._create_receivables_and_emit_fiscal(
+            order, items, self.user, timezone.now().date(), BillingResult()
+        )
+        gravados = set(
+            ReceivableDocument.objects.filter(service_order_id=order.pk).values_list(
+                "payer_type", "category"
+            )
+        )
+        assert gravados == {("insurer", "services"), ("customer", "deductible")}
+
 
 class BillingAmountsFromOrderTestCase(TenantTestCase):
     """Fatia 2 do A Receber: o valor sai da OS, desconto global trava, terceiro sem franquia."""
