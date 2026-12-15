@@ -27,6 +27,7 @@ class TestEmployeeAutoCreatesPerson(TenantTestCase):
         payload = {
             "name": "Maria Técnica",
             "email": "maria@dscar.com",
+            "phone": "92991110001",
             "registration_number": "001",
             "department": "bodywork",
             "position": "bodyworker",
@@ -48,6 +49,7 @@ class TestEmployeeAutoCreatesPerson(TenantTestCase):
         payload = {
             "name": "Carlos Pintor",
             "email": "carlos@dscar.com",
+            "phone": "92991110002",
             "registration_number": "002",
             "department": "painting",
             "position": "painter",

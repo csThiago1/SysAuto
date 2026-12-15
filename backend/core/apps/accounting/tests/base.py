@@ -76,7 +76,7 @@ class AccountingTestCase(TenantTestCase):
 
         # Usuario admin autenticado
         self.admin = make_user()
-        self.client.force_authenticate(user=self.admin)
+        self.client.force_authenticate(user=self.admin, token={"role": "ADMIN"})
 
         # Contas contabeis basicas
         # Raizes (nao analiticas)

@@ -54,7 +54,7 @@ class TestEmployeeListView(HRTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.admin = make_user()
-        self.client.force_authenticate(user=self.admin)
+        self.client.force_authenticate(user=self.admin, token={"role": "ADMIN"})
         self.employee_user = make_user("emp@dscar.com", "Carlos Souza")
         make_employee(self.employee_user)
 
@@ -92,7 +92,7 @@ class TestEmployeeCreateView(HRTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.admin = make_user()
-        self.client.force_authenticate(user=self.admin)
+        self.client.force_authenticate(user=self.admin, token={"role": "ADMIN"})
 
     def _base_payload(
         self,
@@ -103,6 +103,7 @@ class TestEmployeeCreateView(HRTestCase):
         return {
             "name": name,
             "email": email,
+            "phone": "92991234567",
             "department": "bodywork",
             "position": "bodyworker",
             "registration_number": reg,
@@ -164,7 +165,7 @@ class TestEmployeeRetrieveView(HRTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.admin = make_user()
-        self.client.force_authenticate(user=self.admin)
+        self.client.force_authenticate(user=self.admin, token={"role": "ADMIN"})
         self.emp_user = make_user("emp3@dscar.com", "Detalhe User")
         self.employee = make_employee(self.emp_user)
 
@@ -186,7 +187,7 @@ class TestEmployeeUpdateView(HRTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.admin = make_user()
-        self.client.force_authenticate(user=self.admin)
+        self.client.force_authenticate(user=self.admin, token={"role": "ADMIN"})
         self.emp_user = make_user("upd@dscar.com", "Update User")
         self.employee = make_employee(self.emp_user)
 
@@ -205,7 +206,7 @@ class TestEmployeeTerminateAction(HRTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.admin = make_user()
-        self.client.force_authenticate(user=self.admin)
+        self.client.force_authenticate(user=self.admin, token={"role": "ADMIN"})
         self.emp_user = make_user("term@dscar.com", "Para Desligar")
         self.employee = make_employee(self.emp_user)
 
@@ -235,7 +236,7 @@ class TestSalaryHistoryViews(HRTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.admin = make_user()
-        self.client.force_authenticate(user=self.admin)
+        self.client.force_authenticate(user=self.admin, token={"role": "ADMIN"})
         self.emp_user = make_user("sal@dscar.com", "Salário User")
         self.employee = make_employee(self.emp_user)
 
