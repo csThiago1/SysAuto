@@ -88,7 +88,7 @@ def test_manual_competencia_explicita_vence_a_data_de_emissao(fiscal_config, os_
         "ref-teste",
     )
     assert payload["data_competencia"] == "2026-12-31"
-    assert payload["valor_iss"] == "5.00"
+    assert payload["tributos"]["valor_iss"] == "5.00"
     assert payload["codigo_nbs"] == "120013110"
 
 
@@ -157,6 +157,6 @@ def test_builder_aliquota_iss_vem_da_tabela_nao_da_config(
 ) -> None:
     fiscal_config.aliquota_iss_default = D("2.00")
     payload = _payload_regime(fiscal_config, os_particular, 3, monkeypatch)
-    assert payload["aliquota_iss"] == "5.00"
-    assert payload["valor_iss"] == "12.50"  # 250,00 x 5%
+    assert payload["tributos"]["aliquota_iss"] == "5.00"
+    assert payload["tributos"]["valor_iss"] == "12.50"  # 250,00 x 5%
     assert payload["data_competencia"] == "2026-06-10"

@@ -148,6 +148,13 @@ class FiscalService:
         """
         return config.provedor_nfse == "proprio" and resp.status_code == 503
 
+    @staticmethod
+    def _payload_nfse_para(config: "FiscalConfigModel", payload: dict[str, Any]) -> dict[str, Any]:
+        """Payload do provedor: a Focus não recebe ``tributos`` (só o emissor próprio lê)."""
+        if config.provedor_nfse == "proprio":
+            return payload
+        return {k: v for k, v in payload.items() if k != "tributos"}
+
     @classmethod
     @transaction.atomic
     def emit_nfse(
@@ -251,7 +258,7 @@ class FiscalService:
 
         # Chamar Focus
         with cls._make_nfse_client(config) as client:
-            resp = client.emit_nfse(ref, payload)
+            resp = client.emit_nfse(ref, cls._payload_nfse_para(config, payload))
 
         FiscalEvent.objects.create(
             document=doc,
@@ -366,7 +373,7 @@ class FiscalService:
         )
 
         with cls._make_nfse_client(config) as client:
-            resp = client.emit_nfse(ref, payload)
+            resp = client.emit_nfse(ref, cls._payload_nfse_para(config, payload))
 
         FiscalEvent.objects.create(
             document=doc,

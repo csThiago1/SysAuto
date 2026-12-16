@@ -378,3 +378,91 @@ def test_emit_manual_503_mantem_pendente(config_propria, monkeypatch, agendadas)
     assert doc.provedor == "proprio"
     assert config_propria.seq_nfse == 2
     assert len(agendadas) == 1
+
+
+# Chaves do payload enviado à Focus em fb4d688a (antes dos tributos da emissão própria).
+_CHAVES_FOCUS = {
+    "data_emissao", "serie_dps", "numero_dps", "data_competencia", "cnpj_prestador",
+    "inscricao_municipal_prestador", "codigo_municipio_emissora",
+    "codigo_municipio_prestacao", "codigo_opcao_simples_nacional",
+    "regime_especial_tributacao", "razao_social_tomador", "logradouro_tomador",
+    "numero_tomador", "bairro_tomador", "codigo_municipio_tomador", "uf_tomador",
+    "cep_tomador", "codigo_tributacao_nacional_iss", "codigo_nbs", "descricao_servico",
+    "valor_servico", "tributacao_iss", "tipo_retencao_iss", "cpf_tomador",
+}
+
+
+def _fixa_2026(monkeypatch) -> None:
+    from datetime import datetime
+
+    from apps.fiscal.services import manaus_nfse
+
+    monkeypatch.setattr(
+        manaus_nfse,
+        "_agora_manaus",
+        lambda: datetime(2026, 6, 10, 9, 0, tzinfo=manaus_nfse._TZ_MANAUS),
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("regime", [1, 3])
+def test_focus_nao_recebe_tributos_mas_payload_enviado_guarda(
+    fiscal_config, os_particular, monkeypatch, regime
+):
+    _fixa_2026(monkeypatch)
+    fiscal_config.regime_tributario = regime
+    fiscal_config.save(update_fields=["regime_tributario"])
+    enviados: list[dict] = []
+
+    def _emit(self, ref, payload):
+        enviados.append(payload)
+        return _autorizada()
+
+    monkeypatch.setattr(FocusNFeClient, "emit_nfse", _emit)
+    doc = FiscalService.emit_nfse(os_particular, config=fiscal_config)
+    assert set(enviados[0]) == _CHAVES_FOCUS
+    assert "tributos" in doc.payload_enviado
+
+
+@pytest.mark.django_db
+def test_proprio_recebe_tributos_e_reenvio_reconstroi_dps(
+    config_propria, os_particular, monkeypatch, agendadas
+):
+    from apps.fiscal.proprio.dps import montar_dps
+
+    _fixa_2026(monkeypatch)
+    config_propria.regime_tributario = 3
+    config_propria.save(update_fields=["regime_tributario"])
+    enviados: list[dict] = []
+
+    def _emit(self, ref, payload):
+        enviados.append(payload)
+        return _autorizada()
+
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", _emit)
+    doc = FiscalService.emit_nfse(os_particular, config=config_propria)
+    assert "tributos" in enviados[0]
+    dps = montar_dps(doc.payload_enviado, "homologacao")
+    assert dps.validate_xml() == []
+    assert dps.infDPS.IBSCBS.cIndOp == "050101"
+
+
+@pytest.mark.django_db
+def test_regime_normal_em_2027_vira_erro_de_dados_sem_documento(
+    fiscal_config, os_particular, monkeypatch
+):
+    from datetime import datetime
+
+    from apps.fiscal.exceptions import NfseBuilderError
+    from apps.fiscal.services import manaus_nfse
+
+    monkeypatch.setattr(
+        manaus_nfse,
+        "_agora_manaus",
+        lambda: datetime(2027, 1, 5, 9, 0, tzinfo=manaus_nfse._TZ_MANAUS),
+    )
+    fiscal_config.regime_tributario = 3
+    fiscal_config.save(update_fields=["regime_tributario"])
+    with pytest.raises(NfseBuilderError, match="Regras de 2027 ainda não confirmadas"):
+        FiscalService.emit_nfse(os_particular, config=fiscal_config)
+    assert FiscalDocument.objects.count() == 0

@@ -59,11 +59,20 @@ def _competencia(data_emissao: datetime, explicita: Any = None) -> date:
     return data_emissao.astimezone(_TZ_MANAUS).date()
 
 
-def _chaves_tributos(
+def _tributos(
     valor: Decimal, competencia: date, config: "FiscalConfigModel"
 ) -> dict[str, Any]:
-    """Chaves de tributos do payload (regras da DS Car pela competência e pelo regime)."""
-    return tributos_nfse(valor, competencia, int(config.regime_tributario), False).para_payload()
+    """Tributos da DS Car pela competência e regime; só o emissor próprio lê (chave ``tributos``).
+
+    Raises:
+        NfseBuilderError: competência/regime sem regra (ex.: regime normal em 2027).
+    """
+    try:
+        return tributos_nfse(
+            valor, competencia, int(config.regime_tributario), False
+        ).para_payload()
+    except (NotImplementedError, ValueError) as exc:
+        raise NfseBuilderError(str(exc)) from exc
 
 
 def _normalize_lc116(code: str) -> str:
@@ -178,7 +187,7 @@ class ManausNfseBuilder:
             "valor_servico": float(services_total),
             "tributacao_iss": 1,       # 1=tributação no município
             "tipo_retencao_iss": 1,    # 1=não retido
-            **_chaves_tributos(services_total, competencia, config),
+            "tributos": _tributos(services_total, competencia, config),
         }
 
         # Documento do tomador (CPF ou CNPJ)
@@ -256,39 +265,6 @@ class ManausNfseBuilder:
             tomador["inscricao_municipal"] = person.municipal_registration or ""
 
         return tomador
-
-    @classmethod
-    def _get_servico(
-        cls,
-        service_order: "ServiceOrder",
-        config: "FiscalConfigModel",
-        parts_as_service: bool,
-    ) -> dict[str, Any]:
-        """Monta bloco serviço com totais e discriminação."""
-        from decimal import Decimal
-
-        services_total: Decimal = service_order.services_total or Decimal("0")
-        parts_total: Decimal = service_order.parts_total or Decimal("0")
-
-        valor_servicos = services_total + (parts_total if parts_as_service else Decimal("0"))
-        aliquota_iss = config.aliquota_iss_default
-        valor_iss = (valor_servicos * aliquota_iss / Decimal("100")).quantize(Decimal("0.01"))
-        valor_liquido = valor_servicos - valor_iss
-
-        lc116_code = cls._get_lc116_code(service_order.service_type if hasattr(service_order, "service_type") else "")
-        discriminacao = cls._format_discriminacao(service_order, parts_as_service)
-
-        return {
-            "valor_servicos": str(valor_servicos.quantize(Decimal("0.01"))),
-            "valor_iss": str(valor_iss),
-            "valor_liquido_nfse": str(valor_liquido),
-            "aliquota": str(aliquota_iss),
-            "iss_retido": False,
-            "item_lista_servico": lc116_code,
-            "codigo_tributacao_municipio": lc116_code,
-            "discriminacao": discriminacao,
-            "codigo_municipio": MUNICIPIO_IBGE_MANAUS,
-        }
 
     @classmethod
     def _get_rps(cls, ref: str, config: "FiscalConfigModel") -> dict[str, Any]:
@@ -454,7 +430,7 @@ class ManualNfseBuilder:
             "valor_servico": float(valor_servicos),
             "tributacao_iss": 1,
             "tipo_retencao_iss": 1,
-            **_chaves_tributos(valor_servicos, competencia, config),
+            "tributos": _tributos(valor_servicos, competencia, config),
         }
 
         # Documento do tomador

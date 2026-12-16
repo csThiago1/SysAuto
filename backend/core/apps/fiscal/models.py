@@ -339,7 +339,7 @@ class FiscalConfigModel(models.Model):
         max_digits=5,
         decimal_places=2,
         default=2,
-        help_text="Alíquota ISS padrão (%). Manaus: 2%.",
+        help_text="Alíquota ISS padrão (%). Legado: a NFS-e usa a tabela de regras por competência.",
     )
     # Sequenciadores atômicos — NUNCA editar manualmente
     seq_nfse = models.PositiveIntegerField(default=1)

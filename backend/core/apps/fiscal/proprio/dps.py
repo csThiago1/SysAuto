@@ -133,35 +133,37 @@ def dps_id(cod_municipio: str, cnpj: str, serie: str, numero: str) -> str:
 
 
 def _trib_federal(p: dict[str, Any]) -> TctribFederal | None:
-    if not p.get("cst_pis_cofins"):
+    t = p.get("tributos") or {}
+    if not t.get("cst_pis_cofins"):
         return None
     return TctribFederal(
         piscofins=TctribOutrosPisCofins(
-            CST=TstipoCst(p["cst_pis_cofins"]),
+            CST=TstipoCst(t["cst_pis_cofins"]),
             vBCPisCofins=f"{Decimal(str(p['valor_servico'])):.2f}",
-            pAliqPis=p["aliquota_pis"],
-            pAliqCofins=p["aliquota_cofins"],
-            vPis=p["valor_pis"],
-            vCofins=p["valor_cofins"],
+            pAliqPis=t["aliquota_pis"],
+            pAliqCofins=t["aliquota_cofins"],
+            vPis=t["valor_pis"],
+            vCofins=t["valor_cofins"],
             tpRetPisCofins="0",
         )
     )
 
 
 def _tot_trib(p: dict[str, Any]) -> TctribTotal:
-    if "trib_aprox_fed" not in p:
+    t = p.get("tributos")
+    if not t:
         return TctribTotal(indTotTrib=TstipoIndTotTrib.VALUE_0)
     return TctribTotal(
         vTotTrib=TctribTotalMonet(
-            vTotTribFed=p["trib_aprox_fed"],
-            vTotTribEst=p["trib_aprox_est"],
-            vTotTribMun=p["trib_aprox_mun"],
+            vTotTribFed=t["trib_aprox_fed"],
+            vTotTribEst=t["trib_aprox_est"],
+            vTotTribMun=t["trib_aprox_mun"],
         )
     )
 
 
 def _ibscbs(p: dict[str, Any]) -> TcrtcinfoIbscbs | None:
-    g = p.get("ibscbs")
+    g = (p.get("tributos") or {}).get("ibscbs")
     if not g:
         return None
     return TcrtcinfoIbscbs(
