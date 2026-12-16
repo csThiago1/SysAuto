@@ -132,6 +132,26 @@ def test_consulta_usa_cache_por_municipio_e_competencia(config_propria, monkeypa
 
 
 @pytest.mark.django_db
+def test_cache_separa_ambientes(config_propria, monkeypatch) -> None:
+    monkeypatch.setattr(
+        NfseNacionalEmissor, "consultar_retencoes", lambda self, m, c: {CNPJ_NA_LISTA}
+    )
+    consultar_retencoes(config_propria)(MANAUS, COMP)
+    assert cache.get("nfse_retencoes:homologacao:1302603:2026-06") == [CNPJ_NA_LISTA]
+    assert cache.get("nfse_retencoes:producao:1302603:2026-06") is None
+
+
+def test_certificado_invalido_mantem_a_propria_mensagem() -> None:
+    from apps.fiscal.proprio.certificado import CertificadoInvalido
+
+    def _cert(municipio, competencia):
+        raise CertificadoInvalido("Certificado vencido.")
+
+    with pytest.raises(CertificadoInvalido, match="vencido"):
+        iss_retido(CNPJ_NA_LISTA, MANAUS, COMP, _cert)
+
+
+@pytest.mark.django_db
 def test_falha_nao_e_guardada_no_cache(config_propria, monkeypatch) -> None:
     def _quebra(self, municipio, competencia):
         raise ValueError("ilegível")
@@ -188,14 +208,14 @@ def test_builder_seguradora_manaus_na_lista_retem(
     config_propria.regime_tributario = 3
     config_propria.save(update_fields=["regime_tributario"])
     os = _os_seguradora(os_particular, CNPJ_NA_LISTA, MANAUS)
-    cache.set("nfse_retencoes:1302603:2026-06", [CNPJ_NA_LISTA])
+    cache.set("nfse_retencoes:homologacao:1302603:2026-06", [CNPJ_NA_LISTA])
     p = ManausNfseBuilder.build(os, config_propria, "ref-teste")
     assert p["tipo_retencao_iss"] == 2
     assert p["tributos"]["valor_liquido"] == "237.50"  # 250,00 - ISS 12,50
     assert p["numero_pedido"] == "99887766"
     assert p["descricao_servico"] == (
         "O.S. NR. 9801 VEÍCULO: PRP9801 - FIAT - TORO SINISTRO: 99887766 "
-        "CLIENTE: Cliente Fiscal Proprio"
+        "CLIENTE: CLIENTE FISCAL PROPRIO"
     )
 
 
@@ -261,7 +281,7 @@ def test_builder_particular_sem_pedido(fiscal_config, os_particular, monkeypatch
     p = ManausNfseBuilder.build(os_particular, fiscal_config, "ref-teste")
     assert "numero_pedido" not in p
     assert p["descricao_servico"] == (
-        "O.S. NR. 9801 VEÍCULO: PRP9801 -  -  CLIENTE: Cliente Fiscal Proprio"
+        "O.S. NR. 9801 VEÍCULO: PRP9801 CLIENTE: CLIENTE FISCAL PROPRIO"
     )
 
 

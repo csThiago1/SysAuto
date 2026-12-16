@@ -26,7 +26,6 @@ _MSG_SINISTRO = "Informe o número do sinistro antes de emitir a nota."
 _MSG_RETENCAO = (
     "Não foi possível confirmar a retenção de ISS do tomador; confirme antes de emitir."
 )
-_MARCADOR = re.compile(r"\[.*\]")
 
 
 def exige_sinistro(tipo: TipoNota) -> bool:
@@ -35,9 +34,11 @@ def exige_sinistro(tipo: TipoNota) -> bool:
 
 
 def sinistro_valido(valor: str | None) -> bool:
-    """False se vazio, só X ("XX") ou marcador de modelo entre colchetes ("[Nº]")."""
+    """Número de sinistro real: tem dígito, sem colchetes e não é só X ("XX", "Nº XX")."""
     texto = (valor or "").strip()
-    return bool(texto) and not _MARCADOR.search(texto) and set(texto.upper()) != {"X"}
+    if "[" in texto or "]" in texto or not any(c.isdigit() for c in texto):
+        return False
+    return set(re.sub(r"[^A-Za-z0-9]", "", texto).upper()) != {"X"}
 
 
 def descricao_nfse(
@@ -57,14 +58,18 @@ def descricao_nfse(
     sinistro = (getattr(os, "casualty_number", "") or "").strip()
     if exige_sinistro(tipo) and not sinistro_valido(sinistro):
         raise FiscalValidationError(_MSG_SINISTRO)
-    veiculo = f"O.S. NR. {os.number} VEÍCULO: {os.plate} - {os.make} - {os.model}"
+    partes = [os.plate, getattr(os, "make", ""), getattr(os, "model", "")]
+    dados = " - ".join(p.strip() for p in partes if p and p.strip())
+    veiculo = f"O.S. NR. {os.number} VEÍCULO: {dados}"
     if tipo == "seguradora":
-        return f"{veiculo} SINISTRO: {sinistro} CLIENTE: {nome_cliente}"
-    if tipo == "franquia":
-        return f"FRANQUIA REF. SINISTRO {sinistro} {seguradora or ''} - {veiculo}"
-    if tipo == "complemento":
-        return f"COMPLEMENTO PARTICULAR - SERVIÇOS NÃO COBERTOS PELO SEGURO - {veiculo}"
-    return f"{veiculo} CLIENTE: {nome_cliente}"
+        texto = f"{veiculo} SINISTRO: {sinistro} CLIENTE: {nome_cliente}"
+    elif tipo == "franquia":
+        texto = f"FRANQUIA REF. SINISTRO {sinistro} {seguradora or ''} - {veiculo}"
+    elif tipo == "complemento":
+        texto = f"COMPLEMENTO PARTICULAR - SERVIÇOS NÃO COBERTOS PELO SEGURO - {veiculo}"
+    else:
+        texto = f"{veiculo} CLIENTE: {nome_cliente}"
+    return texto.upper()
 
 
 def iss_retido(
@@ -89,6 +94,8 @@ def iss_retido(
         return False
     try:
         return doc in consultar(MUNICIPIO_MANAUS, competencia)
+    except FiscalValidationError:
+        raise  # ex.: CertificadoInvalido, com a própria mensagem
     except Exception as exc:  # noqa: BLE001 - qualquer falha da consulta bloqueia a emissão
         logger.warning("Consulta de retenção do ISS falhou: %s", type(exc).__name__)
         raise FiscalValidationError(_MSG_RETENCAO) from exc
@@ -100,7 +107,7 @@ def consultar_retencoes(config: "FiscalConfigModel") -> Callable[[str, date], se
     def consultar(municipio: str, competencia: date) -> set[str]:
         from apps.fiscal.proprio.nfse_nacional import NfseNacionalEmissor
 
-        chave = f"nfse_retencoes:{municipio}:{competencia:%Y-%m}"
+        chave = f"nfse_retencoes:{config.environment}:{municipio}:{competencia:%Y-%m}"
         guardado = cache.get(chave)
         if guardado is not None:
             return set(guardado)

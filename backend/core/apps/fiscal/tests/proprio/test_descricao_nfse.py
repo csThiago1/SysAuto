@@ -44,7 +44,13 @@ def test_modelo_particular() -> None:
 
 
 @pytest.mark.parametrize("tipo", ["seguradora", "franquia"])
-@pytest.mark.parametrize("ruim", ["", "  ", "XX", "xxxx", "[Nº]", "[SINISTRO]", None])
+@pytest.mark.parametrize(
+    "ruim",
+    [
+        "", "  ", "XX", "xxxx", "[Nº]", "[SINISTRO]", None, "Nº XX", "N° XX", "Nº", "X X",
+        "X-X", "XXX.XXX", "[Nº", "N/A", "-", "...", "SINISTRO",
+    ],
+)
 def test_sinistro_invalido_bloqueia_seguradora_e_franquia(tipo: str, ruim) -> None:
     assert exige_sinistro(tipo) and not sinistro_valido(ruim)
     os = SimpleNamespace(**{**vars(_OS), "casualty_number": ruim})
@@ -60,4 +66,12 @@ def test_sinistro_nao_e_exigido_fora_de_seguradora_e_franquia(tipo: str) -> None
 
 
 def test_sinistro_valido() -> None:
-    assert sinistro_valido("99887766") and sinistro_valido("AB-12/3")
+    for ok in ("99887766", "AB-12/3", "3101234567", "53.21.2026.0001234", "AUTO-2026/123456"):
+        assert sinistro_valido(ok)
+
+
+def test_descricao_em_maiusculas_e_sem_partes_vazias() -> None:
+    os = SimpleNamespace(number=9, plate="abc1d23", make="", model="Toro", casualty_number="1")
+    assert descricao_nfse("particular", os, "Maria da Silva", None) == (
+        "O.S. NR. 9 VEÍCULO: ABC1D23 - TORO CLIENTE: MARIA DA SILVA"
+    )
