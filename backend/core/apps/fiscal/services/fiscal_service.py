@@ -150,10 +150,10 @@ class FiscalService:
 
     @staticmethod
     def _payload_nfse_para(config: "FiscalConfigModel", payload: dict[str, Any]) -> dict[str, Any]:
-        """Payload do provedor: a Focus não recebe ``tributos`` (só o emissor próprio lê)."""
+        """Payload do provedor: a Focus não recebe o que só a DPS própria lê."""
         if config.provedor_nfse == "proprio":
             return payload
-        return {k: v for k, v in payload.items() if k != "tributos"}
+        return {k: v for k, v in payload.items() if k not in ("tributos", "numero_pedido")}
 
     @classmethod
     @transaction.atomic

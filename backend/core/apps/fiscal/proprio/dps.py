@@ -27,6 +27,7 @@ from nfelib.nfse.bindings.v1_0.tipos_complexos_v1_01 import (
     TctribTotalMonet,
     Tcendereco,
     TcinfDps,
+    TcinfoCompl,
     TcinfoPessoa,
     TcinfoPrestador,
     TcinfoTributacao,
@@ -175,6 +176,11 @@ def _ibscbs(p: dict[str, Any]) -> TcrtcinfoIbscbs | None:
     )
 
 
+def _info_compl(p: dict[str, Any]) -> TcinfoCompl | None:
+    pedido = _opcional(p.get("numero_pedido"))
+    return TcinfoCompl(xPed=pedido) if pedido else None
+
+
 def _pessoa_tomador(p: dict[str, Any]) -> TcinfoPessoa:
     cpf = _opcional(_digitos(p.get("cpf_tomador")))
     cnpj = _opcional(_digitos(p.get("cnpj_tomador")))
@@ -248,6 +254,7 @@ def montar_dps(payload: dict[str, Any], ambiente: Ambiente) -> Dps:
                 cNBS=_opcional(p.get("codigo_nbs")),
                 xDescServ=p["descricao_servico"],
             ),
+            infoCompl=_info_compl(p),
         ),
         valores=TcinfoValores(
             vServPrest=TcvservPrest(vServ=f"{float(p['valor_servico']):.2f}"),

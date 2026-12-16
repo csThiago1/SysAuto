@@ -24,6 +24,7 @@ import logging
 import os
 import tempfile
 import time
+from datetime import date
 from typing import Any, Literal
 
 import requests
@@ -53,6 +54,9 @@ URL_ADN = {
     "producao": "https://adn.nfse.gov.br",
     "homologacao": "https://adn.producaorestrita.nfse.gov.br",
 }
+# Parametrização municipal de retenções do ISS (base ADN, competência AAAA-MM-01):
+# host, caminho e formato da resposta a CONFIRMAR NA HOMOLOGAÇÃO (Task 9).
+CAMINHO_RETENCOES = "/parametrizacao/{municipio}/{competencia}/retencoes"
 ALGORITMO_ASSINATURA: Literal["sha1", "sha256"] = "sha1"
 CODIGOS_DUPLICIDADE = frozenset({"E0014"})
 TIMEOUT = (10, 60)  # (conexão, leitura) em segundos
@@ -108,6 +112,29 @@ def _erros(corpo: dict[str, Any], status: int) -> list[dict[str, str]]:
     if not saida:
         saida.append({"codigo": f"HTTP_{status}", "mensagem": "A Sefin recusou a requisição."})
     return saida
+
+
+def _cnpjs_retencao(corpo: Any) -> set[str]:
+    """CNPJs (14 dígitos) de uma lista de strings ou de objetos ``cnpj``/``CNPJ``.
+
+    Raises:
+        ValueError: formato que não é nenhum dos dois (nunca devolve lista parcial).
+    """
+    if isinstance(corpo, dict):
+        listas = [v for v in corpo.values() if isinstance(v, list)]
+        if len(listas) != 1:
+            raise ValueError("Resposta de retenções sem lista de CNPJs.")
+        corpo = listas[0]
+    if not isinstance(corpo, list):
+        raise ValueError("Resposta de retenções em formato inesperado.")
+    cnpjs = set()
+    for item in corpo:
+        bruto = item.get("cnpj") or item.get("CNPJ") if isinstance(item, dict) else item
+        cnpj = _digitos(bruto)
+        if len(cnpj) != 14:
+            raise ValueError("CNPJ inválido na resposta de retenções.")
+        cnpjs.add(cnpj)
+    return cnpjs
 
 
 def _numero_e_chave(xml: bytes) -> tuple[str, str]:
@@ -199,6 +226,21 @@ class NfseNacionalEmissor:
         return self._session.request(
             metodo, f"{self.base}{caminho}", json=json, timeout=TIMEOUT
         )
+
+    def consultar_retencoes(self, municipio: str, competencia: date) -> set[str]:
+        """CNPJs que retêm o ISS no município na competência (só dígitos).
+
+        Raises:
+            ValueError: HTTP diferente de 200 ou corpo ilegível (o chamador bloqueia a emissão).
+            requests.RequestException: falha de rede.
+        """
+        caminho = CAMINHO_RETENCOES.format(
+            municipio=municipio, competencia=competencia.replace(day=1).isoformat()
+        )
+        r = self._session.request("GET", f"{URL_ADN[self.ambiente]}{caminho}", timeout=TIMEOUT)
+        if r.status_code != 200:
+            raise ValueError(f"Parametrização de retenções devolveu HTTP {r.status_code}.")
+        return _cnpjs_retencao(r.json())
 
     # ── armazenamento e tradução ────────────────────────────────────────────────
 

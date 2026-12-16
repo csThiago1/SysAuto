@@ -16,6 +16,13 @@ _TZ_MANAUS = zoneinfo.ZoneInfo("America/Manaus")
 
 from apps.fiscal.exceptions import NfseBuilderError
 from apps.fiscal.proprio.regras_nfse import tributos_nfse
+from apps.fiscal.proprio.retencao_iss import (
+    TipoNota,
+    consultar_retencoes,
+    descricao_nfse,
+    exige_sinistro,
+    iss_retido,
+)
 
 if TYPE_CHECKING:
     from apps.fiscal.models import FiscalConfigModel
@@ -59,8 +66,17 @@ def _competencia(data_emissao: datetime, explicita: Any = None) -> date:
     return data_emissao.astimezone(_TZ_MANAUS).date()
 
 
+def _retido(
+    config: "FiscalConfigModel", doc: str, municipio: str, competencia: date
+) -> bool:
+    """ISS retido pelo tomador? Só o emissor próprio consulta; a Focus segue como não retido."""
+    if config.provedor_nfse != "proprio":
+        return False
+    return iss_retido(doc, municipio, competencia, consultar_retencoes(config))
+
+
 def _tributos(
-    valor: Decimal, competencia: date, config: "FiscalConfigModel"
+    valor: Decimal, competencia: date, config: "FiscalConfigModel", retido: bool
 ) -> dict[str, Any]:
     """Tributos da DS Car pela competência e regime; só o emissor próprio lê (chave ``tributos``).
 
@@ -69,7 +85,7 @@ def _tributos(
     """
     try:
         return tributos_nfse(
-            valor, competencia, int(config.regime_tributario), False
+            valor, competencia, int(config.regime_tributario), retido
         ).para_payload()
     except (NotImplementedError, ValueError) as exc:
         raise NfseBuilderError(str(exc)) from exc
@@ -145,7 +161,15 @@ class ManausNfseBuilder:
         lc116_code = cls._get_lc116_code(
             service_order.service_type if hasattr(service_order, "service_type") else ""
         )
-        discriminacao = cls._format_discriminacao(service_order, parts_as_service)
+        tipo = cls._tipo_nota(service_order, person)
+        discriminacao = descricao_nfse(
+            tipo,
+            service_order,
+            service_order.customer_name or "",
+            cls._nome_seguradora(service_order),
+        )
+        municipio_tomador = address.municipio_ibge or MUNICIPIO_IBGE_MANAUS
+        retido = _retido(config, doc.value, municipio_tomador, competencia)
 
         # ── Simples Nacional ────────────────────────────────────────────
         # codigo_opcao_simples_nacional: 1=não optante, 2=optante ME/EPP, 3=MEI
@@ -177,7 +201,7 @@ class ManausNfseBuilder:
             "logradouro_tomador": address.street or "",
             "numero_tomador": address.number or "S/N",
             "bairro_tomador": address.neighborhood or "",
-            "codigo_municipio_tomador": address.municipio_ibge or MUNICIPIO_IBGE_MANAUS,
+            "codigo_municipio_tomador": municipio_tomador,
             "uf_tomador": address.state or "AM",
             "cep_tomador": (address.zip_code or "").replace("-", ""),
             # Serviço
@@ -186,9 +210,12 @@ class ManausNfseBuilder:
             "descricao_servico": discriminacao[:2000],
             "valor_servico": float(services_total),
             "tributacao_iss": 1,       # 1=tributação no município
-            "tipo_retencao_iss": 1,    # 1=não retido
-            "tributos": _tributos(services_total, competencia, config),
+            "tipo_retencao_iss": 2 if retido else 1,  # 1=não retido, 2=retido pelo tomador
+            "tributos": _tributos(services_total, competencia, config, retido),
         }
+        if exige_sinistro(tipo):
+            # Número do pedido da DPS (xPed): só o emissor próprio lê, a Focus não recebe.
+            payload["numero_pedido"] = service_order.casualty_number.strip()
 
         # Documento do tomador (CPF ou CNPJ)
         if doc.doc_type == TipoDocumento.CPF:
@@ -286,50 +313,23 @@ class ManausNfseBuilder:
         """Mapeia tipo de serviço para item LC 116 (§9.1) em formato 6 dígitos."""
         return _normalize_lc116(_LC116_MAP.get((os_type or "").lower(), _LC116_DEFAULT))
 
-    @classmethod
-    def _format_discriminacao(
-        cls,
-        service_order: "ServiceOrder",
-        parts_as_service: bool,
-    ) -> str:
-        """Texto livre da NFS-e (máx 2000 chars).
+    @staticmethod
+    def _nome_seguradora(service_order: "ServiceOrder") -> str | None:
+        """Nome operacional da seguradora da OS (fantasia, senão razão social)."""
+        seguradora = service_order.insurer if service_order.customer_type == "insurer" else None
+        return (seguradora.trade_name or seguradora.name) if seguradora else None
 
-        Inclui: número da OS, itens de mão-de-obra, peças (se parts_as_service=True).
-        Trunca com aviso de log se necessário.
+    @staticmethod
+    def _tipo_nota(service_order: "ServiceOrder", tomador: "Person") -> TipoNota:
+        """Tipo da nota: OS sem seguradora = particular; com seguradora, o tomador decide.
+
+        Tomador igual ao cliente da OS (o segurado) é a franquia; qualquer outro é a seguradora.
+        O faturamento só emite NFS-e de serviços da seguradora ou do particular; a nota de
+        "complemento particular" ainda não tem como ser distinguida da franquia.
         """
-        lines: list[str] = [f"OS #{service_order.number}"]
-
-        # Itens de mão-de-obra
-        try:
-            for item in service_order.labor_items.all():
-                unit = getattr(item, "unit_price", None) or getattr(item, "price", 0)
-                qty = getattr(item, "quantity", 1)
-                name = getattr(item, "service_name", None) or getattr(item, "description", "Serviço")
-                lines.append(f"Serv: {name} x{qty} = R${float(unit * qty):.2f}")
-        except Exception:
-            pass
-
-        # Peças (se forem incluídas na NFS-e)
-        if parts_as_service:
-            try:
-                for item in service_order.parts.all():
-                    unit = getattr(item, "unit_price", None) or getattr(item, "price", 0)
-                    qty = getattr(item, "quantity", 1)
-                    name = getattr(item, "part_name", None) or getattr(item, "description", "Peça")
-                    lines.append(f"Peca: {name} x{qty} = R${float(unit * qty):.2f}")
-            except Exception:
-                pass
-
-        text = " | ".join(lines)
-        if len(text) > _MAX_DISCRIMINACAO_CHARS:
-            logger.warning(
-                "ManausNfseBuilder: discriminacao truncada de %d para %d chars (OS #%s)",
-                len(text),
-                _MAX_DISCRIMINACAO_CHARS,
-                service_order.number,
-            )
-            text = text[:_MAX_DISCRIMINACAO_CHARS]
-        return text
+        if service_order.customer_type != "insurer" or not service_order.insurer_id:
+            return "particular"
+        return "franquia" if tomador.pk == service_order.customer_id else "seguradora"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -395,6 +395,8 @@ class ManualNfseBuilder:
 
         is_simples = str(config.regime_tributario) == "1"
         codigo_opcao_sn = "2" if is_simples else "1"
+        municipio_tomador = address.municipio_ibge or MUNICIPIO_IBGE_MANAUS
+        retido = _retido(config, doc.value, municipio_tomador, competencia)
 
         # Extrair numero sequencial da ref para numero_dps
         try:
@@ -420,7 +422,7 @@ class ManualNfseBuilder:
             "logradouro_tomador": address.street or "",
             "numero_tomador": address.number or "S/N",
             "bairro_tomador": address.neighborhood or "",
-            "codigo_municipio_tomador": address.municipio_ibge or MUNICIPIO_IBGE_MANAUS,
+            "codigo_municipio_tomador": municipio_tomador,
             "uf_tomador": address.state or "AM",
             "cep_tomador": (address.zip_code or "").replace("-", ""),
             # Serviço
@@ -429,8 +431,8 @@ class ManualNfseBuilder:
             "descricao_servico": discriminacao,
             "valor_servico": float(valor_servicos),
             "tributacao_iss": 1,
-            "tipo_retencao_iss": 1,
-            "tributos": _tributos(valor_servicos, competencia, config),
+            "tipo_retencao_iss": 2 if retido else 1,
+            "tributos": _tributos(valor_servicos, competencia, config, retido),
         }
 
         # Documento do tomador
