@@ -176,7 +176,7 @@ def test_nfe_continua_na_focus(config_propria, monkeypatch):
 def test_apply_focus_data_chave_50_sem_corte_e_pendente_mapeado():
     from apps.fiscal.services.fiscal_service import _FOCUS_STATUS_MAP
 
-    doc = FiscalDocument(status="authorized", key="")
+    doc = FiscalDocument(status="authorized", key="", provedor="proprio")
     FiscalService._apply_focus_data(doc, {"chave_nfse": CHAVE, "numero_nfse": "77"})
     assert doc.key == CHAVE
     assert _FOCUS_STATUS_MAP["pendente"] == "pending"
@@ -406,7 +406,7 @@ def _fixa_2026(monkeypatch) -> None:
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("regime", [1, 3])
-def test_focus_nao_recebe_tributos_mas_payload_enviado_guarda(
+def test_focus_nao_recebe_nem_guarda_tributos(
     fiscal_config, os_particular, monkeypatch, regime
 ):
     _fixa_2026(monkeypatch)
@@ -421,7 +421,7 @@ def test_focus_nao_recebe_tributos_mas_payload_enviado_guarda(
     monkeypatch.setattr(FocusNFeClient, "emit_nfse", _emit)
     doc = FiscalService.emit_nfse(os_particular, config=fiscal_config)
     assert set(enviados[0]) == _CHAVES_FOCUS
-    assert "tributos" in doc.payload_enviado
+    assert "tributos" not in doc.payload_enviado
 
 
 @pytest.mark.django_db
@@ -447,13 +447,9 @@ def test_proprio_recebe_tributos_e_reenvio_reconstroi_dps(
     assert dps.infDPS.IBSCBS.cIndOp == "050101"
 
 
-@pytest.mark.django_db
-def test_regime_normal_em_2027_vira_erro_de_dados_sem_documento(
-    fiscal_config, os_particular, monkeypatch
-):
+def _fixa_2027(monkeypatch) -> None:
     from datetime import datetime
 
-    from apps.fiscal.exceptions import NfseBuilderError
     from apps.fiscal.services import manaus_nfse
 
     monkeypatch.setattr(
@@ -461,8 +457,36 @@ def test_regime_normal_em_2027_vira_erro_de_dados_sem_documento(
         "_agora_manaus",
         lambda: datetime(2027, 1, 5, 9, 0, tzinfo=manaus_nfse._TZ_MANAUS),
     )
+
+
+@pytest.mark.django_db
+def test_regime_normal_em_2027_vira_erro_de_dados_sem_documento(
+    config_propria, os_particular, monkeypatch
+):
+    from apps.fiscal.exceptions import NfseBuilderError
+
+    _fixa_2027(monkeypatch)
+    config_propria.regime_tributario = 3
+    config_propria.save(update_fields=["regime_tributario"])
+    with pytest.raises(NfseBuilderError, match="Regras de 2027 ainda não confirmadas"):
+        FiscalService.emit_nfse(os_particular, config=config_propria)
+    assert FiscalDocument.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_focus_regime_normal_em_2027_emite_normalmente(
+    fiscal_config, os_particular, monkeypatch
+):
+    _fixa_2027(monkeypatch)
     fiscal_config.regime_tributario = 3
     fiscal_config.save(update_fields=["regime_tributario"])
-    with pytest.raises(NfseBuilderError, match="Regras de 2027 ainda não confirmadas"):
-        FiscalService.emit_nfse(os_particular, config=fiscal_config)
-    assert FiscalDocument.objects.count() == 0
+    monkeypatch.setattr(FocusNFeClient, "emit_nfse", lambda self, ref, payload: _autorizada())
+    doc = FiscalService.emit_nfse(os_particular, config=fiscal_config)
+    assert doc.provedor == "focus"
+
+
+@pytest.mark.django_db
+def test_focus_chave_nfse_nao_toca_a_key_do_jeito_novo():
+    doc = FiscalDocument(status="authorized", key="", provedor="focus")
+    FiscalService._apply_focus_data(doc, {"chave_nfse": "NFS" + "1" * 50, "numero_nfse": "77"})
+    assert doc.key == "77"

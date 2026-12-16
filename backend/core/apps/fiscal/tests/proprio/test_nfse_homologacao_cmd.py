@@ -105,3 +105,15 @@ def test_cancelar_nao_cancela_rejeitada(tenant, config_propria, monkeypatch, can
     with pytest.raises(CommandError, match="dados ruins"):
         _roda(tenant, "cancelar")
     assert cancelamentos == []
+
+
+def test_tomador_com_cnpj_mascarado_nao_duplica_pessoa(tenant, config_propria, monkeypatch):
+    from apps.persons.models import Person, PersonDocument
+
+    pessoa = Person.objects.create(person_kind="PJ", full_name="Emissor")
+    PersonDocument.objects.create(
+        person=pessoa, doc_type="CNPJ", value="12.345.678/0001-95", is_primary=True
+    )
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", lambda self, ref, p: _autorizada())
+    _roda(tenant)
+    assert PersonDocument.objects.filter(doc_type="CNPJ").count() == 1

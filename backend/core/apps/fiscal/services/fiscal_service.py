@@ -1053,10 +1053,9 @@ class FiscalService:
         chave_raw = data.get("chave_nfe", "") or ""
         if chave_raw.startswith("NFe"):
             chave_raw = chave_raw[3:]
-        # NFS-e nacional: chave de 50 dígitos, sem corte.
-        doc.key = (
-            data.get("chave_nfse", "") or chave_raw[:44] or data.get("numero_nfse", "") or ""
-        )
+        # Chave de 50 dígitos só do emissor próprio; Focus mantém o formato anterior.
+        chave_nfse = data.get("chave_nfse", "") if doc.provedor == "proprio" else ""
+        doc.key = chave_nfse or chave_raw[:44] or data.get("numero_nfse", "") or ""
 
         doc.number = data.get("numero_nfse", "") or data.get("numero", "") or ""
 

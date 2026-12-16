@@ -211,8 +211,9 @@ class ManausNfseBuilder:
             "valor_servico": float(services_total),
             "tributacao_iss": 1,       # 1=tributação no município
             "tipo_retencao_iss": 2 if retido else 1,  # 1=não retido, 2=retido pelo tomador
-            "tributos": _tributos(services_total, competencia, config, retido),
         }
+        if config.provedor_nfse == "proprio":
+            payload["tributos"] = _tributos(services_total, competencia, config, retido)
         if exige_sinistro(tipo):
             # Número do pedido da DPS (xPed): só o emissor próprio lê, a Focus não recebe.
             payload["numero_pedido"] = service_order.casualty_number.strip()
@@ -432,8 +433,9 @@ class ManualNfseBuilder:
             "valor_servico": float(valor_servicos),
             "tributacao_iss": 1,
             "tipo_retencao_iss": 2 if retido else 1,
-            "tributos": _tributos(valor_servicos, competencia, config, retido),
         }
+        if config.provedor_nfse == "proprio":
+            payload["tributos"] = _tributos(valor_servicos, competencia, config, retido)
 
         # Documento do tomador
         if doc.doc_type == TipoDocumento.CPF:

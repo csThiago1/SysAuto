@@ -68,3 +68,8 @@ weasyprint==63.1
 # ── ETL / Migração legado ──────────────────────────────────────────────────
 xlrd==2.0.1             # Leitura de arquivos .xls (Databox export)
 pywebpush==2.0.3
+
+# ─── Emissão própria de NFS-e (certificado A1, TLS mútuo, XML) ───────────────
+cryptography==51.0.1
+requests==2.34.2
+lxml==6.1.1

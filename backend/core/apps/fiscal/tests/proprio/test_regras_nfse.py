@@ -12,6 +12,13 @@ from apps.fiscal.services.manaus_nfse import ManausNfseBuilder, ManualNfseBuilde
 D = Decimal
 
 
+@pytest.fixture
+def propria(fiscal_config, monkeypatch):
+    """Emissor próprio (só ele recebe ``tributos``), sem consulta de retenção na rede."""
+    fiscal_config.provedor_nfse = "proprio"
+    monkeypatch.setattr(manaus_nfse, "consultar_retencoes", lambda config: set())
+
+
 def _normal(valor: str = "1000.00", competencia: date = date(2026, 6, 10), retido=False):
     return tributos_nfse(D(valor), competencia, 3, retido)
 
@@ -73,7 +80,7 @@ def test_regra_pela_competencia_nao_pela_emissao() -> None:
 
 
 @pytest.mark.django_db
-def test_manual_competencia_explicita_vence_a_data_de_emissao(fiscal_config, os_particular):
+def test_manual_competencia_explicita_vence_a_data_de_emissao(fiscal_config, os_particular, propria):
     fiscal_config.regime_tributario = 3
     fiscal_config.save(update_fields=["regime_tributario"])
     payload = ManualNfseBuilder.build(
@@ -114,7 +121,7 @@ def _payload_regime(fiscal_config, os_particular, regime: int, monkeypatch) -> d
 
 
 @pytest.mark.django_db
-def test_dps_regime_normal_tem_tribfed_e_ibscbs(fiscal_config, os_particular, monkeypatch):
+def test_dps_regime_normal_tem_tribfed_e_ibscbs(fiscal_config, os_particular, monkeypatch, propria):
     payload = _payload_regime(fiscal_config, os_particular, 3, monkeypatch)
     dps = montar_dps(payload, "homologacao")
     assert dps.validate_xml() == []
@@ -134,7 +141,7 @@ def test_dps_regime_normal_tem_tribfed_e_ibscbs(fiscal_config, os_particular, mo
 
 
 @pytest.mark.django_db
-def test_dps_simples_sem_ibscbs(fiscal_config, os_particular, monkeypatch):
+def test_dps_simples_sem_ibscbs(fiscal_config, os_particular, monkeypatch, propria):
     payload = _payload_regime(fiscal_config, os_particular, 1, monkeypatch)
     dps = montar_dps(payload, "homologacao")
     assert dps.validate_xml() == []
@@ -153,7 +160,7 @@ def test_builder_usa_nbs_120013110(fiscal_config, os_particular) -> None:
 
 @pytest.mark.django_db
 def test_builder_aliquota_iss_vem_da_tabela_nao_da_config(
-    fiscal_config, os_particular, monkeypatch
+    fiscal_config, os_particular, monkeypatch, propria
 ) -> None:
     fiscal_config.aliquota_iss_default = D("2.00")
     payload = _payload_regime(fiscal_config, os_particular, 3, monkeypatch)

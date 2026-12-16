@@ -81,15 +81,17 @@ class Command(BaseCommand):
         from apps.persons.models import Person, PersonAddress, PersonDocument
         from apps.persons.utils import sha256_hex
 
+        d = "".join(c for c in config.cnpj if c.isdigit())
+        formas = {d, f"{d[:2]}.{d[2:5]}.{d[5:8]}/{d[8:12]}-{d[12:]}"}  # com e sem máscara
         achado = PersonDocument.objects.filter(
-            doc_type="CNPJ", value_hash=sha256_hex(config.cnpj)
+            doc_type="CNPJ", value_hash__in={sha256_hex(f) for f in formas}
         ).first()
         pessoa = achado.person if achado else Person.objects.create(
             person_kind="PJ", full_name=config.razao_social
         )
         if not achado:
             PersonDocument.objects.create(
-                person=pessoa, doc_type="CNPJ", value=config.cnpj, is_primary=True
+                person=pessoa, doc_type="CNPJ", value=d, is_primary=True
             )
         if not pessoa.addresses.filter(municipio_ibge__gt="").exists():
             e = config.endereco or {}
