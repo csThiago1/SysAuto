@@ -2,12 +2,14 @@
 
 Converte o dicionário flat do ``ManausNfseBuilder`` (mesmo usado no Focus NF-e) nos
 bindings da nfelib. A ordem dos elementos é dada pela ordem dos campos do binding, e a
-validação contra o XSD fica em ``validate_xml()``. IBS/CBS fica fora deste módulo.
+validação contra o XSD fica em ``validate_xml()``. No grupo IBSCBS da DPS vão só os
+códigos (cIndOp, CST, cClassTrib); os valores de IBS/CBS são calculados pela Sefin.
 """
 import os
 import re
 import zoneinfo
 from datetime import datetime
+from decimal import Decimal
 from typing import Any, Literal
 
 import nfelib
@@ -17,6 +19,12 @@ from nfelib.nfse.bindings.v1_0.ped_reg_evento_v1_01 import PedRegEvento
 from nfelib.nfse.bindings.v1_0.tipos_complexos_v1_01 import (
     Tccserv,
     TcenderNac,
+    TcrtcinfoIbscbs,
+    TcrtcinfoTribIbscbs,
+    TcrtcinfoValoresIbscbs,
+    TctribFederal,
+    TctribOutrosPisCofins,
+    TctribTotalMonet,
     Tcendereco,
     TcinfDps,
     TcinfoPessoa,
@@ -42,6 +50,8 @@ from nfelib.nfse.bindings.v1_0.tipos_simples_v1_01 import (
     TsemitenteDps,
     TsopSimpNac,
     TsregEspTrib,
+    TsrtcindDest,
+    TstipoCst,
     TsrtcfinNfse,
     TstipoAmbiente,
     TstipoIndTotTrib,
@@ -120,6 +130,47 @@ def dps_id(cod_municipio: str, cnpj: str, serie: str, numero: str) -> str:
         ``"DPS" + município + "2" + CNPJ + série(5) + número(15)``.
     """
     return f"DPS{cod_municipio}2{cnpj}{str(serie).zfill(5)}{str(numero).zfill(15)}"
+
+
+def _trib_federal(p: dict[str, Any]) -> TctribFederal | None:
+    if not p.get("cst_pis_cofins"):
+        return None
+    return TctribFederal(
+        piscofins=TctribOutrosPisCofins(
+            CST=TstipoCst(p["cst_pis_cofins"]),
+            vBCPisCofins=f"{Decimal(str(p['valor_servico'])):.2f}",
+            pAliqPis=p["aliquota_pis"],
+            pAliqCofins=p["aliquota_cofins"],
+            vPis=p["valor_pis"],
+            vCofins=p["valor_cofins"],
+            tpRetPisCofins="0",
+        )
+    )
+
+
+def _tot_trib(p: dict[str, Any]) -> TctribTotal:
+    if "trib_aprox_fed" not in p:
+        return TctribTotal(indTotTrib=TstipoIndTotTrib.VALUE_0)
+    return TctribTotal(
+        vTotTrib=TctribTotalMonet(
+            vTotTribFed=p["trib_aprox_fed"],
+            vTotTribEst=p["trib_aprox_est"],
+            vTotTribMun=p["trib_aprox_mun"],
+        )
+    )
+
+
+def _ibscbs(p: dict[str, Any]) -> TcrtcinfoIbscbs | None:
+    g = p.get("ibscbs")
+    if not g:
+        return None
+    return TcrtcinfoIbscbs(
+        cIndOp=g["cind_op"],
+        indDest=TsrtcindDest.VALUE_0,
+        valores=TcrtcinfoValoresIbscbs(
+            trib=TcrtcinfoTribIbscbs(CST=g["cst"], cClassTrib=g["cclasstrib"])
+        ),
+    )
 
 
 def _pessoa_tomador(p: dict[str, Any]) -> TcinfoPessoa:
@@ -203,9 +254,11 @@ def montar_dps(payload: dict[str, Any], ambiente: Ambiente) -> Dps:
                     tribISSQN=TstribIssqn(str(p["tributacao_iss"])),
                     tpRetISSQN=TstipoRetIssqn(str(p["tipo_retencao_iss"])),
                 ),
-                totTrib=TctribTotal(indTotTrib=TstipoIndTotTrib.VALUE_0),
+                tribFed=_trib_federal(p),
+                totTrib=_tot_trib(p),
             ),
         ),
+        IBSCBS=_ibscbs(p),
         Id=dps_id(cod_emissora, cnpj, p["serie_dps"], p["numero_dps"]),
     )
     return Dps(infDPS=inf, versao=VERSAO)

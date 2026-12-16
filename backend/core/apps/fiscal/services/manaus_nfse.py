@@ -8,12 +8,14 @@ ManualNfseBuilder : constrói payload a partir de ManualNfseInputSerializer.vali
 
 import logging
 import zoneinfo
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 _TZ_MANAUS = zoneinfo.ZoneInfo("America/Manaus")
 
 from apps.fiscal.exceptions import NfseBuilderError
+from apps.fiscal.proprio.regras_nfse import tributos_nfse
 
 if TYPE_CHECKING:
     from apps.fiscal.models import FiscalConfigModel
@@ -35,8 +37,33 @@ _LC116_MAP: dict[str, str] = {
 _LC116_DEFAULT = "141201"  # 14.12.01 — Funilaria/lanternagem/manutenção veicular (Manaus)
 
 # NBS (Nomenclatura Brasileira de Serviços) correspondente
-# 1.2001.31.00 = Serviços de manutenção e reparação de veículos automotores rodoviários
-_NBS_DEFAULT = "120013100"
+# 1.2001.31.10 = Manutenção e reparação de veículos rodoviários motorizados (guia DS Car)
+_NBS_DEFAULT = "120013110"
+
+
+def _agora_manaus() -> datetime:
+    """Agora em America/Manaus (ponto único, para os testes fixarem a data)."""
+    return datetime.now(tz=_TZ_MANAUS)
+
+
+def _competencia(data_emissao: datetime, explicita: Any = None) -> date:
+    """Competência da nota: a explícita, se houver; senão o dia da emissão em Manaus."""
+    if isinstance(explicita, datetime):
+        return explicita.date()
+    if isinstance(explicita, date):
+        return explicita
+    if isinstance(explicita, str) and explicita:
+        return date.fromisoformat(explicita[:10])
+    if data_emissao.tzinfo is None:
+        return data_emissao.date()
+    return data_emissao.astimezone(_TZ_MANAUS).date()
+
+
+def _chaves_tributos(
+    valor: Decimal, competencia: date, config: "FiscalConfigModel"
+) -> dict[str, Any]:
+    """Chaves de tributos do payload (regras da DS Car pela competência e pelo regime)."""
+    return tributos_nfse(valor, competencia, int(config.regime_tributario), False).para_payload()
 
 
 def _normalize_lc116(code: str) -> str:
@@ -103,8 +130,8 @@ class ManausNfseBuilder:
         if parts_as_service:
             services_total += service_order.parts_total or Decimal("0")
 
-        aliquota_iss = config.aliquota_iss_default or Decimal("2.00")
-        valor_iss = (services_total * aliquota_iss / Decimal("100")).quantize(Decimal("0.01"))
+        data_emissao = _agora_manaus()
+        competencia = _competencia(data_emissao)
 
         lc116_code = cls._get_lc116_code(
             service_order.service_type if hasattr(service_order, "service_type") else ""
@@ -126,10 +153,10 @@ class ManausNfseBuilder:
         # A série DPS/RPS vem da configuração fiscal do emissor.
         serie_dps = str(config.serie_rps or "1")
         payload: dict[str, Any] = {
-            "data_emissao": datetime.now(tz=_TZ_MANAUS).isoformat(),
+            "data_emissao": data_emissao.isoformat(),
             "serie_dps": serie_dps,
             "numero_dps": str(numero_dps),
-            "data_competencia": datetime.now(tz=_TZ_MANAUS).strftime("%Y-%m-%d"),
+            "data_competencia": competencia.isoformat(),
             "cnpj_prestador": config.cnpj,
             "inscricao_municipal_prestador": config.inscricao_municipal,
             "codigo_municipio_emissora": MUNICIPIO_IBGE_MANAUS,
@@ -151,6 +178,7 @@ class ManausNfseBuilder:
             "valor_servico": float(services_total),
             "tributacao_iss": 1,       # 1=tributação no município
             "tipo_retencao_iss": 1,    # 1=não retido
+            **_chaves_tributos(services_total, competencia, config),
         }
 
         # Documento do tomador (CPF ou CNPJ)
@@ -369,13 +397,6 @@ class ManualNfseBuilder:
             for i in itens
         )
 
-        aliquota_iss = input_data.get("aliquota_iss") or config.aliquota_iss_default
-        if aliquota_iss is None:
-            aliquota_iss = config.aliquota_iss_default
-        aliquota_iss = Decimal(str(aliquota_iss))
-
-        valor_iss = (valor_servicos * aliquota_iss / Decimal("100")).quantize(Decimal("0.01"))
-
         lc116_code = _normalize_lc116(input_data.get("codigo_servico_lc116", _LC116_DEFAULT))
         discriminacao = input_data.get("discriminacao", "Serviços diversos")
         observacoes = input_data.get("observacoes_contribuinte", "")
@@ -386,9 +407,15 @@ class ManualNfseBuilder:
         # data_emissao
         data_emissao_raw = input_data.get("data_emissao")
         if data_emissao_raw:
-            data_emissao = data_emissao_raw.isoformat() if hasattr(data_emissao_raw, "isoformat") else str(data_emissao_raw)
+            data_emissao_dt = (
+                data_emissao_raw
+                if isinstance(data_emissao_raw, datetime)
+                else datetime.fromisoformat(str(data_emissao_raw))
+            )
         else:
-            data_emissao = datetime.now(tz=_TZ_MANAUS).isoformat()
+            data_emissao_dt = _agora_manaus()
+        data_emissao = data_emissao_dt.isoformat()
+        competencia = _competencia(data_emissao_dt, input_data.get("data_competencia"))
 
         is_simples = str(config.regime_tributario) == "1"
         codigo_opcao_sn = "2" if is_simples else "1"
@@ -405,7 +432,7 @@ class ManualNfseBuilder:
             "data_emissao": data_emissao,
             "serie_dps": serie_dps,
             "numero_dps": str(numero_dps),
-            "data_competencia": datetime.now(tz=_TZ_MANAUS).strftime("%Y-%m-%d"),
+            "data_competencia": competencia.isoformat(),
             "cnpj_prestador": config.cnpj,
             "inscricao_municipal_prestador": config.inscricao_municipal,
             "codigo_municipio_emissora": MUNICIPIO_IBGE_MANAUS,
@@ -427,6 +454,7 @@ class ManualNfseBuilder:
             "valor_servico": float(valor_servicos),
             "tributacao_iss": 1,
             "tipo_retencao_iss": 1,
+            **_chaves_tributos(valor_servicos, competencia, config),
         }
 
         # Documento do tomador
