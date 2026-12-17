@@ -119,14 +119,14 @@ VERSAO = "1.02"
 VERSAO_APLICATIVO = "PaddockERP-1.0"
 _TZ_MANAUS = zoneinfo.ZoneInfo("America/Manaus")
 
-# Descrições do XSD (TSCodJustSubst) para o xMotivo da substituição.
+# Descrições do XSD (TSCodJustSubst) para o xMotivo da substituição (TSMotivo: 15 a 255).
 _MOTIVOS_SUBSTITUICAO: dict[str, str] = {
     "01": "Desenquadramento de NFS-e do Simples Nacional",
     "02": "Enquadramento de NFS-e no Simples Nacional",
     "03": "Inclusão Retroativa de Imunidade/Isenção para NFS-e",
     "04": "Exclusão Retroativa de Imunidade/Isenção para NFS-e",
     "05": "Rejeição de NFS-e pelo tomador ou pelo intermediário",
-    "99": "Outros",
+    "99": "Outros: correção dos dados da NFS-e",
 }
 
 

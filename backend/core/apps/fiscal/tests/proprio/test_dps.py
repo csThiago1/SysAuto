@@ -95,7 +95,8 @@ def test_dps_substituicao_preenche_subst(payload_particular) -> None:
 @pytest.mark.django_db
 def test_dps_substituicao_codigo_99_usa_outros(payload_particular) -> None:
     dps = montar_dps(_com_substituicao(payload_particular, "99"), "homologacao")
-    assert dps.infDPS.subst.xMotivo == "Outros"
+    assert dps.infDPS.subst.xMotivo == "Outros: correção dos dados da NFS-e"
+    assert dps.validate_xml() == []  # xMotivo tem no mínimo 15 caracteres (TSMotivo)
 
 
 @pytest.mark.django_db
