@@ -533,6 +533,39 @@ def test_emit_manual_reenviado_com_pendente_consulta_e_nao_tira_outro_numero(
 
 
 @pytest.mark.django_db
+def test_emit_manual_com_pendente_de_outro_ambiente_ou_substituicao_emite_nova(
+    config_propria, monkeypatch, agendadas
+):
+    pessoa = _pessoa_manual()
+    emissoes: list[str] = []
+
+    def _emit(self, ref, payload):
+        emissoes.append(ref)
+        return RespostaEmissor(status_code=503, data={"erros": [{"codigo": "TIMEOUT"}]},
+                               duration_ms=1)
+
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", _emit)
+    monkeypatch.setattr(
+        NfseNacionalEmissor, "consult_nfse",
+        lambda self, ref: RespostaEmissor(status_code=404, data={}, duration_ms=1),
+    )
+    primeiro = FiscalService.emit_manual_nfse(_dados_manual(pessoa), user=None,
+                                              config=config_propria)
+    substituta = FiscalService.emit_manual_nfse(
+        _dados_manual(pessoa), user=None, config=config_propria,
+        extra_payload={"chave_nfse_substituida": "1" * 50,
+                       "codigo_justificativa_substituicao": "99"},
+    )
+    FiscalDocument.objects.filter(pk__in=[primeiro.pk, substituta.pk]).update(
+        environment="producao" if config_propria.environment != "producao" else "homologacao"
+    )
+    terceiro = FiscalService.emit_manual_nfse(_dados_manual(pessoa), user=None,
+                                              config=config_propria)
+    assert len({primeiro.pk, substituta.pk, terceiro.pk}) == 3
+    assert len(emissoes) == 3
+
+
+@pytest.mark.django_db
 def test_retencao_e_resolvida_antes_de_travar_a_sequencia(
     config_propria, os_particular, monkeypatch, agendadas
 ):

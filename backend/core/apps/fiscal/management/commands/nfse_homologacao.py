@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 def _digitos(valor: str | None) -> str:
     return "".join(c for c in (valor or "") if c.isdigit())
 
+
 DESCRICAO = "NFS-E DE TESTE EM HOMOLOGACAO"
 DESCRICAO_SUBSTITUTA = "NFS-E DE TESTE SUBSTITUTA EM HOMOLOGACAO"
 MOTIVO_SUBSTITUICAO = "99"  # Outros

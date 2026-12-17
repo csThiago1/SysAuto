@@ -333,11 +333,16 @@ class FiscalService:
             for i in itens
         )
 
+        # Substituição (extra_payload) é outra nota: nunca devolve um pendente no lugar dela.
+        # Só o mesmo ambiente: um pendente de homologação não resolve depois da troca.
         pendente = (
-            FiscalDocument.objects.filter(
+            None
+            if extra_payload
+            else FiscalDocument.objects.filter(
                 document_type=FiscalDocument.DocumentType.NFSE,
                 status=FiscalDocument.Status.PENDING,
                 config=config,
+                environment=config.environment,
                 destinatario=person,
                 total_value=total_value,
             )
