@@ -33,6 +33,7 @@ from apps.fiscal.exceptions import (
     NfeBuilderError,
     NfseBuilderError,
 )
+from apps.fiscal.proprio.danfse import regravar_danfse
 from apps.fiscal.proprio.nfse_nacional import NfseNacionalEmissor, RespostaEmissor
 
 if TYPE_CHECKING:
@@ -538,7 +539,8 @@ class FiscalService:
         doc.status = FiscalDocument.Status.CANCELLED
         doc.cancelled_at = timezone.now()
         doc.ultima_resposta = resp.data or {}
-        doc.save(update_fields=["status", "cancelled_at", "ultima_resposta"])
+        regravar_danfse(doc, "cancelada")
+        doc.save(update_fields=["status", "cancelled_at", "ultima_resposta", "caminho_pdf"])
 
         return doc
 

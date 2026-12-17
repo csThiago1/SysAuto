@@ -57,6 +57,7 @@ from apps.fiscal.serializers import (
     ResumoFiscalResponseSerializer,
 )
 from apps.fiscal.proprio.certificado import CertificadoInvalido, salvar_certificado
+from apps.fiscal.proprio.danfse import regravar_danfse
 from apps.fiscal.services.ingestao import EstoqueJaGerado, NFeIngestaoService
 
 logger = logging.getLogger(__name__)
@@ -342,7 +343,8 @@ class NfseSubstituirView(APIView):
 
         # Marcar original como substituída
         original.substituida_por = result
-        original.save(update_fields=["substituida_por"])
+        regravar_danfse(original, "substituida")
+        original.save(update_fields=["substituida_por", "caminho_pdf"])
 
         return Response(
             {"status": "ok", "nova_ref": result.ref},

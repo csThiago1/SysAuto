@@ -60,6 +60,7 @@ class Command(BaseCommand):
         substituir: bool = False,
     ) -> None:
         from apps.fiscal.models import FiscalConfigModel
+        from apps.fiscal.proprio.danfse import regravar_danfse
         from apps.fiscal.services.fiscal_service import FiscalService
 
         try:
@@ -110,7 +111,8 @@ class Command(BaseCommand):
             )
             # Como a NfseSubstituirView: a original aponta para a substituta.
             original.substituida_por = substituta
-            original.save(update_fields=["substituida_por"])
+            regravar_danfse(original, "substituida")
+            original.save(update_fields=["substituida_por", "caminho_pdf"])
             self.stdout.write("Substituta:")
             self._imprime(substituta)
             original.refresh_from_db()

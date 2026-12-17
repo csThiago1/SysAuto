@@ -33,6 +33,7 @@ anthropic==0.43.0
 
 # ─── Fiscal ──────────────────────────────────────────────────────────────────
 xsdata==25.7  # bindings gerados da NFS-e (apps/fiscal/proprio/leiaute)
+brazilfiscalreport==1.5.0  # DANFSe (NT 008) e DANFE no modelo oficial; LGPL-3.0
 
 # ─── CORS ────────────────────────────────────────────────────────────────────
 django-cors-headers==4.6.0
