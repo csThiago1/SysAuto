@@ -15,7 +15,9 @@ D = Decimal
 @pytest.fixture
 def propria(fiscal_config, monkeypatch):
     """Sem consulta de retenção na rede."""
-    monkeypatch.setattr(manaus_nfse, "consultar_retencoes", lambda config: set())
+    monkeypatch.setattr(
+        manaus_nfse, "consultar_retencoes", lambda config: lambda municipio, competencia: []
+    )
 
 
 def _normal(valor: str = "1000.00", competencia: date = date(2026, 6, 10), retido=False):
@@ -136,6 +138,7 @@ def test_dps_regime_normal_tem_tribfed_e_ibscbs(fiscal_config, os_particular, mo
     tot = inf.valores.trib.totTrib.vTotTrib
     assert (tot.vTotTribFed, tot.vTotTribEst, tot.vTotTribMun) == ("9.13", "0.00", "12.50")
     assert "IBSCBS" in xml
+    assert inf.indDest.value == "0" and "indDest" not in xml.split("<IBSCBS>")[1]
     assert payload["codigo_nbs"] == "120013110"
 
 

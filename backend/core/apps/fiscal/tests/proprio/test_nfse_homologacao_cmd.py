@@ -16,7 +16,7 @@ def _data_fixa(monkeypatch):
     _fixa_2026(monkeypatch)
     # Sem rede: lista de retenção vazia (e sem cache entre testes).
     cache.clear()
-    monkeypatch.setattr(NfseNacionalEmissor, "consultar_retencoes", lambda s, m, c: set())
+    monkeypatch.setattr(NfseNacionalEmissor, "consultar_retencoes", lambda s, m, c: [])
 
 
 @pytest.fixture

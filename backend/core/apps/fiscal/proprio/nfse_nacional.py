@@ -1,18 +1,19 @@
-"""Emissor próprio da NFS-e nacional (Sefin Nacional).
+"""Emissor próprio da NFS-e nacional (Sefin Nacional, leiaute 1.02).
 
 Expõe ``emit_nfse``, ``consult_nfse``, ``cancel_nfse`` e ``close`` devolvendo um
-``RespostaEmissor``, com ``data`` no formato que ``FiscalService._aplicar_resposta`` lê. O envio usa TLS mútuo com o certificado A1
-da empresa e corpo JSON com o XML assinado em GZip + Base64.
+``RespostaEmissor``, com ``data`` no formato que ``FiscalService._aplicar_resposta`` lê.
+O envio usa TLS mútuo com o certificado A1 da empresa e corpo JSON com o XML assinado em
+GZip + Base64.
 
-Formatos da Sefin assumidos (a CONFIRMAR NA HOMOLOGAÇÃO, Task 9):
-  * URLs base (``URL_SEFIN``): a nfelib usa ``adn...//contribuinte`` para emitir, o
-    manual cita a Sefin; ficam em constantes para troca fácil.
-  * Sucesso do POST ``/nfse``: ``{"chaveAcesso", "idDps", "nfseXmlGZipB64", ...}``.
-  * GET ``/dps/{id}``: ``{"chaveAcesso", ...}``; GET ``/nfse/{chave}``:
-    ``{"nfseXmlGZipB64", ...}``.
-  * Erro: ``{"erros": [{"Codigo", "Descricao"}]}`` (também aceita minúsculas).
-  * Duplicidade de DPS: HTTP 409 ou código em ``CODIGOS_DUPLICIDADE``.
-  * Algoritmo da assinatura (``ALGORITMO_ASSINATURA``) e resposta do cancelamento (2xx).
+Confirmado na homologação de 16/12/2026 (produção restrita, SefinNacional_1.8.0):
+  * POST ``{URL_SEFIN}/nfse`` com mTLS; só aceita ``versao="1.02"`` e exige a declaração
+    XML com encoding UTF-8 (E1229 sem ela).
+  * Erro 400: ``{"erros": [{"Codigo", "Descricao", "Complemento"}]}``.
+  * Retenções: GET ``{URL_ADN}/parametrizacao/{mun}/{AAAA-MM-01}/retencoes`` devolve as
+    regras municipais (não uma lista de CNPJs).
+Ainda a confirmar: as bases v2 de produção, o sucesso do POST
+(``{"chaveAcesso", "nfseXmlGZipB64", ...}``), a duplicidade (409 ou
+``CODIGOS_DUPLICIDADE``) e a resposta do cancelamento (2xx).
 
 Nada de XML, certificado, chave ou CPF/CNPJ de pessoas vai para log.
 """
@@ -21,6 +22,7 @@ import binascii
 import gzip
 import logging
 import os
+import re
 import tempfile
 import time
 from dataclasses import dataclass, field
@@ -45,16 +47,16 @@ from apps.fiscal.proprio.dps import dps_id, montar_cancelamento, montar_dps
 
 logger = logging.getLogger(__name__)
 
+# Produção: bases do leiaute 1.02 (gov.br, 16/12/2026) — confirmar na 1ª emissão de produção.
 URL_SEFIN = {
-    "producao": "https://sefin.nfse.gov.br/SefinNacional",
+    "producao": "https://sefin.nfse.gov.br/v2",
     "homologacao": "https://sefin.producaorestrita.nfse.gov.br/SefinNacional",
 }
 URL_ADN = {
-    "producao": "https://adn.nfse.gov.br",
+    "producao": "https://adn.nfse.gov.br/v2",
     "homologacao": "https://adn.producaorestrita.nfse.gov.br",
 }
-# Parametrização municipal de retenções do ISS (base ADN, competência AAAA-MM-01):
-# host, caminho e formato da resposta a CONFIRMAR NA HOMOLOGAÇÃO (Task 9).
+# Parametrização municipal de retenções do ISS (base ADN, competência AAAA-MM-01).
 CAMINHO_RETENCOES = "/parametrizacao/{municipio}/{competencia}/retencoes"
 ALGORITMO_ASSINATURA: Literal["sha1", "sha256"] = "sha1"
 CODIGOS_DUPLICIDADE = frozenset({"E0014"})
@@ -90,8 +92,12 @@ def _digitos(valor: Any) -> str:
     return "".join(c for c in str(valor or "") if c.isdigit())
 
 
+# TSChaveNFSe 1.02: o trecho de 4 posições antes do DV pode ter letras.
+_CHAVE_NFSE = re.compile(r"[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Z]{4}[0-9]")
+
+
 def _chave_valida(chave: str) -> bool:
-    return len(chave) == 50 and chave.isdigit()
+    return bool(_CHAVE_NFSE.fullmatch(chave or ""))
 
 
 def _compactar(xml: bytes) -> str:
@@ -118,33 +124,26 @@ def _erros(corpo: dict[str, Any], status: int) -> list[dict[str, str]]:
         if isinstance(e, dict):
             codigo = e.get("Codigo") or e.get("codigo") or ""
             msg = e.get("Descricao") or e.get("descricao") or e.get("mensagem") or ""
+            complemento = e.get("Complemento") or e.get("complemento")
+            if complemento:
+                msg = f"{msg} — {complemento}"
             saida.append({"codigo": str(codigo), "mensagem": str(msg)})
     if not saida:
         saida.append({"codigo": f"HTTP_{status}", "mensagem": "A Sefin recusou a requisição."})
     return saida
 
 
-def _cnpjs_retencao(corpo: Any) -> set[str]:
-    """CNPJs (14 dígitos) de uma lista de strings ou de objetos ``cnpj``/``CNPJ``.
+def _regras_retencao(corpo: Any) -> list[dict[str, Any]]:
+    """Regras de ``{"retencoes": {"retencoesMunicipais": [...]}}``.
 
     Raises:
-        ValueError: formato que não é nenhum dos dois (nunca devolve lista parcial).
+        ValueError: formato inesperado (nunca devolve lista parcial).
     """
-    if isinstance(corpo, dict):
-        listas = [v for v in corpo.values() if isinstance(v, list)]
-        if len(listas) != 1:
-            raise ValueError("Resposta de retenções sem lista de CNPJs.")
-        corpo = listas[0]
-    if not isinstance(corpo, list):
+    retencoes = corpo.get("retencoes") if isinstance(corpo, dict) else None
+    regras = retencoes.get("retencoesMunicipais") if isinstance(retencoes, dict) else None
+    if not isinstance(regras, list) or not all(isinstance(r, dict) for r in regras):
         raise ValueError("Resposta de retenções em formato inesperado.")
-    cnpjs = set()
-    for item in corpo:
-        bruto = item.get("cnpj") or item.get("CNPJ") if isinstance(item, dict) else item
-        cnpj = _digitos(bruto)
-        if len(cnpj) != 14:
-            raise ValueError("CNPJ inválido na resposta de retenções.")
-        cnpjs.add(cnpj)
-    return cnpjs
+    return regras
 
 
 def _numero_e_chave(xml: bytes) -> tuple[str, str]:
@@ -237,8 +236,8 @@ class NfseNacionalEmissor:
             metodo, f"{self.base}{caminho}", json=json, timeout=TIMEOUT
         )
 
-    def consultar_retencoes(self, municipio: str, competencia: date) -> set[str]:
-        """CNPJs que retêm o ISS no município na competência (só dígitos).
+    def consultar_retencoes(self, municipio: str, competencia: date) -> list[dict[str, Any]]:
+        """Regras municipais de retenção do ISS (``retencoesMunicipais``) da competência.
 
         Raises:
             ValueError: HTTP diferente de 200 ou corpo ilegível (o chamador bloqueia a emissão).
@@ -250,7 +249,7 @@ class NfseNacionalEmissor:
         r = self._session.request("GET", f"{URL_ADN[self.ambiente]}{caminho}", timeout=TIMEOUT)
         if r.status_code != 200:
             raise ValueError(f"Parametrização de retenções devolveu HTTP {r.status_code}.")
-        return _cnpjs_retencao(r.json())
+        return _regras_retencao(r.json())
 
     # ── armazenamento e tradução ────────────────────────────────────────────────
 

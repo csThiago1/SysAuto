@@ -67,10 +67,23 @@ def _competencia(data_emissao: datetime, explicita: Any = None) -> date:
 
 
 def _retido(
-    config: "FiscalConfigModel", doc: str, municipio: str, competencia: date
+    config: "FiscalConfigModel",
+    doc: str,
+    municipio: str,
+    competencia: date,
+    c_trib_nac: str,
+    valor: Decimal,
 ) -> bool:
-    """ISS retido pelo tomador, pela parametrização municipal de retenções."""
-    return iss_retido(doc, municipio, competencia, consultar_retencoes(config))
+    """ISS retido pelo tomador, pelas regras da parametrização municipal de retenções."""
+    return iss_retido(
+        doc,
+        municipio,
+        competencia,
+        consultar_retencoes(config),
+        c_trib_nac=c_trib_nac,
+        regime=int(config.regime_tributario),
+        valor=valor,
+    )
 
 
 def _tributos(
@@ -167,7 +180,9 @@ class ManausNfseBuilder:
             cls._nome_seguradora(service_order),
         )
         municipio_tomador = address.municipio_ibge or MUNICIPIO_IBGE_MANAUS
-        retido = _retido(config, doc.value, municipio_tomador, competencia)
+        retido = _retido(
+            config, doc.value, municipio_tomador, competencia, lc116_code, services_total
+        )
 
         # ── Simples Nacional ────────────────────────────────────────────
         # codigo_opcao_simples_nacional: 1=não optante, 2=optante ME/EPP, 3=MEI
@@ -394,7 +409,9 @@ class ManualNfseBuilder:
         is_simples = str(config.regime_tributario) == "1"
         codigo_opcao_sn = "2" if is_simples else "1"
         municipio_tomador = address.municipio_ibge or MUNICIPIO_IBGE_MANAUS
-        retido = _retido(config, doc.value, municipio_tomador, competencia)
+        retido = _retido(
+            config, doc.value, municipio_tomador, competencia, lc116_code, valor_servicos
+        )
 
         # Extrair numero sequencial da ref para numero_dps
         try:

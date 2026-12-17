@@ -1,0 +1,5323 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Optional
+
+from apps.fiscal.proprio.leiaute.v1_02.tipos_simples_v1_02 import (
+    Tbmissqn,
+    TsajusteBclocImoveis,
+    TsambGeradorNfse,
+    TscodJustSubst,
+    TscodNaoNif,
+    TsemitenteDps,
+    TsenvMdic,
+    TsmecAfcomExPrest,
+    TsmecAfcomExToma,
+    TsmodoPrestacao,
+    TsmotivoEmisTi,
+    TsmovTempBens,
+    TsopExigSuspensa,
+    TsopSimpNac,
+    TsprocEmissao,
+    TsregEspTrib,
+    TsregimeApuracaoSimpNac,
+    TsrtcfinNfse,
+    TsrtcindDest,
+    TsrtcindFinal,
+    TsrtctipoChaveDfe,
+    TsrtctpAjusteBc,
+    TsrtctpCobranca,
+    TsrtctpDesconto,
+    TsrtctpDetCobranca,
+    TsrtctpEnteGov,
+    TsrtctpOper,
+    Tstat,
+    TstipoAmbiente,
+    TstipoCst,
+    TstipoEmissao,
+    TstipoImunidadeIssqn,
+    TstipoIndTotTrib,
+    TstipoRetIssqn,
+    TstipoRetPiscofins,
+    TstribIssqn,
+    Tsuf,
+    TsvincPrest,
+)
+from apps.fiscal.proprio.leiaute.v1_02.xmldsig_core_schema import Signature
+
+__NAMESPACE__ = "http://www.sped.fazenda.gov.br/nfse"
+
+
+@dataclass
+class TcbeneficioMunicipal:
+    """
+
+    "
+
+    :ivar nBM: Identificador do benefício parametrizado pelo município.
+        Trata-se de um identificador único que foi gerado pelo Sistema
+        Nacional no momento em que o município de incidência do ISSQN
+        incluiu o benefício no sistema. Critério de formação do número
+        de identificação de parâmetros municipais: 7 dígitos - posição 1
+        a 7: número identificador do Município, conforme código IBGE; 2
+        dígitos - posições 8 e 9 : número identificador do tipo de
+        parametrização (01-legislação, 02-regimes especiais,
+        03-retenções, 04-outros benefícios); 5 dígitos - posição 10 a 14
+        : número sequencial definido pelo sistema quando do registro
+        específico do parâmetro dentro do tipo de parametrização no
+        sistema;
+    :ivar vRedBCBM: Valor monetário informado pelo emitente para redução
+        da base de cálculo (BC) do ISSQN devido a um Benefício Municipal
+        (BM).
+    :ivar pRedBCBM: Valor percentual informado pelo emitente para
+        redução da base de cálculo (BC) do ISSQN devido a um Benefício
+        Municipal (BM).
+    """
+
+    class Meta:
+        name = "TCBeneficioMunicipal"
+
+    nBM: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "pattern": r"[0-9]{14}",
+        },
+    )
+    vRedBCBM: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    pRedBCBM: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,2}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class Tccserv:
+    """
+
+    "
+
+    :ivar cTribNac: Código de tributação nacional do ISSQN, nos termos
+        da LC 116/2003, conforme aba MUN.INCID_INFO.SERV. do ANEXO I
+        Regra de formação - 6 dígitos numéricos sendo: 2 para Item (LC
+        116/2003), 2 para Subitem (LC 116/2003) e 2 para Desdobro
+        Nacional
+    :ivar cTribMun: Código de tributação municipal do ISSQN
+    :ivar cNBS: Código NBS correspondente ao serviço prestado, seguindo
+        a versão 2.0, conforme Anexo B
+    :ivar cIntContrib: Código interno do contribuinte
+    :ivar xDescServ: Descrição completa do serviço prestado
+    """
+
+    class Meta:
+        name = "TCCServ"
+
+    cTribNac: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{6}",
+        },
+    )
+    cTribMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[0-9]{3}",
+        },
+    )
+    cNBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[0-9]{9}",
+        },
+    )
+    cIntContrib: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 20,
+            "white_space": "preserve",
+            "pattern": r"[a-zA-Z0-9]{1,20}",
+        },
+    )
+    xDescServ: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 2000,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+
+
+@dataclass
+class TcdocNfnfs:
+    """
+
+    "
+
+    :ivar nNFS: Número da Nota Fiscal NF ou NFS
+    :ivar modNFS: Modelo da Nota Fiscal NF ou NFS
+    :ivar serieNFS: Série Nota Fiscal NF ou NFS
+    """
+
+    class Meta:
+        name = "TCDocNFNFS"
+
+    nNFS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "max_length": 7,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{7}",
+        },
+    )
+    modNFS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "max_length": 15,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{15}",
+        },
+    )
+    serieNFS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 15,
+            "white_space": "preserve",
+            "pattern": r"[a-zA-Z0-9]{1,15}",
+        },
+    )
+
+
+@dataclass
+class TcdocOutNfse:
+    """
+
+    "
+
+    :ivar cMunNFSeMun: Código Município emissor da nota eletrônica
+        municipal (Tabela do IBGE)
+    :ivar nNFSeMun: Número da nota eletrônica municipal
+    :ivar cVerifNFSeMun: Código de Verificação da nota eletrônica
+        municipal
+    """
+
+    class Meta:
+        name = "TCDocOutNFSe"
+
+    cMunNFSeMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{7}",
+        },
+    )
+    nNFSeMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "max_length": 15,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{15}",
+        },
+    )
+    cVerifNFSeMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 9,
+            "white_space": "preserve",
+            "pattern": r"[a-zA-Z0-9]{1,9}",
+        },
+    )
+
+
+class TcemitRepresIndRepresentacao(Enum):
+    VALUE_1 = 1
+    VALUE_2 = 2
+    VALUE_3 = 3
+
+
+@dataclass
+class TcenderExt:
+    """
+
+    "
+
+    :ivar cPais: Código do país (Tabela de Países ISO)
+    :ivar cEndPost: Código alfanumérico do Endereçamento Postal no
+        exterior do prestador do serviço.
+    :ivar xCidade: Nome da cidade no exterior do prestador do serviço.
+    :ivar xEstProvReg: Estado, província ou região da cidade no exterior
+        do prestador do serviço.
+    """
+
+    class Meta:
+        name = "TCEnderExt"
+
+    cPais: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"[A-Z]{2}",
+        },
+    )
+    cEndPost: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 11,
+            "white_space": "preserve",
+        },
+    )
+    xCidade: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+        },
+    )
+    xEstProvReg: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+        },
+    )
+
+
+@dataclass
+class TcenderExtSimples:
+    """
+
+    "
+
+    :ivar cEndPost: Código alfanumérico do Endereçamento Postal no
+        exterior do prestador do serviço.
+    :ivar xCidade: Nome da cidade no exterior do prestador do serviço.
+    :ivar xEstProvReg: Estado, província ou região da cidade no exterior
+        do prestador do serviço.
+    """
+
+    class Meta:
+        name = "TCEnderExtSimples"
+
+    cEndPost: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 11,
+            "white_space": "preserve",
+        },
+    )
+    xCidade: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+        },
+    )
+    xEstProvReg: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+        },
+    )
+
+
+@dataclass
+class TcenderImovel:
+    """
+
+    "
+
+    :ivar CEP: Código numérico do Endereçamento Postal nacional (CEP) do
+        endereço do imóvel.
+    :ivar xLgr: Tipo e nome do logradouro do endereço do imóvel.
+    :ivar nro: Número no logradouro do endereço do imóvel.
+    :ivar xCpl: Complemento do endereço do imóvel.
+    :ivar xBairro: Bairro do endereço do imóvel.
+    """
+
+    class Meta:
+        name = "TCEnderImovel"
+
+    CEP: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{8}",
+        },
+    )
+    xLgr: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 255,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    nro: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    xCpl: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 156,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    xBairro: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+
+
+@dataclass
+class TcenderNac:
+    """
+
+    "
+
+    :ivar cMun: Código do município, conforme Tabela do IBGE
+    :ivar CEP: Número do CEP
+    """
+
+    class Meta:
+        name = "TCEnderNac"
+
+    cMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{7}",
+        },
+    )
+    CEP: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{8}",
+        },
+    )
+
+
+@dataclass
+class TcinfoItemPed:
+    """
+
+    "
+
+    :ivar xItemPed: Número do item do  pedido/ordem de compra/ordem de
+        serviço/projeto - Identificação do número do item do pedido ou
+        ordem de compra destacado e xPed
+    """
+
+    class Meta:
+        name = "TCInfoItemPed"
+
+    xItemPed: list[str] = field(
+        default_factory=list,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_occurs": 1,
+            "max_occurs": 99,
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+
+
+@dataclass
+class TcinfoRefNfse:
+    """
+
+    "
+
+    :ivar refNFSe: Chave da NFS-e referenciada
+    """
+
+    class Meta:
+        name = "TCInfoRefNFSe"
+
+    refNFSe: list[str] = field(
+        default_factory=list,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_occurs": 1,
+            "max_occurs": 99,
+            "max_length": 50,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Z]{4}[0-9]",
+        },
+    )
+
+
+@dataclass
+class TclocPrest:
+    """
+
+    "
+
+    :ivar cLocPrestacao: Código do município onde o serviço foi prestado
+        (tabela do IBGE)
+    :ivar cPaisPrestacao: Código do país onde o serviço foi prestado
+        (Tabela de Países ISO)
+    """
+
+    class Meta:
+        name = "TCLocPrest"
+
+    cLocPrestacao: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[0-9]{7}",
+        },
+    )
+    cPaisPrestacao: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[A-Z]{2}",
+        },
+    )
+
+
+@dataclass
+class TcrtcinfoBensMoveis:
+    """
+
+    "
+
+    :ivar cNCMBemMovel: Código da Nomenclatura Comum do Mercosul (NCM)
+        do bem móvel objeto da locação.
+    :ivar xNCMBemMovel: Descrição do Bem Móvel objeto da locação.
+    :ivar qtdNCMBemMovel: Quantidade do Bem Móvel objeto da locação.
+    """
+
+    class Meta:
+        name = "TCRTCInfoBensMoveis"
+
+    cNCMBemMovel: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "max_length": 8,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{8}",
+        },
+    )
+    xNCMBemMovel: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 150,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    qtdNCMBemMovel: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "max_length": 3,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{1}[0-9]{0,2}",
+        },
+    )
+
+
+@dataclass
+class TcrtcinfoTributosDif:
+    """
+
+    "
+
+    :ivar pDifUF: Percentual de diferimento para o IBS estadual
+    :ivar pDifMun: Percentual de diferimento para o IBS municipal
+    :ivar pDifCBS: Percentual de diferimento para a CBS
+    """
+
+    class Meta:
+        name = "TCRTCInfoTributosDif"
+
+    pDifUF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,2}(\.[0-9]{2})?",
+        },
+    )
+    pDifMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,2}(\.[0-9]{2})?",
+        },
+    )
+    pDifCBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,2}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcrtcinfoTributosTribRegular:
+    """
+
+    "
+
+    :ivar CSTReg: Código de Situação Tributária do IBS e da CBS de
+        tributação regular
+    :ivar cClassTribReg: Código da Classificação Tributária do IBS e da
+        CBS de tributação regular
+    """
+
+    class Meta:
+        name = "TCRTCInfoTributosTribRegular"
+
+    CSTReg: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{3}",
+        },
+    )
+    cClassTribReg: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{6}",
+        },
+    )
+
+
+@dataclass
+class TcrtclistaDocFiscalOutro:
+    """
+
+    "
+
+    :ivar cMunDocFiscal: Código do município emissor do documento fiscal
+        que não se encontra no repositório nacional
+    :ivar nDocFiscal: Número do documento fiscal que não se encontra no
+        repositório nacional
+    :ivar xDocFiscal: Descrição do documento fiscal
+    """
+
+    class Meta:
+        name = "TCRTCListaDocFiscalOutro"
+
+    cMunDocFiscal: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "max_length": 7,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{7}",
+        },
+    )
+    nDocFiscal: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 255,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    xDocFiscal: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 255,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+
+
+@dataclass
+class TcrtclistaDocOutro:
+    """
+
+    "
+
+    :ivar nDoc: Número do documento não fiscal
+    :ivar xDoc: Descrição do documento não fiscal
+    """
+
+    class Meta:
+        name = "TCRTCListaDocOutro"
+
+    nDoc: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 255,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    xDoc: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 255,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+
+
+@dataclass
+class TcrtclocacaoImovel:
+    """
+
+    "
+
+    :ivar pCopropriedade: Percentual de Copropriedade (Caso só haja um
+        locador, cedente ou arrendador, informar o Percentual de
+        Copropriedade de 100%)
+    :ivar vTotOper: Valor total da operação com bem imóvel (Informar o
+        valor total da operação de locação, cessão onerosa ou
+        arrendamento de bens imóveis, associado ao aluguel, renda ou
+        equivalente, conforme art. 255 da LC 214/2025). Não deverá ser
+        inserido neste campo o valor proporcional do coproprietário.
+    :ivar vDescIncondTot: Valor total do Desconto Incondicionado
+        (Informar o valor total do desconto incondicionado na operação
+        de locação, cessão onerosa ou arrendamento de bens imóveis)
+    :ivar vDescCondTot: Valor total do Desconto Condicionado (Informar o
+        valor total do desconto incondicionado na operação de locação,
+        cessão onerosa ou arrendamento de bens imóveis)
+    :ivar dVencOrig: Data de vencimento original Ano, Mês e Dia (AAAA-
+        MM-DD) (Informar data de vencimento original do aluguel, renda
+        ou equivalente na operação de locação, cessão onerosa ou
+        arrendamento de bens imóveis)
+    """
+
+    class Meta:
+        name = "TCRTCLocacaoImovel"
+
+    pCopropriedade: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,2}(\.[0-9]{2})?",
+        },
+    )
+    vTotOper: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vDescIncondTot: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vDescCondTot: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    dVencOrig: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"(((20(([02468][048])|([13579][26]))-02-29))|(20[0-9][0-9])-((((0[1-9])|(1[0-2]))-((0[1-9])|(1\d)|(2[0-8])))|((((0[13578])|(1[02]))-31)|(((0[1,3-9])|(1[0-2]))-(29|30)))))",
+        },
+    )
+
+
+@dataclass
+class TcrtctotalCbscredPres:
+    """
+
+    "
+
+    :ivar pCredPresCBS: Alíquota do crédito presumido para a CBS
+    :ivar vCredPresCBS: Valor do Crédito Presumido da CBS vCredPresCBS =
+        vBC x pCredPresCBS
+    """
+
+    class Meta:
+        name = "TCRTCTotalCBSCredPres"
+
+    pCredPresCBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+    vCredPresCBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcrtctotalIbscredPres:
+    """
+
+    "
+
+    :ivar pCredPresIBS: Alíquota do crédito presumido para o IBS
+    :ivar vCredPresIBS: Valor do Crédito Presumido para o IBS
+        vCredPresIBS = vBC x pCredPresIBS
+    """
+
+    class Meta:
+        name = "TCRTCTotalIBSCredPres"
+
+    pCredPresIBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+    vCredPresIBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcrtctotalIbsmun:
+    """
+
+    "
+
+    :ivar vDifMun: Total do Diferimento do IBS municipal vDifMun =
+        vIBSMun x pDifMun
+    :ivar vIBSMun: Total valor do IBS municipal vIBSMun = vBC x (pIBSMun
+        ou pAliqEfetMun)
+    """
+
+    class Meta:
+        name = "TCRTCTotalIBSMun"
+
+    vDifMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vIBSMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcrtctotalIbsuf:
+    """
+
+    "
+
+    :ivar vDifUF: Total do Diferimento do IBS estadual vDifUF = vIBSUF x
+        pDifUF
+    :ivar vIBSUF: Total valor do IBS estadual vIBSUF = vBC x (pIBSUF ou
+        pAliqEfetUF)
+    """
+
+    class Meta:
+        name = "TCRTCTotalIBSUF"
+
+    vDifUF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vIBSUF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcrtctotalTribCompraGov:
+    """
+
+    "
+
+    :ivar pIBSUF: Alíquota do IBS de competência do Estado
+    :ivar vIBSUF: Valor do Tributo do IBS da UF calculado
+    :ivar pIBSMun: Alíquota do IBS de competência do Município
+    :ivar vIBSMun: Valor do Tributo do IBS do Município calculado
+    :ivar pCBS: Alíquota da CBS
+    :ivar vCBS: Valor do Tributo da CBS calculado
+    """
+
+    class Meta:
+        name = "TCRTCTotalTribCompraGov"
+
+    pIBSUF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+    vIBSUF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    pIBSMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+    vIBSMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    pCBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+    vCBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcrtctotalTribRegular:
+    """
+
+    "
+
+    :ivar pAliqEfeRegIBSUF: Alíquota efetiva de tributação regular do
+        IBS estadual
+    :ivar vTribRegIBSUF: Valor da tributação regular do IBS estadual
+        vTribRegIBSUF = vBC x pAliqEfeRegIBSUF
+    :ivar pAliqEfeRegIBSMun: Alíquota efetiva de tributação regular do
+        IBS municipal
+    :ivar vTribRegIBSMun: Valor da tributação regular do IBS municipal
+        vTribRegIBSMun = vBC x pAliqEfeRegIBSMun
+    :ivar pAliqEfeRegCBS: Alíquota efetiva de tributação regular da CBS
+    :ivar vTribRegCBS: Valor da tributação regular da CBS vTribRegCBS =
+        vBC x pAliqEfeRegCBS
+    """
+
+    class Meta:
+        name = "TCRTCTotalTribRegular"
+
+    pAliqEfeRegIBSUF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+    vTribRegIBSUF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    pAliqEfeRegIBSMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+    vTribRegIBSMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    pAliqEfeRegCBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+    vTribRegCBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcrtcvaloresIbscbsfed:
+    """
+
+    "
+
+    :ivar pCBS: Alíquota da União para CBS parametrizada no sistema
+    :ivar pRedAliqCBS: Percentual da redução de alíquota da CBS
+    :ivar pAliqEfetCBS: pAliqEfetCBS = pCBS x (1 - pRedAliqCBS) x (1 -
+        pRedutor) Se pRedAliqCBS não for informado na DPS, então
+        pAliqEfetCBS é a própria pCBS
+    """
+
+    class Meta:
+        name = "TCRTCValoresIBSCBSFed"
+
+    pCBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+    pRedAliqCBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,2}(\.[0-9]{2})?",
+        },
+    )
+    pAliqEfetCBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcrtcvaloresIbscbsmun:
+    """
+
+    "
+
+    :ivar pIBSMun: Alíquota do Município para IBS da localidade de
+        incidência parametrizada no sistema
+    :ivar pRedAliqMun: Percentual de redução de alíquota municipal
+    :ivar pAliqEfetMun: pAliqEfetMun = pIBSMun x (1 - pRedAliqMun) x (1
+        - pRedutor) Se pRedAliqMun não for informado na DPS, então
+        pAliqEfetMun é a própria pIBSMun
+    """
+
+    class Meta:
+        name = "TCRTCValoresIBSCBSMun"
+
+    pIBSMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+    pRedAliqMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,2}(\.[0-9]{2})?",
+        },
+    )
+    pAliqEfetMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcrtcvaloresIbscbsuf:
+    """
+
+    "
+
+    :ivar pIBSUF: Alíquota da UF para IBS da localidade de incidência
+        parametrizada no sistema
+    :ivar pRedAliqUF: Percentual de redução de alíquota estadual
+    :ivar pAliqEfetUF: pAliqEfetUF = pIBSUF x (1 - pRedAliqUF) x (1 -
+        pRedutor) Se pRedAliqUF não for informado na DPS, então
+        pAliqEfetUF é a própria pIBSUF
+    """
+
+    class Meta:
+        name = "TCRTCValoresIBSCBSUF"
+
+    pIBSUF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+    pRedAliqUF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,2}(\.[0-9]{2})?",
+        },
+    )
+    pAliqEfetUF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TctribTotalMonet:
+    """
+
+    "
+
+    :ivar vTotTribFed: Valor monetário total aproximado dos tributos
+        federais (R$).
+    :ivar vTotTribEst: Valor monetário total aproximado dos tributos
+        estaduais (R$).
+    :ivar vTotTribMun: Valor monetário total aproximado dos tributos
+        municipais (R$).
+    """
+
+    class Meta:
+        name = "TCTribTotalMonet"
+
+    vTotTribFed: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vTotTribEst: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vTotTribMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TctribTotalPercent:
+    """
+
+    "
+
+    :ivar pTotTribFed: Valor percentual total aproximado dos tributos
+        federais (%).
+    :ivar pTotTribEst: Valor percentual total aproximado dos tributos
+        estaduais (%).
+    :ivar pTotTribMun: Valor percentual total aproximado dos tributos
+        municipais (%).
+    """
+
+    class Meta:
+        name = "TCTribTotalPercent"
+
+    pTotTribFed: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,2}(\.[0-9]{2})?",
+        },
+    )
+    pTotTribEst: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,2}(\.[0-9]{2})?",
+        },
+    )
+    pTotTribMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,2}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcvdescCondIncond:
+    """
+
+    "
+
+    :ivar vDescIncond: Valor monetário do desconto incondicionado (R$).
+        OBS1: Para os códigos de tributação nacional do subitem 99.03,
+        vDescIncond = pCopropriedade x vDescIncondTot OBS2: Para os
+        códigos de tributação nacional do subitem 99.05 (condomínios),
+        vDescIncond = ∑ vDesconto do tipo (tpDesconto) 1 - Desconto
+        Incondicionado.
+    :ivar vDescCond: Valor monetário do desconto condicionado (R$).
+        OBS1: Para os códigos de tributação nacional do subitem 99.03,
+        vDescCond = pCopropriedade x vDescCondTot OBS2: Para os códigos
+        de tributação nacional do subitem 99.05 (condomínios), vDescCond
+        = ∑ vDesconto do tipo (tpDesconto) 2 - Desconto Condicionado.
+    """
+
+    class Meta:
+        name = "TCVDescCondIncond"
+
+    vDescIncond: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vDescCond: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcvservPrest:
+    """
+
+    "
+
+    :ivar vReceb: Valor monetário recebido pelo intermediário do serviço
+        (R$)
+    :ivar vServ: Valor monetário do serviço (R$). OBS1: Para os códigos
+        de tributação nacional do subitem 99.03 (locações e
+        equiparados), vServ = pCopropriedade x vTotOper OBS2: Para os
+        códigos de tributação nacional do subitem 99.05 (condomínios),
+        vServ = ∑ vCobranca.
+    """
+
+    class Meta:
+        name = "TCVServPrest"
+
+    vReceb: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vServ: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TccomExterior:
+    """
+
+    "
+
+    :ivar mdPrestacao: Modo de Prestação: 0 - Desconhecido (tipo não
+        informado na nota de origem); 1 - Transfronteiriço; 2 - Consumo
+        no Brasil; 3 - Movimento Temporário de Pessoas Físicas; 4 -
+        Consumo no Exterior; 5 - Consumo concomitante no território
+        nacional e exterior;
+    :ivar vincPrest: Vínculo entre as partes no negócio: 0 - Sem vínculo
+        com o Tomador/Prestador 1 - Controlada; 2 - Controladora; 3 -
+        Coligada; 4 - Matriz; 5 - Filial ou sucursal; 6 - Outro vínculo;
+        9 - Desconhecido (tipo não informado na nota de origem);
+    :ivar tpMoeda: Identifica a moeda da transação comercial. O usuário
+        deve informar o código da moeda.
+    :ivar nFatura: Número da identificação da fatura de serviços ou do
+        documento que comprove a transação (DECRETO Nº 12.955, DE 29 DE
+        ABRIL DE 2026, Art. 74 § 1º )
+    :ivar vFatura: Valor total da fatura de serviços ou do documento que
+        comprove a transação, expresso na moeda identificada em tpMoeda
+        (DECRETO Nº 12.955, DE 29 DE ABRIL DE 2026, Art. 74, §1º).
+    :ivar mecAFComexP: Mecanismo de apoio/fomento ao Comércio Exterior
+        utilizado pelo prestador do serviço: 00 - Desconhecido (tipo não
+        informado na nota de origem); 01 - Nenhum; 02 - ACC -
+        Adiantamento sobre Contrato de Câmbio – Redução a Zero do IR e
+        do IOF; 03 - ACE – Adiantamento sobre Cambiais Entregues -
+        Redução a Zero do IR e do IOF; 04 - BNDES-Exim Pós-Embarque –
+        Serviços; 05 - BNDES-Exim Pré-Embarque - Serviços; 06 - FGE -
+        Fundo de Garantia à Exportação; 07 - PROEX - EQUALIZAÇÃO 08 -
+        PROEX - Financiamento;
+    :ivar mecAFComexT: Mecanismo de apoio/fomento ao Comércio Exterior
+        utilizado pelo tomador do serviço: 00 - Desconhecido (tipo não
+        informado na nota de origem); 01 - Nenhum; 02 - Adm. Pública e
+        Repr. Internacional; 03 - Alugueis e Arrend. Mercantil de
+        maquinas, equip., embarc. e aeronaves; 04 - Arrendamento
+        Mercantil de aeronave para empresa de transporte aéreo público;
+        05 - Comissão a agentes externos na exportação; 06 - Despesas de
+        armazenagem, mov. e transporte de carga no exterior; 07 -
+        Eventos FIFA (subsidiária); 08 - Eventos FIFA; 09 - Fretes,
+        arrendamentos de embarcações ou aeronaves e outros; 10 -
+        Material Aeronáutico; 11 - Promoção de Bens no Exterior; 12 -
+        Promoção de Dest. Turísticos Brasileiros; 13 - Promoção do
+        Brasil no Exterior; 14 - Promoção Serviços no Exterior; 15 -
+        RECINE; 16 - RECOPA; 17 - Registro e Manutenção de marcas,
+        patentes e cultivares; 18 - REICOMP; 19 - REIDI; 20 - REPENEC;
+        21 - REPES; 22 - RETAERO; 23 - RETID; 24 - Royalties,
+        Assistência Técnica, Científica e Assemelhados; 25 - Serviços de
+        avaliação da conformidade vinculados aos Acordos da OMC; 26 -
+        ZPE;
+    :ivar movTempBens: Vínculo da Operação à Movimentação Temporária de
+        Bens: 0 - Desconhecido (tipo não informado na nota de origem); 1
+        - Não; 2 - Vinculada - Declaração Única de Importação; 3 -
+        Vinculada - Declaração Única de Exportação;
+    :ivar nDUIMP: Número da Declaração Única de Importação (DUIMP)
+    :ivar nDUE: Número da Declaração Única de Exportação (DU-E)
+    :ivar mdic: Indicador se a NFS-e deverá ser disponibilizada ao MDIC.
+        0 - Não enviar para o MDIC; 1 - Enviar para o MDIC;
+    :ivar nContCambio: Número da identificação do contrato de câmbio ou
+        do documento que comprove o pagamento (Art. 74, § 1º, do DECRETO
+        Nº 12.955, DE 29 DE ABRIL DE 2026, que Regulamenta a
+        Contribuição Social sobre Bens e Serviços – CBS e dá outras
+        providências.)
+    """
+
+    class Meta:
+        name = "TCComExterior"
+
+    mdPrestacao: Optional[TsmodoPrestacao] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    vincPrest: Optional[TsvincPrest] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    tpMoeda: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "max_length": 3,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{3}",
+        },
+    )
+    nFatura: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 20,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{1,20}",
+        },
+    )
+    vFatura: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    mecAFComexP: Optional[TsmecAfcomExPrest] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    mecAFComexT: Optional[TsmecAfcomExToma] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    movTempBens: Optional[TsmovTempBens] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    nDUIMP: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 15,
+            "max_length": 15,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    nDUE: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 14,
+            "max_length": 14,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    mdic: Optional[TsenvMdic] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    nContCambio: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 20,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{1,20}",
+        },
+    )
+
+
+@dataclass
+class TcemitRepres:
+    class Meta:
+        name = "TCEmitRepres"
+
+    indRepresentacao: Optional[TcemitRepresIndRepresentacao] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    CNPJ: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 14,
+            "white_space": "preserve",
+            "pattern": r"[0-9A-Z]{14}",
+        },
+    )
+    CPF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 11,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{11}",
+        },
+    )
+
+
+@dataclass
+class TcenderObraEvento:
+    """
+
+    "
+
+    :ivar CEP: Número do CEP
+    :ivar endExt: Grupo de informações específicas de endereço no
+        exterior
+    :ivar xLgr: Tipo e nome do logradouro da localização do imóvel
+    :ivar nro: Número do imóvel
+    :ivar xCpl: Complemento do endereço
+    :ivar xBairro: Bairro
+    """
+
+    class Meta:
+        name = "TCEnderObraEvento"
+
+    CEP: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[0-9]{8}",
+        },
+    )
+    endExt: Optional[TcenderExtSimples] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    xLgr: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 255,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    nro: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    xCpl: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 156,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    xBairro: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+
+
+@dataclass
+class Tcendereco:
+    """
+
+    "
+
+    :ivar endNac: Grupo de informações específicas de endereço nacional
+    :ivar endExt: Grupo de informações específicas de endereço no
+        exterior
+    :ivar xLgr: Tipo e nome do logradouro da localização do imóvel
+    :ivar nro: Número do imóvel
+    :ivar xCpl: Complemento do endereço
+    :ivar xBairro: Bairro
+    """
+
+    class Meta:
+        name = "TCEndereco"
+
+    endNac: Optional[TcenderNac] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    endExt: Optional[TcenderExt] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    xLgr: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 255,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    nro: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    xCpl: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 156,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    xBairro: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+
+
+@dataclass
+class TcenderecoEmitente:
+    """
+
+    "
+
+    :ivar xLgr: Tipo e nome do logradouro da localização do imóvel
+    :ivar nro: Número do imóvel
+    :ivar xCpl: Complemento do endereço
+    :ivar xBairro: Bairro
+    :ivar cMun: Código do município, conforme Tabela do IBGE
+    :ivar UF: Sigla da unidade da federação do município do endereço do
+        emitente.
+    :ivar CEP: Número do CEP
+    """
+
+    class Meta:
+        name = "TCEnderecoEmitente"
+
+    xLgr: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 255,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    nro: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    xCpl: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 156,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    xBairro: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    cMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{7}",
+        },
+    )
+    UF: Optional[Tsuf] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    CEP: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{8}",
+        },
+    )
+
+
+@dataclass
+class TcenderecoSimples:
+    """
+
+    "
+
+    :ivar CEP: Número do CEP
+    :ivar endExt: Grupo de informações específicas de endereço no
+        exterior
+    :ivar xLgr: Tipo e nome do logradouro da localização do imóvel
+    :ivar nro: Número do imóvel
+    :ivar xCpl: Complemento do endereço
+    :ivar xBairro: Bairro
+    """
+
+    class Meta:
+        name = "TCEnderecoSimples"
+
+    CEP: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[0-9]{8}",
+        },
+    )
+    endExt: Optional[TcenderExtSimples] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    xLgr: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 255,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    nro: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    xCpl: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 156,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    xBairro: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+
+
+@dataclass
+class TcexigSuspensa:
+    """
+
+    "
+
+    :ivar tpSusp: Opção para Exigibilidade Suspensa: 1 - Exigibilidade
+        Suspensa por Decisão Judicial; 2 - Exigibilidade Suspensa por
+        Processo Administrativo;
+    :ivar nProcesso: Número do processo judicial ou administrativo de
+        suspensão da exigibilidade
+    """
+
+    class Meta:
+        name = "TCExigSuspensa"
+
+    tpSusp: Optional[TsopExigSuspensa] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    nProcesso: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "pattern": r"[0-9]{30}",
+        },
+    )
+
+
+@dataclass
+class TcinfoCompl:
+    """
+
+    "
+
+    :ivar idDocTec: Identificador de Documento de Responsabilidade
+        Técnica: ART, RRT, DRT, Outros.
+    :ivar docRef: Chave da nota, número identificador da nota, número do
+        contrato ou outro identificador de documento emitido pelo
+        prestador de serviços, que subsidia a emissão dessa nota pelo
+        tomador do serviço ou intermediário (preenchimento obrigatório
+        caso a nota esteja sendo emitida pelo Tomador ou intermediário
+        do serviço).
+    :ivar xPed: Número do  pedido/ordem de compra/ordem de
+        serviço/projeto que autorize a prestação do serviço em operações
+        B2B - Informação de interesse do tomador do serviço para
+        controle e gestão da Negociação
+    :ivar gItemPed: Grupo de itens do pedido/ordem de compra/ordem de
+        serviço/projeto
+    :ivar xInfComp: Informações complementares
+    """
+
+    class Meta:
+        name = "TCInfoCompl"
+
+    idDocTec: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 40,
+            "white_space": "preserve",
+        },
+    )
+    docRef: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 255,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    xPed: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 60,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    gItemPed: Optional[TcinfoItemPed] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    xInfComp: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 2000,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+
+
+@dataclass
+class TcrtcdescontoCondominio:
+    """
+
+    "
+
+    :ivar tpDesconto: Tipo do desconto: 1 - Desconto Incondicionado; 2 -
+        Desconto Condicionado;
+    :ivar xTpDesconto: Descrição do tipo do desconto aplicado pelo
+        Condomínio.
+    :ivar vDesconto: Valor do desconto em R$. Os valores informados em
+        vDesconto devem corresponder aos valores de vDescIncond e
+        vDescCond, conforme o tipo de desconto (tpDesconto) informado.
+    """
+
+    class Meta:
+        name = "TCRTCDescontoCondominio"
+
+    tpDesconto: Optional[TsrtctpDesconto] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    xTpDesconto: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 150,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    vDesconto: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcrtcdetCobrancaCondominio:
+    """
+
+    "
+
+    :ivar tpDetCobranca: Tipo de detalhamento da cobrança (ver domínio
+        em TSRTCTpDetCobranca). A informação do grupo de detalhamento
+        das cobranças (gDetCobranca) é facultativa. Contudo, caso seja
+        informado, o valor de tpDetCobranca deve ter correlação com o
+        valor informado em tpCobranca: - Se tpCobranca = 01 então
+        tpDetCobranca = (001, 002, 003, 004, 005, 006, 018, 035, 036 ou
+        999); - Se tpCobranca = 02 então tpDetCobranca = (007, 008, 009,
+        010, 011, 012, 013, 014, 017, 018, 019, 023, 025, 026, 027, 029,
+        031, 032, 033, 034 ou 999); - Se tpCobranca = 03 então
+        tpDetCobranca = (018, 028 ou 999); - Se tpCobranca = 04 então
+        tpDetCobranca = (015, 016, 020, 021, 022, 024 ou 999); - Se
+        tpCobranca = 05 então tpDetCobranca = (018, 030 ou 999); - Se
+        tpCobranca = 99 então tpDetCobranca pode ter qualquer valor;
+    :ivar xTpDetCobranca: Descrição do tipo de detalhamento da cobrança.
+        Somente deve ser informado quando tpDetCobranca = 999.
+    :ivar vDetCobranca: Valor detalhado da cobrança em R$ que irá compor
+        vCobranca
+    """
+
+    class Meta:
+        name = "TCRTCDetCobrancaCondominio"
+
+    tpDetCobranca: Optional[TsrtctpDetCobranca] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    xTpDetCobranca: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 150,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    vDetCobranca: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcrtcinfoTributosSitClas:
+    """
+
+    "
+
+    :ivar cCredPres: Código e Classificação do Crédito Presumido: IBS e
+        CBS
+    :ivar gTribRegular: Grupo de informações da Tributação Regular
+    :ivar gDif: Grupo de informações relacionadas ao diferimento para
+        IBS e CBS
+    """
+
+    class Meta:
+        name = "TCRTCInfoTributosSitClas"
+
+    cCredPres: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[0-9]{2}",
+        },
+    )
+    gTribRegular: Optional[TcrtcinfoTributosTribRegular] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    gDif: Optional[TcrtcinfoTributosDif] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+
+
+@dataclass
+class TcrtclistaDocDfe:
+    """
+
+    "
+
+    :ivar tipoChaveDFe: Documento fiscal a que se refere a chaveDfe que
+        seja um dos documentos do Repositório Nacional
+    :ivar xTipoChaveDFe: Descrição da DF-e a que se refere a chaveDfe
+        que seja um dos documentos do Repositório Nacional Deve ser
+        preenchido apenas quando "tipoChaveDFe = 9 (Outro)"
+    :ivar chaveDFe: Chave do Documento Fiscal eletrônico do repositório
+        nacional referenciado para os casos de operações já tributadas
+    """
+
+    class Meta:
+        name = "TCRTCListaDocDFe"
+
+    tipoChaveDFe: Optional[TsrtctipoChaveDfe] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    xTipoChaveDFe: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 255,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    chaveDFe: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 50,
+            "white_space": "preserve",
+        },
+    )
+
+
+@dataclass
+class TcrtclistaDocFornec:
+    """
+
+    "
+
+    :ivar CNPJ: Número da inscrição no Cadastro Nacional de Pessoa
+        Jurídica (CNPJ) do Fornecedor do serviço
+    :ivar CPF: Número da inscrição no Cadastro de Pessoa Física (CPF) do
+        Fornecedor do serviço
+    :ivar NIF: Este elemento só deverá ser preenchido para fornecedores
+        não residentes no Brasil
+    :ivar cNaoNIF: Motivo para não informação do NIF: 0 - Não informado
+        na nota de origem; 1 - Dispensado do NIF; 2 - Não exigência do
+        NIF;
+    :ivar xNome: Nome / Razão Social do do Fornecedor do serviço
+    """
+
+    class Meta:
+        name = "TCRTCListaDocFornec"
+
+    CNPJ: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 14,
+            "white_space": "preserve",
+            "pattern": r"[0-9A-Z]{14}",
+        },
+    )
+    CPF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 11,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{11}",
+        },
+    )
+    NIF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 40,
+            "white_space": "preserve",
+        },
+    )
+    cNaoNIF: Optional[TscodNaoNif] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    xNome: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 150,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+
+
+@dataclass
+class TcrtctotalCbs:
+    """
+
+    "
+
+    :ivar gCBSCredPres: Grupo de valores referentes ao crédito presumido
+        para CBS
+    :ivar vDifCBS: Total do Diferimento CBS vDifCBS = vCBS x pDifCBS
+    :ivar vCBS: Total valor da CBS da União vCBS = vBC x (pCBS ou
+        pAliqEfetCBS)
+    """
+
+    class Meta:
+        name = "TCRTCTotalCBS"
+
+    gCBSCredPres: Optional[TcrtctotalCbscredPres] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    vDifCBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vCBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcrtctotalIbs:
+    """
+
+    "
+
+    :ivar vIBSTot: Valor total do IBS. vIBSTot = vIBSUF + vIBSMun
+    :ivar gIBSCredPres: Grupo de valores referentes ao crédito presumido
+        para IBS
+    :ivar gIBSUFTot: Grupo de valores referentes ao IBS Estadual
+    :ivar gIBSMunTot: Grupo de valores referentes ao IBS Municipal
+    """
+
+    class Meta:
+        name = "TCRTCTotalIBS"
+
+    vIBSTot: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    gIBSCredPres: Optional[TcrtctotalIbscredPres] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    gIBSUFTot: Optional[TcrtctotalIbsuf] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    gIBSMunTot: Optional[TcrtctotalIbsmun] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+
+
+@dataclass
+class TcrtcvaloresBcimoveis:
+    """
+
+    "
+
+    :ivar tpAjusteBCLocImoveis: Tipo de parcela não integrante da base
+        de cálculo do IBS e da CBS; 01 = Tributos inclusos no aluguel ou
+        equivalente (Ex.: IPTU, Contribuição de melhoria) - apenas para
+        NBS 1.1002.10.00 ou 1.1002.20.00; 02 = Emolumento incluso no
+        aluguel ou equivalente - apenas para NBS 1.1002.10.00 ou
+        1.1002.20.00; 03 = Condomínio incluso no aluguel ou equivalente
+        - apenas para NBS 1.1002.10.00 ou 1.1002.20.00; 04 = Redutor
+        Social - apenas para a NBS 1.1002.10.00; 99 = Outras parcelas
+        inclusas no aluguel ou equivalente;
+    :ivar xTpAjusteBCLocImoveis: Descrição do tipo de parcela não
+        integrante da base de cálculo do IBS e da CBS quando a opção for
+        "99  = Outras parcelas inclusas no aluguel ou equivalente".
+    :ivar vAjusteBCLocImoveis: Valor monetário utilizado para não
+        inclusão na base de cálculo do IBS e da CBS da NFS-e que está
+        sendo emitida (R$). (Informar o valor total da parcela não
+        integrante da base de cálculo - IPTU, Condomínio, Redutor
+        social, etc. -, não devendo ser inserido o valor proporcional do
+        coproprietário)
+    """
+
+    class Meta:
+        name = "TCRTCValoresBCImoveis"
+
+    tpAjusteBCLocImoveis: Optional[TsajusteBclocImoveis] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    xTpAjusteBCLocImoveis: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 150,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    vAjusteBCLocImoveis: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcrtcvaloresIbscbs:
+    """
+
+    "
+
+    :ivar vBC: Valor da base de cálculo (BC) do IBS/CBS antes das
+        reduções para cálculo do tributo bruto vBC = vServ - descIncond
+        – (vCalcAjusteBCIBSCBS ou vCalcAjusteBCLocImoveis) – vISSQN +
+        (vAjusteBCIBSCBSComExt) – vPIS - vCOFINS (até 2026) ou vBC =
+        vServ - descIncond – (vCalcAjusteBCIBSCBS ou
+        vCalcAjusteBCLocImoveis) – vISSQN + (vAjusteBCIBSCBSComExt) (a
+        partir de 2027 até 2032)
+    :ivar vCalcAjusteBCLocImoveis: Valor monetário (R$) total relativo
+        aos valores de ajuste (dedução/redução) da Base de Cálculo do
+        IBS e da CBS referentes às operações de locação, cessão onerosa
+        ou arrendamento de bens imóveis. Apenas para os subitens 99.03.
+    :ivar vCalcAjusteBCIBSCBS: Valor monetário (R$) total relativo a
+        glosa de serviços de saúde ou a operações de terceiros, objeto
+        de reembolso, repasse ou ressarcimento pelo recebedor,
+        devidamente referenciados, e que não integram da base de cálculo
+        (BC) do IBS e da CBS.
+    :ivar uf: Grupo de Informações relativas aos valores do IBS Estadual
+    :ivar mun: Grupo de Informações relativas aos valores do IBS
+        Municipal
+    :ivar fed: Grupo de Informações relativas aos valores da CBS
+    """
+
+    class Meta:
+        name = "TCRTCValoresIBSCBS"
+
+    vBC: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vCalcAjusteBCLocImoveis: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vCalcAjusteBCIBSCBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    uf: Optional[TcrtcvaloresIbscbsuf] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    mun: Optional[TcrtcvaloresIbscbsmun] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    fed: Optional[TcrtcvaloresIbscbsfed] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+
+
+@dataclass
+class TcregTrib:
+    """
+
+    "
+
+    :ivar opSimpNac: Situação perante o Simples Nacional: 1 - Não
+        Optante; 2 - Optante - Microempreendedor Individual (MEI); 3 -
+        Optante - Microempresa ou Empresa de Pequeno Porte (ME/EPP);
+    :ivar regApTribSN: Opção para que o contribuinte optante pelo
+        Simples Nacional ME/EPP (opSimpNac = 3) possa indicar, ao emitir
+        o documento fiscal, em qual regime de apuração os tributos
+        federais e municipal estão inseridos, caso tenha ultrapassado
+        algum sublimite ou limite definido para o Simples Nacional. 1 –
+        Regime de apuração dos tributos federais e municipal pelo SN; 2
+        – Regime de apuração dos tributos federais pelo SN e ISSQN  por
+        fora do SN conforme respectiva legislação municipal do tributo;
+        3 – Regime de apuração dos tributos federais e municipal por
+        fora do SN conforme respectivas legislações federal e municipal
+        de cada tributo;
+    :ivar regEspTrib: Tipos de Regimes Especiais de Tributação: 0 -
+        Nenhum; 1 - Ato Cooperado (Cooperativa); 2 - Estimativa; 3 -
+        Microempresa Municipal; 4 - Notário ou Registrador; 5 -
+        Profissional Autônomo; 6 - Sociedade de Profissionais; 9 -
+        Outros;
+    """
+
+    class Meta:
+        name = "TCRegTrib"
+
+    opSimpNac: Optional[TsopSimpNac] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    regApTribSN: Optional[TsregimeApuracaoSimpNac] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    regEspTrib: Optional[TsregEspTrib] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+
+
+@dataclass
+class Tcsubstituicao:
+    """
+
+    "
+
+    :ivar chSubstda: Chave de acesso da NFS-e a ser substituída
+    :ivar cMotivo: Código de justificativa para substituição de NFS-e:
+        01 - Desenquadramento de NFS-e do Simples Nacional; 02 -
+        Enquadramento de NFS-e no Simples Nacional; 03 - Inclusão
+        Retroativa de Imunidade/Isenção para NFS-e; 04 - Exclusão
+        Retroativa de Imunidade/Isenção para NFS-e; 05 - Rejeição de
+        NFS-e pelo tomador ou pelo intermediário se responsável pelo
+        recolhimento do tributo; 99 - Outros;
+    :ivar xMotivo: Descrição do motivo da substituição da NFS-e
+    """
+
+    class Meta:
+        name = "TCSubstituicao"
+
+    chSubstda: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "max_length": 50,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Z]{4}[0-9]",
+        },
+    )
+    cMotivo: Optional[TscodJustSubst] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    xMotivo: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 15,
+            "max_length": 255,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+
+
+@dataclass
+class TctribOutrosPisCofins:
+    """
+
+    "
+
+    :ivar CST: Código de Situação Tributária do PIS/COFINS (CST): 00 -
+        Nenhum; 01 - Operação Tributável com Alíquota Básica; 02 -
+        Operação Tributável com Alíquota Diferenciada; 03 - Operação
+        Tributável com Alíquota por Unidade de Medida de Produto; 04 -
+        Operação Tributável monofásica - Revenda a Alíquota Zero; 05 -
+        Operação Tributável por Substituição Tributária; 06 - Operação
+        Tributável a Alíquota Zero; 07 - Operação Isenta da
+        Contribuição; 08 - Operação sem Incidência da Contribuição; 09 -
+        Operação com Suspensão da Contribuição; 49 - Outras Operações de
+        Saída; 50 - Operação com Direito a Crédito – Vinculada
+        Exclusivamente a Receita Tributada no Mercado Interno; 51 -
+        Operação com Direito a Crédito – Vinculada Exclusivamente a
+        Receita Não-Tributada no Mercado Interno; 52 - Operação com
+        Direito a Crédito – Vinculada Exclusivamente a Receita de
+        Exportação; 53 - Operação com Direito a Crédito – Vinculada a
+        Receitas Tributadas e Não-Tributadas no Mercado Interno; 54 -
+        Operação com Direito a Crédito – Vinculada a Receitas Tributadas
+        no Mercado Interno e de Exportação; 55 - Operação com Direito a
+        Crédito – Vinculada a Receitas Não Tributadas no Mercado Interno
+        e de Exportação; 56 - Operação com Direito a Crédito – Vinculada
+        a Receitas Tributadas e Não-Tributadas no Mercado Interno e de
+        Exportação; 60 - Crédito Presumido – Operação de Aquisição
+        Vinculada Exclusivamente a Receita Tributada no Mercado Interno;
+        61 - Crédito Presumido – Operação de Aquisição Vinculada
+        Exclusivamente a Receita Não-Tributada no Mercado Interno; 62 -
+        Crédito Presumido – Operação de Aquisição Vinculada
+        Exclusivamente a Receita de Exportação; 63 - Crédito Presumido –
+        Operação de Aquisição Vinculada a Receitas Tributadas e Não-
+        Tributadas no Mercado Interno; 64 - Crédito Presumido – Operação
+        de Aquisição Vinculada a Receitas Tributadas no Mercado Interno
+        e de Exportação; 65 - Crédito Presumido – Operação de Aquisição
+        Vinculada a Receitas Não-Tributadas no Mercado Interno e de
+        Exportação; 66 - Crédito Presumido – Operação de Aquisição
+        Vinculada a Receitas Tributadas e Não-Tributadas no Mercado
+        Interno e de Exportação; 67 - Crédito Presumido – Outras
+        Operações; 70 - Operação de Aquisição sem Direito a Crédito; 71
+        - Operação de Aquisição com Isenção; 72 - Operação de Aquisição
+        com Suspensão; 73 - Operação de Aquisição a Alíquota Zero; 74 -
+        Operação de Aquisição sem Incidência da Contribuição; 75 -
+        Operação de Aquisição por Substituição Tributária; 98 - Outras
+        Operações de Entrada; 99 - Outras Operações;
+    :ivar vBCPisCofins: Valor da Base de Cálculo do PIS/COFINS, relativo
+        à apuração própria (R$).
+    :ivar pAliqPis: Alíquota do PIS, relativa à apuração própria (%).
+    :ivar pAliqCofins: Alíquota da COFINS, relativa à apuração própria
+        (%).
+    :ivar vPis: Valor do débito de PIS apuração própria (R$).
+    :ivar vCofins: Valor do débito de COFINS apuração própria (R$).
+    :ivar tpRetPisCofins: Tipo de retenção do PIS/COFINS: 0 -
+        PIS/COFINS/CSLL Não Retidos; 1 - PIS/COFINS Retidos; 2 -
+        PIS/COFINS Não Retidos; 3 - PIS/COFINS/CSLL Retidos; 4 -
+        PIS/COFINS Retidos, CSLL Não Retido; 5 - PIS Retido, COFINS/CSLL
+        Não Retido; 6 - COFINS Retido, PIS/CSLL Não Retido; 7 - PIS Não
+        Retido, COFINS/CSLL Retidos; 8 - PIS/COFINS Não Retidos, CSLL
+        Retido; 9 - COFINS Não Retido, PIS/CSLL Retidos;
+    """
+
+    class Meta:
+        name = "TCTribOutrosPisCofins"
+
+    CST: Optional[TstipoCst] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    vBCPisCofins: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    pAliqPis: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+    pAliqCofins: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+    vPis: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vCofins: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    tpRetPisCofins: Optional[TstipoRetPiscofins] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+
+
+@dataclass
+class TctribTotal:
+    """
+
+    "
+
+    :ivar vTotTrib: Valor monetário total aproximado dos tributos, em
+        conformidade com o artigo 1o da Lei no 12.741/2012
+    :ivar pTotTrib: Valor percentual total aproximado dos tributos, em
+        conformidade com o artigo 1o da Lei no 12.741/2012
+    :ivar indTotTrib: Indicador de informação de valor total de
+        tributos. Possui valor fixo igual a zero (indTotTrib=0). Não
+        informar nenhum valor estimado para os Tributos (Decreto
+        8.264/2014). 0 - Não;
+    :ivar pTotTribSN: Valor percentual aproximado do total dos tributos
+        da alíquota do Simples Nacional (%)
+    """
+
+    class Meta:
+        name = "TCTribTotal"
+
+    vTotTrib: Optional[TctribTotalMonet] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    pTotTrib: Optional[TctribTotalPercent] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    indTotTrib: Optional[TstipoIndTotTrib] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    pTotTribSN: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcvaloresNfse:
+    """
+
+    "
+
+    :ivar vCalcAjusteBCISSQN: Valor monetário (R$) do ajuste
+        (dedução/redução) da base de cálculo (BC) do ISSQN.
+    :ivar tpBM: Tipo Benefício Municipal (BM): 1) Isenção; 2) Redução da
+        BC em 'ppBM' %; 3) Redução da BC em R$ 'vInfoBM'; 4) Alíquota
+        Diferenciada de 'aliqDifBM' %;
+    :ivar vCalcBM: Valor monetário (R$) do percentual de redução da base
+        de cálculo (BC) do ISSQN devido a um benefício municipal (BM).
+    :ivar vBC: Valor da Base de Cálculo do ISSQN (R$) = Valor do Serviço
+        - Desconto Incondicionado - Ajustes (Deduções/Reduções) -
+        Benefício Municipal vBC = vServ - descIncond - (vAjusteBCISSQN +
+        vCalcAjusteBCISSQN) - (vRedBCBM ou VCalcBM)
+    :ivar pAliqAplic: Alíquota aplicada sobre a base de cálculo para
+        apuração do ISSQN.
+    :ivar vISSQN: Valor do ISSQN (R$) = Valor da Base de Cálculo x
+        Alíquota ISSQN = vBC x pAliqAplic
+    :ivar vTotalRet: Valor total das retenções de tributos da NFS-e.
+        Valor total de retenções (R$) = Σ(vRetCP + vRetIRRF+ vRetCSLL +
+        ISSQN*)
+    :ivar vLiq: Valor líquido da NFS-e. Valor líquido (R$) = Valor do
+        serviço - Desconto condicionado - Desconto incondicionado -
+        Valores retidos
+    """
+
+    class Meta:
+        name = "TCValoresNFSe"
+
+    vCalcAjusteBCISSQN: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    tpBM: Optional[Tbmissqn] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    vCalcBM: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vBC: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    pAliqAplic: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|[0-9]{1}(\.[0-9]{2})?",
+        },
+    )
+    vISSQN: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vTotalRet: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vLiq: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcatvEvento:
+    """
+
+    "
+
+    :ivar xNome: Descrição do evento Artístico, Cultural, Esportivo, etc
+    :ivar dtIni: Data de início da atividade de evento. Ano, Mês e Dia
+        (AAAA-MM-DD)
+    :ivar dtFim: Data de fim da atividade de evento. Ano, Mês e Dia
+        (AAAA-MM-DD)
+    :ivar cMun: Código do município da localidade do evento. (Tabela do
+        IBGE)
+    :ivar idAtvEvt: Identificação da Atividade de Evento (código
+        identificador de evento determinado pela Administração
+        Tributária Municipal)
+    :ivar end: Grupo de informações relativas ao endereço da atividade,
+        evento ou local do serviço prestado
+    """
+
+    class Meta:
+        name = "TCAtvEvento"
+
+    xNome: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 255,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    dtIni: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"(((20(([02468][048])|([13579][26]))-02-29))|(20[0-9][0-9])-((((0[1-9])|(1[0-2]))-((0[1-9])|(1\d)|(2[0-8])))|((((0[13578])|(1[02]))-31)|(((0[1,3-9])|(1[0-2]))-(29|30)))))",
+        },
+    )
+    dtFim: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"(((20(([02468][048])|([13579][26]))-02-29))|(20[0-9][0-9])-((((0[1-9])|(1[0-2]))-((0[1-9])|(1\d)|(2[0-8])))|((((0[13578])|(1[02]))-31)|(((0[1,3-9])|(1[0-2]))-(29|30)))))",
+        },
+    )
+    cMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[0-9]{7}",
+        },
+    )
+    idAtvEvt: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 30,
+            "white_space": "preserve",
+        },
+    )
+    end: Optional[TcenderecoSimples] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+
+
+@dataclass
+class Tcemitente:
+    """
+
+    "
+
+    :ivar CNPJ: Número do CNPJ do emitente da NFS-e.
+    :ivar CPF: Número do CPF do emitente da NFS-e.
+    :ivar IM: Número da inscrição municipal
+    :ivar xNome: Nome / Razão Social do emitente.
+    :ivar xFant: Nome / Fantasia do emitente.
+    :ivar enderNac: Grupo de informações do endereço nacional do
+        Emitente da NFS-e
+    :ivar fone: Número do telefone do emitente. (Preencher com o Código
+        DDD + número do telefone. Nas operações com exterior é permitido
+        informar o código do país + código da localidade + número do
+        telefone)
+    :ivar email: E-mail do emitente.
+    """
+
+    class Meta:
+        name = "TCEmitente"
+
+    CNPJ: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 14,
+            "white_space": "preserve",
+            "pattern": r"[0-9A-Z]{14}",
+        },
+    )
+    CPF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 11,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{11}",
+        },
+    )
+    IM: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 15,
+            "white_space": "preserve",
+        },
+    )
+    xNome: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 300,
+            "white_space": "preserve",
+        },
+    )
+    xFant: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 150,
+            "white_space": "preserve",
+        },
+    )
+    enderNac: Optional[TcenderecoEmitente] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    fone: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[0-9]{6,20}",
+        },
+    )
+    email: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 80,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+
+
+@dataclass
+class TcinfoObra:
+    """
+
+    "
+
+    :ivar inscImobFisc: Inscrição imobiliária fiscal (código fornecido
+        pela Prefeitura Municipal para a identificação da obra ou para
+        fins de recolhimento do IPTU)
+    :ivar cObra: Número de identificação da obra. Cadastro Nacional de
+        Obras (CNO) ou Cadastro Específico do INSS (CEI).
+    :ivar cCIB: Código do Cadastro Imobiliário Brasileiro - CIB.
+    :ivar end: Grupo de informações do endereço da obra do serviço
+        prestado
+    """
+
+    class Meta:
+        name = "TCInfoObra"
+
+    inscImobFisc: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 30,
+            "white_space": "preserve",
+        },
+    )
+    cObra: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 30,
+            "white_space": "preserve",
+        },
+    )
+    cCIB: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "length": 8,
+            "white_space": "preserve",
+        },
+    )
+    end: Optional[TcenderObraEvento] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+
+
+@dataclass
+class TcinfoPessoa:
+    """Informações das pessoas envolvidas na NFS-e.
+
+    Pode ser o tomador, o intermediário ou o fornecedor
+    (dedução/redução)
+    "
+
+    :ivar CNPJ: Número do CNPJ
+    :ivar CPF: Número do CPF
+    :ivar NIF: Número de Identificação Fiscal fornecido por órgão de
+        administração tributária no exterior
+    :ivar cNaoNIF: Motivo para não informação do NIF: 0 - Não informado
+        na nota de origem; 1 - Dispensado do NIF; 2 - Não exigência do
+        NIF;
+    :ivar CAEPF: Número do Cadastro de Atividade Econômica da Pessoa
+        Física (CAEPF)
+    :ivar IM: Número da inscrição municipal
+    :ivar xNome: Nome/Nome Empresarial
+    :ivar end: Dados de endereço
+    :ivar fone: Número do telefone do prestador: Preencher com o Código
+        DDD + número do telefone. Nas operações com exterior é permitido
+        informar o código do país + código da localidade + número do
+        telefone)
+    :ivar email: E-mail
+    """
+
+    class Meta:
+        name = "TCInfoPessoa"
+
+    CNPJ: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 14,
+            "white_space": "preserve",
+            "pattern": r"[0-9A-Z]{14}",
+        },
+    )
+    CPF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 11,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{11}",
+        },
+    )
+    NIF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 40,
+            "white_space": "preserve",
+        },
+    )
+    cNaoNIF: Optional[TscodNaoNif] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    CAEPF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 14,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{14}",
+        },
+    )
+    IM: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 15,
+            "white_space": "preserve",
+        },
+    )
+    xNome: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 300,
+            "white_space": "preserve",
+        },
+    )
+    end: Optional[Tcendereco] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    fone: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[0-9]{6,20}",
+        },
+    )
+    email: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 80,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+
+
+@dataclass
+class TcinfoPrestador:
+    """Informações do prestador da NFS-e.
+
+    Difere das demais pessoas por causa das informações de regimes de
+    tributação
+    "
+
+    :ivar CNPJ: Número do CNPJ
+    :ivar CPF: Número do CPF
+    :ivar NIF: Número de Identificação Fiscal fornecido por órgão de
+        administração tributária no exterior
+    :ivar cNaoNIF: Motivo para não informação do NIF: 0 - Não informado
+        na nota de origem; 1 - Dispensado do NIF; 2 - Não exigência do
+        NIF;
+    :ivar CAEPF: Número do Cadastro de Atividade Econômica da Pessoa
+        Física (CAEPF) do prestador do serviço.
+    :ivar IM: Número da inscrição municipal
+    :ivar xNome: Nome/Nome Empresarial do prestador
+    :ivar end: Dados de endereço do prestador
+    :ivar fone: Número do telefone do prestador: Preencher com o Código
+        DDD + número do telefone. Nas operações com exterior é permitido
+        informar o código do país + código da localidade + número do
+        telefone)
+    :ivar email: E-mail
+    :ivar regTrib: Grupo de informações relativas aos regimes de
+        tributação do prestador de serviços
+    """
+
+    class Meta:
+        name = "TCInfoPrestador"
+
+    CNPJ: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 14,
+            "white_space": "preserve",
+            "pattern": r"[0-9A-Z]{14}",
+        },
+    )
+    CPF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 11,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{11}",
+        },
+    )
+    NIF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 40,
+            "white_space": "preserve",
+        },
+    )
+    cNaoNIF: Optional[TscodNaoNif] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    CAEPF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 14,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{14}",
+        },
+    )
+    IM: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 15,
+            "white_space": "preserve",
+        },
+    )
+    xNome: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 300,
+            "white_space": "preserve",
+        },
+    )
+    end: Optional[Tcendereco] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    fone: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[0-9]{6,20}",
+        },
+    )
+    email: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 80,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    regTrib: Optional[TcregTrib] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+
+
+@dataclass
+class TcrtccobrancaCondominio:
+    """
+
+    "
+
+    :ivar tpCobranca: Tipo da cobrança: 01 - Condomínio Ordinário; 02 -
+        Condomínio Privativo; 03 - Fundo De Promoção E Propaganda (FPP);
+        04 - Impostos e Taxas; 05 - Fundo de Reserva; 99 - Outra
+        Cobrança;
+    :ivar xTpCobranca: Descrição do tipo da cobrança. Somente deve ser
+        informado quando tpCobranca = 99 (Outra Cobrança).
+    :ivar vCobranca: Valor da cobrança em R$. O somatório dos valores
+        informados em vCobranca resultará no valor da operação (vServ).
+        vCobranca = ∑ vDetCobranca (quando informado)
+    :ivar gDetCobranca: Grupo de informações relativas ao detalhamento
+        das cobranças.
+    """
+
+    class Meta:
+        name = "TCRTCCobrancaCondominio"
+
+    tpCobranca: Optional[TsrtctpCobranca] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    xTpCobranca: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 150,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    vCobranca: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    gDetCobranca: list[TcrtcdetCobrancaCondominio] = field(
+        default_factory=list,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_occurs": 20,
+        },
+    )
+
+
+@dataclass
+class TcrtcinfoDest:
+    """
+
+    "
+
+    :ivar CNPJ: Código da inscrição no Cadastro Nacional de Pessoa
+        Jurídica (CNPJ) do destinatário de serviço
+    :ivar CPF: Número da inscrição no Cadastro Nacional de Pessoa Física
+        (CPF) do destinatário do serviço
+    :ivar NIF: Número de identificação fiscal fornecido por órgão de
+        administração tributária no exterior
+    :ivar cNaoNIF: Motivo para não informação do NIF: 0 - Não informado
+        na nota de origem; 1 - Dispensado do NIF; 2 - Não exigência do
+        NIF;
+    :ivar xNome: Nome / Nome Empresarial do destinatário
+    :ivar end: Grupo de informações do endereço do destinatário do
+        serviço.
+    :ivar fone: Número do telefone do destinatário. (Preencher com o
+        Código DDD + número do telefone. Nas operações com exterior é
+        permitido informar o código do país + código da localidade +
+        número do telefone)
+    :ivar email: E-mail do destinatário.
+    """
+
+    class Meta:
+        name = "TCRTCInfoDest"
+
+    CNPJ: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 14,
+            "white_space": "preserve",
+            "pattern": r"[0-9A-Z]{14}",
+        },
+    )
+    CPF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 11,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{11}",
+        },
+    )
+    NIF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 40,
+            "white_space": "preserve",
+        },
+    )
+    cNaoNIF: Optional[TscodNaoNif] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    xNome: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 150,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    end: Optional[Tcendereco] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    fone: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[0-9]{6,20}",
+        },
+    )
+    email: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 80,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+
+
+@dataclass
+class TcrtcinfoTribIbscbs:
+    """
+
+    "
+
+    :ivar CST: Código de Situação Tributária do IBS e da CBS
+    :ivar cClassTrib: Código de Classificação Tributária do IBS e da CBS
+    :ivar gIBSCBS: Grupo de informações relacionadas ao IBS e à CBS
+    """
+
+    class Meta:
+        name = "TCRTCInfoTribIBSCBS"
+
+    CST: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{3}",
+        },
+    )
+    cClassTrib: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{6}",
+        },
+    )
+    gIBSCBS: Optional[TcrtcinfoTributosSitClas] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+
+
+@dataclass
+class TcrtctotalCibs:
+    """
+
+    "
+
+    :ivar vTotNF: Valor Total da NF considerando os impostos por fora:
+        IBS e CBS O IBS e a CBS são por fora, por isso seus valores
+        devem ser adicionados ao valor total da NF vTotNF = vLiq (em
+        2026) vTotNF = vLiq + vCBS + vIBSTot (a partir de 2027)
+    :ivar gIBS: Grupo de valores referentes ao IBS
+    :ivar gCBS: Grupo de valores referentes à CBS
+    :ivar gTribRegular: Grupo de informações de tributação regular
+    :ivar gTribCompraGov: Grupo de informações da composição do valor do
+        IBS e da CBS em compras governamentais
+    """
+
+    class Meta:
+        name = "TCRTCTotalCIBS"
+
+    vTotNF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    gIBS: Optional[TcrtctotalIbs] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    gCBS: Optional[TcrtctotalCbs] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    gTribRegular: Optional[TcrtctotalTribRegular] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    gTribCompraGov: Optional[TcrtctotalTribCompraGov] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+
+
+@dataclass
+class TcrtcunidadesImobiliarias:
+    """
+
+    "
+
+    :ivar inscImobFisc: Inscrição imobiliária fiscal (código fornecido
+        pela Prefeitura Municipal para a identificação da obra ou para
+        fins de recolhimento do IPTU)
+    :ivar cCIB: Código do Cadastro Imobiliário Brasileiro - CIB
+    :ivar end: Grupo de informações do endereço do imóvel.
+    :ivar gAjusteBCLocImoveis: Grupo de informações relativas a valores
+        de ajuste (dedução/redução) da Base de Cálculo do IBS e da CBS
+        referentes às operações de locação, cessão onerosa ou
+        arrendamento de bens imóveis
+    """
+
+    class Meta:
+        name = "TCRTCUnidadesImobiliarias"
+
+    inscImobFisc: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 30,
+            "white_space": "preserve",
+        },
+    )
+    cCIB: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "length": 8,
+            "white_space": "preserve",
+        },
+    )
+    end: Optional[TcenderImovel] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    gAjusteBCLocImoveis: list[TcrtcvaloresBcimoveis] = field(
+        default_factory=list,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_occurs": 10,
+        },
+    )
+
+
+@dataclass
+class TctribFederal:
+    """
+
+    "
+
+    :ivar piscofins: Grupo de informações dos tributos PIS/COFINS
+    :ivar vRetCP: Valor monetário do CP(R$).
+    :ivar vRetIRRF: Valor monetário do IRRF (R$).
+    :ivar vRetCSLL: Valor monetário do CSLL (R$).
+    """
+
+    class Meta:
+        name = "TCTribFederal"
+
+    piscofins: Optional[TctribOutrosPisCofins] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    vRetCP: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vRetIRRF: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vRetCSLL: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TctribMunicipal:
+    """
+
+    "
+
+    :ivar tribISSQN: Tributação do ISSQN sobre o serviço prestado: 1 -
+        Operação tributável; 2 - Imunidade; 3 - Exportação de serviço; 4
+        - Não Incidência;
+    :ivar cPaisResult: Código do país onde se verficou o resultado da
+        prestação do serviço para o caso de Exportação de
+        Serviço.(Tabela de Países ISO)
+    :ivar tpImunidade: Identificação da Imunidade do ISSQN – somente
+        para o caso de Imunidade. Tipos de Imunidades: 0 - Imunidade
+        (tipo não informado na nota de origem); 1 - Patrimônio, renda ou
+        serviços, uns dos outros (CF88, Art 150, VI, a); 2 - Templos de
+        qualquer culto (CF88, Art 150, VI, b); 3 - Patrimônio, renda ou
+        serviços dos partidos políticos, inclusive suas fundações, das
+        entidades sindicais dos trabalhadores, das instituições de
+        educação e de assistência social, sem fins lucrativos, atendidos
+        os requisitos da lei (CF88, Art 150, VI, c); 4 - Livros,
+        jornais, periódicos e o papel destinado a sua impressão (CF88,
+        Art 150, VI, d); 5 - Fonogramas e videofonogramas musicais
+        produzidos no Brasil contendo obras musicais ou literomusicais
+        de autores brasileiros e/ou obras em geral interpretadas por
+        artistas brasileiros bem como os suportes materiais ou arquivos
+        digitais que os contenham, salvo na etapa de replicação
+        industrial de mídias ópticas de leitura a laser.   (CF88, Art
+        150, VI, e);
+    :ivar exigSusp: Informações para a suspensão da Exigibilidade do
+        ISSQN
+    :ivar BM: Tributação do ISSQN sobre o serviço prestado: 1 - Operação
+        tributável; 2 - Exportação de serviço; 3 - Não Incidência; 4 -
+        Imunidade;
+    :ivar tpRetISSQN: Tipo de retencao do ISSQN: 1 - Não Retido; 2 -
+        Retido pelo Tomador; 3 - Retido pelo Intermediario;
+    :ivar pAliq: Valor da alíquota (%) do serviço prestado relativo ao
+        município sujeito ativo (município de incidência) do ISSQN. Se o
+        município de incidência pertence ao Sistema Nacional NFS-e a
+        alíquota estará parametrizada e, portanto, será fornecida pelo
+        sistema. Se o município de incidência não pertence ao Sistema
+        Nacional NFS-e a alíquota não estará parametrizada e, por isso,
+        deverá ser fornecida pelo emitente.
+    """
+
+    class Meta:
+        name = "TCTribMunicipal"
+
+    tribISSQN: Optional[TstribIssqn] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    cPaisResult: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[A-Z]{2}",
+        },
+    )
+    tpImunidade: Optional[TstipoImunidadeIssqn] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    exigSusp: Optional[TcexigSuspensa] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    BM: Optional[TcbeneficioMunicipal] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    tpRetISSQN: Optional[TstipoRetIssqn] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    pAliq: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|[0-9]{1}(\.[0-9]{2})?",
+        },
+    )
+
+
+@dataclass
+class TcdocAjusteBc:
+    """
+
+    "
+
+    :ivar tpAjusteBC: Tipo de Ajuste
+    :ivar xTpAjusteBC: Descrição do ajuste quando o tipo informado exige
+        detalhamento
+    :ivar vTotDoc: Valor monetário total do documento informado (R$)
+    :ivar vAjusteAplic: Valor monetário efetivamente utilizado para
+        ajuste de base(s) de cálculo do valor do serviço da NFS-e que
+        está sendo emitida (R$)
+    :ivar dtEmiDoc: Data da emissão do documento dedutível. Ano, mês e
+        dia (AAAA-MM-DD)
+    :ivar dtCompDoc: Data da competência do documento dedutível. Ano,
+        mês e dia (AAAA-MM-DD)
+    :ivar dFeNacional: Grupo de informações de documentos fiscais
+        eletrônicos que se encontram no repositório nacional
+    :ivar docFiscalOutro: Grupo de informações de documento fiscais,
+        eletrônicos ou não, que não se encontram no repositório nacional
+    :ivar docOutro: Grupo de informações de documento não fiscal
+    :ivar fornec: Grupo de informações do fornecedor do serviço prestado
+    """
+
+    class Meta:
+        name = "TCDocAjusteBC"
+
+    tpAjusteBC: Optional[TsrtctpAjusteBc] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    xTpAjusteBC: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 150,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    vTotDoc: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    vAjusteAplic: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    dtEmiDoc: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"(((20(([02468][048])|([13579][26]))-02-29))|(20[0-9][0-9])-((((0[1-9])|(1[0-2]))-((0[1-9])|(1\d)|(2[0-8])))|((((0[13578])|(1[02]))-31)|(((0[1,3-9])|(1[0-2]))-(29|30)))))",
+        },
+    )
+    dtCompDoc: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"(((20(([02468][048])|([13579][26]))-02-29))|(20[0-9][0-9])-((((0[1-9])|(1[0-2]))-((0[1-9])|(1\d)|(2[0-8])))|((((0[13578])|(1[02]))-31)|(((0[1,3-9])|(1[0-2]))-(29|30)))))",
+        },
+    )
+    dFeNacional: Optional[TcrtclistaDocDfe] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    docFiscalOutro: Optional[TcrtclistaDocFiscalOutro] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    docOutro: Optional[TcrtclistaDocOutro] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    fornec: Optional[TcinfoPessoa] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+
+
+@dataclass
+class TcinfoTributacao:
+    """
+
+    "
+
+    :ivar tribMun: Grupo de informações relacionados ao Imposto Sobre
+        Serviços de Qualquer Natureza - ISSQN
+    :ivar tribFed: Grupo de informações de outros tributos relacionados
+        ao serviço prestado
+    :ivar totTrib: Grupo de informações para totais aproximados dos
+        tributos relacionados ao serviço prestado
+    """
+
+    class Meta:
+        name = "TCInfoTributacao"
+
+    tribMun: Optional[TctribMunicipal] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    tribFed: Optional[TctribFederal] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    totTrib: Optional[TctribTotal] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+
+
+@dataclass
+class Tcrtcibscbs:
+    """
+
+    "
+
+    :ivar cLocalidadeIncid: Código IBGE da localidade de incidência do
+        IBS/CBS (local da operação)
+    :ivar xLocalidadeIncid: Nome da localidade de incidência do IBS/CBS
+    :ivar pRedutor: Percentual de redução de aliquota em compra
+        governamental
+    :ivar valores: Grupo de valores brutos referentes ao IBS/CBS
+    :ivar totCIBS: Grupo de Totalizadores
+    """
+
+    class Meta:
+        name = "TCRTCIBSCBS"
+
+    cLocalidadeIncid: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[0-9]{7}",
+        },
+    )
+    xLocalidadeIncid: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 600,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    pRedutor: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,1}(\.[0-9]{2})?",
+        },
+    )
+    valores: Optional[TcrtcvaloresIbscbs] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    totCIBS: Optional[TcrtctotalCibs] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+
+
+@dataclass
+class TcrtcinfoCondominios:
+    """
+
+    "
+
+    :ivar dVencOrig: Data de vencimento original Ano, Mês e Dia (AAAA-
+        MM-DD) (Informar a data de vencimento original das taxas e
+        demais valores condominiais cobrados do condômino)
+    :ivar gCobranca: Grupo de informações das cobranças das taxas e
+        demais valores condominiais cobrados do condômino.
+    :ivar gDesconto: Grupo de informações dos descontos concedidos nas
+        taxas e demais valores condominiais cobrados do condômino.
+    """
+
+    class Meta:
+        name = "TCRTCInfoCondominios"
+
+    dVencOrig: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"(((20(([02468][048])|([13579][26]))-02-29))|(20[0-9][0-9])-((((0[1-9])|(1[0-2]))-((0[1-9])|(1\d)|(2[0-8])))|((((0[13578])|(1[02]))-31)|(((0[1,3-9])|(1[0-2]))-(29|30)))))",
+        },
+    )
+    gCobranca: list[TcrtccobrancaCondominio] = field(
+        default_factory=list,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_occurs": 1,
+            "max_occurs": 20,
+        },
+    )
+    gDesconto: list[TcrtcdescontoCondominio] = field(
+        default_factory=list,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_occurs": 10,
+        },
+    )
+
+
+@dataclass
+class TcrtcinfoImovel:
+    """
+
+    "
+
+    :ivar cMun: Código do município do endereço do imóvel (Tabela do
+        IBGE)
+    :ivar gLocacao: Grupo de informações relativas às operações de
+        locação, cessão onerosa ou arrendamento de bens imóveis
+    :ivar gUnidImob: Grupo de informações relativas às unidades
+        imobiliárias objeto da operação
+    """
+
+    class Meta:
+        name = "TCRTCInfoImovel"
+
+    cMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{7}",
+        },
+    )
+    gLocacao: Optional[TcrtclocacaoImovel] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    gUnidImob: list[TcrtcunidadesImobiliarias] = field(
+        default_factory=list,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_occurs": 99,
+        },
+    )
+
+
+@dataclass
+class TcrtcinfoValoresIbscbs:
+    """
+
+    "
+
+    :ivar trib: Grupo de informações de tributação do IBS e da CBS
+    """
+
+    class Meta:
+        name = "TCRTCInfoValoresIBSCBS"
+
+    trib: Optional[TcrtcinfoTribIbscbs] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+
+
+@dataclass
+class Tcserv:
+    """
+
+    "
+
+    :ivar locPrest: Grupo de informações relativas ao local da prestação
+        do serviço
+    :ivar cServ: Grupo de informações relativas ao código do serviço
+        prestado
+    :ivar comExt: Grupo de informações relativas à exportação/importação
+        de serviço prestado
+    :ivar obra: Grupo de informações do DPS relativas à serviço de obra
+    :ivar atvEvento: Grupo de informações do DPS relativas à Evento
+    :ivar infoCompl: Grupo de informações complementares disponível para
+        todos os serviços prestados
+    """
+
+    class Meta:
+        name = "TCServ"
+
+    locPrest: Optional[TclocPrest] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    cServ: Optional[Tccserv] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    comExt: Optional[TccomExterior] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    obra: Optional[TcinfoObra] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    atvEvento: Optional[TcatvEvento] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    infoCompl: Optional[TcinfoCompl] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+
+
+@dataclass
+class TclistaDocAjusteBc:
+    """
+
+    "
+
+    :ivar docAjusteBC: Grupo de informações de documento utilizado para
+        ajuste dos valores de base de cálculo (ISSQN e/ou IBS/CBS)
+    """
+
+    class Meta:
+        name = "TCListaDocAjusteBC"
+
+    docAjusteBC: list[TcdocAjusteBc] = field(
+        default_factory=list,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_occurs": 1,
+            "max_occurs": 1000,
+        },
+    )
+
+
+@dataclass
+class TcrtcinfoIbscbs:
+    """
+
+    "
+
+    :ivar indFinal: Indica operação de uso ou consumo pessoal (art. 57)
+    :ivar cIndOp: Código indicador da operação de fornecimento, conforme
+        tabela "código indicador de operação"
+    :ivar tpOper: Tipo de Operação com Entes Governamentais ou outros
+        serviços sobre bens imóveis
+    :ivar gRefNFSe: Grupo de NFS-e referenciadas
+    :ivar tpEnteGov: Tipo de ente governamental
+    :ivar imovel: Grupo de informações de operações relacionadas a bens
+        imóveis, exceto obras
+    :ivar bensMoveis: Grupo de informações relativas aos bens móveis
+        objetos de locação
+    :ivar condominios: Grupo de informações relativas às operações de
+        condomínios. Grupo só é admitido quando se tratar de atividades
+        de condomínio - subitem 99.05 do cTribNac.
+    :ivar valores: Grupo de informações relativas aos valores do serviço
+        prestado para IBS e CBS
+    """
+
+    class Meta:
+        name = "TCRTCInfoIBSCBS"
+
+    indFinal: Optional[TsrtcindFinal] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    cIndOp: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[0-9]{6}",
+        },
+    )
+    tpOper: Optional[TsrtctpOper] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    gRefNFSe: Optional[TcinfoRefNfse] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    tpEnteGov: Optional[TsrtctpEnteGov] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    imovel: Optional[TcrtcinfoImovel] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    bensMoveis: list[TcrtcinfoBensMoveis] = field(
+        default_factory=list,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_occurs": 1000,
+        },
+    )
+    condominios: Optional[TcrtcinfoCondominios] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    valores: Optional[TcrtcinfoValoresIbscbs] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+
+
+@dataclass
+class TcinfoAjusteBc:
+    """
+
+    "
+
+    :ivar pAjusteBCISSQN: Valor percentual padrão para ajuste dos
+        valores de base de cálculo do ISSQN
+    :ivar vAjusteBCISSQN: Valor monetário padrão para ajuste dos valores
+        de base de cálculo do ISSQN
+    :ivar documentos: Grupo de informações de documento utilizado para
+        ajuste dos valores de base de cálculo (ISSQN e/ou IBS/CBS)
+    :ivar vAjusteBCIBSCBSComExt: Valor monetário padrão para ajuste dos
+        valores de base de cálculo do IBS/CBS nos casos de Comércio
+        Exterior.
+    """
+
+    class Meta:
+        name = "TCInfoAjusteBC"
+
+    pAjusteBCISSQN: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,2}(\.[0-9]{2})?",
+        },
+    )
+    vAjusteBCISSQN: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?",
+        },
+    )
+    documentos: Optional[TclistaDocAjusteBc] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    vAjusteBCIBSCBSComExt: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"-?(0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,14}(\.[0-9]{2})?)",
+        },
+    )
+
+
+@dataclass
+class TcinfoValores:
+    """
+
+    "
+
+    :ivar vServPrest: Grupo de informações relativas aos valores do
+        serviço prestado
+    :ivar vDescCondIncond: Grupo de informações relativas aos descontos
+        condicionados e incondicionados
+    :ivar vAjusteBC: Grupo de informações relativas ao valores para
+        ajuste dos valores de base de cálculo
+    :ivar trib: Grupo de informações relacionados aos tributos
+        relacionados ao serviço prestado
+    """
+
+    class Meta:
+        name = "TCInfoValores"
+
+    vServPrest: Optional[TcvservPrest] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    vDescCondIncond: Optional[TcvdescCondIncond] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    vAjusteBC: Optional[TcinfoAjusteBc] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    trib: Optional[TcinfoTributacao] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+
+
+@dataclass
+class TcinfDps:
+    """
+
+    "
+
+    :ivar tpAmb: Identificação do Ambiente: 1 - Produção; 2 -
+        Homologação
+    :ivar dhEmi: Data e hora da emissão do DPS. Data e hora no formato
+        UTC (Universal Coordinated Time): AAAA-MM-DDThh:mm:ssTZD
+    :ivar verAplic: Versão do aplicativo que gerou o DPS
+    :ivar serie: Número do equipamento emissor do DPS ou série do DPS
+    :ivar nDPS: Número do DPS
+    :ivar dCompet: Data em que se iniciou a prestação do serviço: Dia,
+        mês e ano (AAAAMMDD)
+    :ivar tpEmit: Emitente da DPS: 1 - Prestador; 2 - Tomador; 3 -
+        Intermediário
+    :ivar cMotivoEmisTI: Motivo da Emissão da DPS pelo
+        Tomador/Intermediário: 1 - Importação de Serviço; 2 -
+        Tomador/Intermediário obrigado a emitir NFS-e por legislação
+        municipal; 3 - Tomador/Intermediário emitindo NFS-e por recusa
+        de emissão pelo prestador; 4 - Tomador/Intermediário emitindo
+        por rejeitar a NFS-e emitida pelo prestador;
+    :ivar finNFSe: Indicador da finalidade da emissão de NFS-e
+    :ivar chNFSeRej: Chave de Acesso da NFS-e rejeitada pelo
+        Tomador/Intermediário.
+    :ivar cLocEmi: O código de município utilizado pelo Sistema Nacional
+        NFS-e é o código definido para cada município pertencente ao
+        ""Anexo V – Tabela de Código de Municípios do IBGE"", que consta
+        ao final do Manual de Orientação ao Contribuinte do ISSQN para a
+        Sefin Nacional NFS-e. O município emissor da NFS-e é aquele
+        município em que o emitente da DPS está cadastrado e autorizado
+        a "emitir uma NFS-e", ou seja, emitir uma DPS para que o sistema
+        nacional valide as informações nela prestadas e gere a NFS-e
+        correspondente para o emitente. Para que o sistema nacional
+        emita a NFS-e o município emissor deve ser conveniado e estar
+        ativo no sistema nacional. Além disso o convênio do município
+        deve permitir que os contribuintes do município utilize os
+        emissores públicos do Sistema Nacional NFS-e
+    :ivar subst: Dados da NFS-e a ser substituída
+    :ivar prest: Grupo de informações do DPS relativas ao Prestador de
+        Serviços
+    :ivar toma: Grupo de informações do DPS relativas ao Tomador de
+        Serviços
+    :ivar indDest: A respeito do Destinatário dos serviços
+    :ivar dest: Grupo de informações relativas ao Destinatário
+    :ivar interm: Grupo de informações do DPS relativas ao Intermediário
+        de Serviços
+    :ivar serv: Grupo de informações do DPS relativas ao Serviço
+        Prestado
+    :ivar valores: Grupo de informações relativas à valores do serviço
+        prestado
+    :ivar IBSCBS: Grupo de informações declaradas pelo emitente
+        referentes ao IBS e à CBS
+    :ivar Id:
+    """
+
+    class Meta:
+        name = "TCInfDPS"
+
+    tpAmb: Optional[TstipoAmbiente] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    dhEmi: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"(((20(([02468][048])|([13579][26]))-02-29))|(20[0-9][0-9])-((((0[1-9])|(1[0-2]))-((0[1-9])|(1\d)|(2[0-8])))|((((0[13578])|(1[02]))-31)|(((0[13-9])|(1[0-2]))-(29|30)))))T(20|21|22|23|[0-1]\d):[0-5]\d:[0-5]\d([-+](0[0-9]|10|11):00|([\+](12):00))",
+        },
+    )
+    verAplic: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 20,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    serie: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "max_length": 5,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{1,4}|[0-8][0-9]{4}",
+        },
+    )
+    nDPS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "max_length": 15,
+            "white_space": "preserve",
+            "pattern": r"[1-9]{1}[0-9]{0,14}",
+        },
+    )
+    dCompet: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"(((20(([02468][048])|([13579][26]))-02-29))|(20[0-9][0-9])-((((0[1-9])|(1[0-2]))-((0[1-9])|(1\d)|(2[0-8])))|((((0[13578])|(1[02]))-31)|(((0[1,3-9])|(1[0-2]))-(29|30)))))",
+        },
+    )
+    tpEmit: Optional[TsemitenteDps] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    cMotivoEmisTI: Optional[TsmotivoEmisTi] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    finNFSe: Optional[TsrtcfinNfse] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    chNFSeRej: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "max_length": 50,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Z]{4}[0-9]",
+        },
+    )
+    cLocEmi: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"[0-9]{7}",
+        },
+    )
+    subst: Optional[Tcsubstituicao] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    prest: Optional[TcinfoPrestador] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    toma: Optional[TcinfoPessoa] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    indDest: Optional[TsrtcindDest] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    dest: Optional[TcrtcinfoDest] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    interm: Optional[TcinfoPessoa] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    serv: Optional[Tcserv] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    valores: Optional[TcinfoValores] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    IBSCBS: Optional[TcrtcinfoIbscbs] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    Id: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Attribute",
+            "required": True,
+            "max_length": 45,
+            "white_space": "preserve",
+            "pattern": r"DPS[0-9]{7}(1[0-9]{14}|2[0-9A-Z]{14})[0-9]{20}",
+        },
+    )
+
+
+@dataclass
+class Tcdps:
+    class Meta:
+        name = "TCDPS"
+
+    infDPS: Optional[TcinfDps] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    Signature: Optional[Signature] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.w3.org/2000/09/xmldsig#",
+        },
+    )
+    versao: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Attribute",
+            "required": True,
+            "max_length": 4,
+            "white_space": "preserve",
+            "pattern": r"1\.02",
+        },
+    )
+
+
+@dataclass
+class TcinfNfse:
+    """
+
+    "
+
+    :ivar xLocEmi: Descrição do código do IBGE do município emissor da
+        NFS-e.
+    :ivar xLocPrestacao: Descrição do local da prestação do serviço.
+    :ivar nNFSe: Número sequencial por tipo de emitente da NFS-e. A
+        Sefin Nacional NFS-e irá gerar o número da NFS-e de forma
+        sequencial por emitente. Por se tratar de um ambiente altamente
+        transacional, a Sefin Nacional NFS-e não irá reutilizar números
+        inutilizados durante a geração da NFS-e.
+    :ivar cLocIncid: O código de município utilizado pelo Sistema
+        Nacional NFS-e é o código definido para cada município
+        pertencente ao ""Anexo V – Tabela de Código de Municípios do
+        IBGE"", que consta ao final do Manual de Orientação ao
+        Contribuinte do ISSQN para a Sefin Nacional NFS-e. O município
+        de incidência do ISSQN é determinado automaticamente pelo
+        sistema, conforme regras do aspecto espacial da lei complementar
+        federal (LC 116/03) que são válidas para todos  os municípios.
+        http://www.planalto.gov.br/ccivil_03/Leis/LCP/Lcp116.htm
+    :ivar xLocIncid: A descrição do código de município utilizado pelo
+        Sistema Nacional NFS-e é o nome de cada município pertencente ao
+        "Anexo V – Tabela de Código de Municípios do IBGE", que consta
+        ao final do Manual de Orientação ao Contribuinte do ISSQN para a
+        Sefin Nacional NFS-e.
+    :ivar xTribNac: Descrição do código de tributação nacional do ISSQN.
+    :ivar xTribMun: Descrição do código de tributação municipal do
+        ISSQN.
+    :ivar xNBS: Descrição do código da NBS.
+    :ivar verAplic: Versão do aplicativo que gerou a NFS-e
+    :ivar ambGer: Ambiente gerador da NFS-e
+    :ivar verCalcIBSCBS: Versão da Calculadora de Tributos (IBS/CBS) que
+        gerou a NFS-e.
+    :ivar tpEmis: Processo de Emissão da DPS: 1 - Emissão com aplicativo
+        do contribuinte (via Web Service); 2 - Emissão com aplicativo
+        disponibilizado pelo fisco (Web); 3 - Emissão com aplicativo
+        disponibilizado pelo fisco (App);
+    :ivar procEmi: Processo de Emissão da DPS: 1 - Emissão com
+        aplicativo do contribuinte (via Web Service); 2 - Emissão com
+        aplicativo disponibilizado pelo fisco (Web); 3 - Emissão com
+        aplicativo disponibilizado pelo fisco (App);
+    :ivar cStat: Código do Status da mensagem
+    :ivar dhProc: Data/Hora da validação da DPS e geração da NFS-e. Data
+        e hora no formato UTC (Universal Coordinated Time):AAAA-MM-
+        DDThh:mm:ssTZD
+    :ivar nDFSe: Número sequencial do documento gerado por ambiente
+        gerador de DFSe do múnicípio.
+    :ivar emit: Grupo de informações da DPS relativas ao emitente da
+        NFS-e
+    :ivar emitRepres: Grupo de informações do representante do emitente.
+    :ivar valores: Grupo de valores referentes ao Serviço Prestado
+    :ivar xOutInf: Uso da Administração Tributária Municipal.
+    :ivar IBSCBS: Grupo de informações geradas pelo sistema referentes
+        ao IBS e à CBS
+    :ivar DPS: Grupo de informações da DPS relativas ao serviço prestado
+    :ivar Id:
+    """
+
+    class Meta:
+        name = "TCInfNFSe"
+
+    xLocEmi: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 150,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    xLocPrestacao: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 150,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    nNFSe: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "max_length": 13,
+            "white_space": "preserve",
+            "pattern": r"[1-9]{1}[0-9]{0,12}",
+        },
+    )
+    cLocIncid: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "white_space": "preserve",
+            "pattern": r"[0-9]{7}",
+        },
+    )
+    xLocIncid: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 150,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    xTribNac: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 600,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    xTribMun: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 600,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    xNBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 600,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    verAplic: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "min_length": 1,
+            "max_length": 20,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    ambGer: Optional[TsambGeradorNfse] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    verCalcIBSCBS: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 20,
+            "white_space": "preserve",
+            "pattern": r"[!-ÿ]{1}[ -ÿ]{0,}[!-ÿ]{1}|[!-ÿ]{1}",
+        },
+    )
+    tpEmis: Optional[TstipoEmissao] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    procEmi: Optional[TsprocEmissao] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    cStat: Optional[Tstat] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    dhProc: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "white_space": "preserve",
+            "pattern": r"(((20(([02468][048])|([13579][26]))-02-29))|(20[0-9][0-9])-((((0[1-9])|(1[0-2]))-((0[1-9])|(1\d)|(2[0-8])))|((((0[13578])|(1[02]))-31)|(((0[13-9])|(1[0-2]))-(29|30)))))T(20|21|22|23|[0-1]\d):[0-5]\d:[0-5]\d([-+](0[0-9]|10|11):00|([\+](12):00))",
+        },
+    )
+    nDFSe: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+            "max_length": 13,
+            "white_space": "preserve",
+            "pattern": r"[1-9]{1}[0-9]{0,12}",
+        },
+    )
+    emit: Optional[Tcemitente] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    emitRepres: Optional[TcemitRepres] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    valores: Optional[TcvaloresNfse] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    xOutInf: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "min_length": 1,
+            "max_length": 2000,
+            "white_space": "preserve",
+            "pattern": r"[\s\S]*[^\s][\s\S]*",
+        },
+    )
+    IBSCBS: Optional[Tcrtcibscbs] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+        },
+    )
+    DPS: Optional[Tcdps] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    Id: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Attribute",
+            "required": True,
+            "max_length": 53,
+            "white_space": "preserve",
+            "pattern": r"NFS[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Z]{4}[0-9]",
+        },
+    )
+
+
+@dataclass
+class Tcnfse:
+    class Meta:
+        name = "TCNFSe"
+
+    infNFSe: Optional[TcinfNfse] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.sped.fazenda.gov.br/nfse",
+            "required": True,
+        },
+    )
+    Signature: Optional[Signature] = field(
+        default=None,
+        metadata={
+            "type": "Element",
+            "namespace": "http://www.w3.org/2000/09/xmldsig#",
+            "required": True,
+        },
+    )
+    versao: Optional[str] = field(
+        default=None,
+        metadata={
+            "type": "Attribute",
+            "required": True,
+            "max_length": 4,
+            "white_space": "preserve",
+            "pattern": r"1\.02",
+        },
+    )

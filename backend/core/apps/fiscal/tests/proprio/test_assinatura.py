@@ -1,15 +1,12 @@
 """Testes da assinatura XMLDSig enveloped (emissão própria)."""
 import base64
 import hashlib
-import os
-
-import nfelib
 import pytest
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 from lxml import etree
 
-from apps.fiscal.proprio.assinatura import assinar
+from apps.fiscal.proprio.assinatura import DECLARACAO_XML, assinar
 from apps.fiscal.proprio.certificado import carregar_pfx
 
 DS = "http://www.w3.org/2000/09/xmldsig#"
@@ -66,20 +63,28 @@ def test_id_inexistente(pfx_teste):
         assinar(XML, "NAOEXISTE", cert)
 
 
-def test_dps_amostra_nfelib_continua_valida_no_xsd(pfx_teste):
-    from nfelib.nfse.bindings.v1_0.dps_v1_01 import Dps
+def test_xml_assinado_comeca_pela_declaracao_e_a_assinatura_confere(pfx_teste):
+    cert = carregar_pfx(*pfx_teste)
+    out = assinar(XML, "DPS1", cert)
+    assert out.startswith(b'<?xml version="1.0" encoding="UTF-8"?><DPS ')
+    assert out.count(b"<?xml") == 1
+    _verificar(out, cert, hashes.SHA1, hashlib.sha1)
+
+
+def test_xml_com_declaracao_na_entrada_nao_duplica(pfx_teste):
+    cert = carregar_pfx(*pfx_teste)
+    out = assinar(b"<?xml version='1.0' encoding='UTF-8'?>" + XML, "DPS1", cert)
+    assert out.startswith(DECLARACAO_XML + b"<DPS ")
+    assert out.count(b"<?xml") == 1
+
+
+@pytest.mark.django_db
+def test_dps_assinada_valida_no_xsd_1_02(pfx_teste, payload_particular):
+    from apps.fiscal.proprio.dps import Dps, _esquema, montar_dps
 
     cert = carregar_pfx(*pfx_teste)
-    caminho = os.path.join(
-        os.path.dirname(nfelib.__file__), "nfse", "samples", "v1_0", "dps-simples.xml"
-    )
-    root = etree.parse(caminho).getroot()
-    for sig in root.findall(f"{{{DS}}}Signature"):
-        root.remove(sig)
-    inf = root.find("{*}infDPS")
-    sem_assinatura = etree.tostring(root)
-    # A amostra da nfelib já diverge do XSD v1.01 (cLocEmi fora de ordem) mesmo sem
-    # assinatura; o que importa é que a Signature não acrescente nenhum erro.
-    erros_antes = Dps.schema_validation(sem_assinatura.decode("utf-8"))
-    out = assinar(sem_assinatura, inf.get("Id"), cert)
-    assert Dps.schema_validation(out.decode("utf-8")) == erros_antes
+    dps = montar_dps(payload_particular, "homologacao")
+    out = assinar(dps.to_xml().encode(), dps.infDPS.Id, cert)
+    xsd = _esquema(Dps.esquema)
+    assert xsd.validate(etree.fromstring(out)), xsd.error_log
+    _verificar(out, cert, hashes.SHA1, hashlib.sha1)

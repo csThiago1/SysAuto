@@ -127,10 +127,30 @@ def test_cancelamento_valido_no_xsd() -> None:
         CHAVE, "12345678000195", "homologacao", "Erro na emissao da nota"
     )
     assert pedido.validate_xml() == []
+    assert pedido.versao == "1.02"
     inf = pedido.infPedReg
-    assert inf.Id == "PRE" + CHAVE + "101101"  # 59 posições, como exige o XSD v1.01
+    assert inf.Id == "PRE" + CHAVE + "101101"  # 59 posições (TSIdPedRegEvt 1.02)
     assert inf.chNFSe == CHAVE
     assert inf.CNPJAutor == "12345678000195"
     assert inf.tpAmb.value == "2"
     assert inf.e101101.cMotivo.value == "1"
     assert inf.e101101.xMotivo == "Erro na emissao da nota"
+
+
+@pytest.mark.django_db
+def test_dps_leiaute_1_02_com_inddest_na_raiz(payload_particular) -> None:
+    from lxml import etree
+
+    dps = montar_dps(payload_particular, "homologacao")
+    raiz = etree.fromstring(dps.to_xml().encode())
+    assert raiz.get("versao") == "1.02"
+    filhos = [etree.QName(e).localname for e in raiz.find("{*}infDPS")]
+    i = filhos.index("toma")
+    assert filhos[i + 1] == "indDest" and filhos[i + 2] == "serv"
+    assert raiz.findtext("{*}infDPS/{*}indDest") == "0"
+    assert not dps.to_xml().startswith("<?xml")  # a declaração entra depois da assinatura
+
+
+def test_xml_invalido_devolve_mensagem_do_xsd_1_02() -> None:
+    pedido = montar_cancelamento(CHAVE, "123", "homologacao", "Erro na emissao da nota")
+    assert pedido.validate_xml()  # CNPJAutor com 3 dígitos não passa no TSCNPJ

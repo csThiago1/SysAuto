@@ -78,7 +78,7 @@ def test_faturar_com_pecas_registra_nfe_e_mantem_titulos_e_nfse(
 
     _fixa_2026(monkeypatch)
     monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", lambda self, ref, p: _autorizada())
-    monkeypatch.setattr(NfseNacionalEmissor, "consultar_retencoes", lambda s, m, c: set())
+    monkeypatch.setattr(NfseNacionalEmissor, "consultar_retencoes", lambda s, m, c: [])
     os_particular.parts_total = Decimal("100.00")
     os_particular.save(update_fields=["parts_total"])
 

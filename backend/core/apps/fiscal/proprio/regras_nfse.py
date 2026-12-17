@@ -85,6 +85,21 @@ _TABELA: tuple[RegraCompetencia, ...] = (
 )
 
 
+# Complemento municipal de Manaus por cTribNac: forma o código completo que a
+# parametrização de retenções do ISS lista (141201 + "100" -> "14.12.01.100").
+_COMPLEMENTO_MUNICIPAL: dict[str, str] = {
+    "141201": "100",
+}
+
+
+def codigo_servico_municipal(c_trib_nac: str) -> str | None:
+    """Código completo do serviço em Manaus (``"14.12.01.100"``); ``None`` se não cadastrado."""
+    complemento = _COMPLEMENTO_MUNICIPAL.get(c_trib_nac)
+    if complemento is None:
+        return None
+    return f"{c_trib_nac[:2]}.{c_trib_nac[2:4]}.{c_trib_nac[4:6]}.{complemento}"
+
+
 @dataclass(frozen=True)
 class TributosNfse:
     """Tributos calculados de uma NFS-e (cada valor arredondado a 2 casas)."""

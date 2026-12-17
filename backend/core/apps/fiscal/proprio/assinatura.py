@@ -17,6 +17,8 @@ from apps.fiscal.proprio.certificado import CertificadoCarregado
 DS_NS = "http://www.w3.org/2000/09/xmldsig#"
 C14N = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315"
 ENVELOPED = "http://www.w3.org/2000/09/xmldsig#enveloped-signature"
+# A Sefin exige a declaração com aspas duplas (sem ela: E1229); fica fora do elemento assinado.
+DECLARACAO_XML = b'<?xml version="1.0" encoding="UTF-8"?>'
 
 _ALGORITMOS = {
     "sha1": (
@@ -60,7 +62,7 @@ def assinar(
         algoritmo: ``"sha1"`` (padrão da NFS-e nacional) ou ``"sha256"``.
 
     Returns:
-        XML assinado em UTF-8, sem reformatação.
+        XML assinado em UTF-8, sem reformatação, começando por ``DECLARACAO_XML``.
 
     Raises:
         ValueError: Se não houver elemento com esse ``Id`` ou o algoritmo for inválido.
@@ -99,4 +101,4 @@ def assinar(
     der = cert.certificate.public_bytes(Encoding.DER)
     _sub(x509_data, "X509Certificate", base64.b64encode(der).decode())
 
-    return etree.tostring(root, encoding="UTF-8")
+    return DECLARACAO_XML + etree.tostring(root, encoding="UTF-8", xml_declaration=False)

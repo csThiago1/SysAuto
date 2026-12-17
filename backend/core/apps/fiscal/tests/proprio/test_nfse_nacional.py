@@ -99,6 +99,71 @@ def test_emite_e_guarda_xml(fiscal_config, certificado_ativo, payload_particular
     corpo = sessao.posts()[0][2]
     xml = gzip.decompress(base64.b64decode(corpo["dpsXmlGZipB64"]))
     assert b"<Signature" in xml
+    assert xml.startswith(b'<?xml version="1.0" encoding="UTF-8"?><DPS ')
+    assert b'versao="1.02"' in xml
+
+
+# Formato da resposta 400 real da Sefin restrita (16/12/2026): o Complemento traz o detalhe.
+CORPO_400_REAL = {
+    "tipoAmbiente": 2,
+    "versaoAplicativo": "SefinNacional_1.8.0",
+    "erros": [
+        {
+            "Codigo": "E1235",
+            "Descricao": "Falha no esquema XML do DPS.",
+            "Complemento": (
+                "The element 'infDPS' in namespace 'http://www.sped.fazenda.gov.br/nfse' "
+                "has invalid child element 'serv'. List of possible elements expected: "
+                "'indDest'."
+            ),
+        }
+    ],
+}
+MSG_400_REAL = (
+    "Falha no esquema XML do DPS. — The element 'infDPS' in namespace "
+    "'http://www.sped.fazenda.gov.br/nfse' has invalid child element 'serv'. "
+    "List of possible elements expected: 'indDest'."
+)
+
+
+@pytest.mark.django_db
+def test_rejeicao_junta_descricao_e_complemento(
+    fiscal_config, certificado_ativo, payload_particular
+):
+    sessao = FakeSession({("POST", "/nfse"): FakeResp(400, CORPO_400_REAL)})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.data["erros"] == [{"codigo": "E1235", "mensagem": MSG_400_REAL}]
+
+
+def test_urls_da_sefin_e_do_adn() -> None:
+    from apps.fiscal.proprio.nfse_nacional import CAMINHO_RETENCOES, URL_ADN, URL_SEFIN
+
+    assert URL_SEFIN == {
+        "producao": "https://sefin.nfse.gov.br/v2",
+        "homologacao": "https://sefin.producaorestrita.nfse.gov.br/SefinNacional",
+    }
+    assert URL_ADN == {
+        "producao": "https://adn.nfse.gov.br/v2",
+        "homologacao": "https://adn.producaorestrita.nfse.gov.br",
+    }
+    assert CAMINHO_RETENCOES == "/parametrizacao/{municipio}/{competencia}/retencoes"
+
+
+@pytest.mark.parametrize(
+    ("chave", "valida"),
+    [
+        (CHAVE, True),
+        ("420240422000000000000000000000000001260300007K2Q93", True),  # 1.02 alfanumérica
+        ("420240422000000000000000000000000001260300007k2q93", False),
+        ("1" * 49, False),
+        ("", False),
+    ],
+)
+def test_chave_valida_segue_o_padrao_1_02(chave, valida) -> None:
+    from apps.fiscal.proprio.nfse_nacional import _chave_valida
+
+    assert _chave_valida(chave) is valida
 
 
 @pytest.mark.django_db
@@ -248,6 +313,8 @@ def test_cancelamento_envia_evento(fiscal_config, certificado_ativo, payload_par
     corpo = sessao.posts()[0][2]
     xml = gzip.decompress(base64.b64decode(corpo["pedidoRegistroEventoXmlGZipB64"]))
     assert b"<Signature" in xml and b"e101101" in xml
+    assert xml.startswith(b'<?xml version="1.0" encoding="UTF-8"?><pedRegEvento ')
+    assert b'versao="1.02"' in xml
 
 
 @pytest.mark.django_db
@@ -264,6 +331,17 @@ def test_cancelamento_rejeitado(fiscal_config, certificado_ativo, payload_partic
         resp = em.cancel_nfse("ref-doc", "Erro na emissão da nota fiscal")
     assert resp.status_code == 400
     assert resp.data["erros"] == [{"codigo": "E1", "mensagem": "não"}]
+
+
+@pytest.mark.django_db
+def test_cancelamento_rejeitado_traz_o_complemento(
+    fiscal_config, certificado_ativo, payload_particular
+):
+    _doc(fiscal_config, payload_particular)
+    sessao = FakeSession({("POST", f"/nfse/{CHAVE}/eventos"): FakeResp(400, CORPO_400_REAL)})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.cancel_nfse("ref-doc", "Erro na emissão da nota fiscal")
+    assert resp.data["erros"] == [{"codigo": "E1235", "mensagem": MSG_400_REAL}]
 
 
 @pytest.mark.django_db

@@ -1,22 +1,26 @@
-"""Montagem da DPS e do pedido de cancelamento da NFS-e nacional (XSD v1.01).
+"""Montagem da DPS e do pedido de cancelamento da NFS-e nacional (leiaute 1.02, NT 009).
 
-Converte o dicionário flat do ``ManausNfseBuilder`` nos
-bindings da nfelib. A ordem dos elementos é dada pela ordem dos campos do binding, e a
-validação contra o XSD fica em ``validate_xml()``. No grupo IBSCBS da DPS vão só os
-códigos (cIndOp, CST, cClassTrib); os valores de IBS/CBS são calculados pela Sefin.
+Converte o dicionário flat do ``ManausNfseBuilder`` nos bindings gerados de
+``esquemas/v1_02`` (pacote ``leiaute.v1_02``). A ordem dos elementos é dada pela ordem dos
+campos do binding, e a validação contra o XSD oficial fica em ``validate_xml()``. No grupo
+IBSCBS da DPS vão só os códigos (cIndOp, CST, cClassTrib); os valores de IBS/CBS são
+calculados pela Sefin.
 """
-import os
+import functools
 import re
 import zoneinfo
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Literal
+from pathlib import Path
+from typing import Any, ClassVar, Literal
 
-import nfelib
-from nfelib import CommonMixin
-from nfelib.nfse.bindings.v1_0.dps_v1_01 import Dps
-from nfelib.nfse.bindings.v1_0.ped_reg_evento_v1_01 import PedRegEvento
-from nfelib.nfse.bindings.v1_0.tipos_complexos_v1_01 import (
+from lxml import etree
+from xsdata.formats.dataclass.serializers import XmlSerializer
+from xsdata.formats.dataclass.serializers.config import SerializerConfig
+
+from apps.fiscal.proprio.leiaute.v1_02.dps_v1_02 import Dps as _Dps
+from apps.fiscal.proprio.leiaute.v1_02.ped_reg_evento_v1_02 import PedRegEvento
+from apps.fiscal.proprio.leiaute.v1_02.tipos_complexos_v1_02 import (
     Tccserv,
     TcenderNac,
     TcrtcinfoIbscbs,
@@ -40,13 +44,13 @@ from nfelib.nfse.bindings.v1_0.tipos_complexos_v1_01 import (
     TctribTotal,
     TcvservPrest,
 )
-from nfelib.nfse.bindings.v1_0.tipos_eventos_v1_01 import (
+from apps.fiscal.proprio.leiaute.v1_02.tipos_eventos_v1_02 import (
     Te101101,
     Te101101XDesc,
     TcinfPedReg,
-    TscodJustCanc,
 )
-from nfelib.nfse.bindings.v1_0.tipos_simples_v1_01 import (
+from apps.fiscal.proprio.leiaute.v1_02.tipos_simples_v1_02 import (
+    TscodJustCanc,
     TscodJustSubst,
     TsemitenteDps,
     TsopSimpNac,
@@ -60,24 +64,57 @@ from nfelib.nfse.bindings.v1_0.tipos_simples_v1_01 import (
     TstribIssqn,
 )
 
-_XSD_PED_REG_EVENTO = os.path.join(
-    os.path.dirname(nfelib.__file__), "nfse", "schemas", "v1_0", "pedRegEvento_v1.01.xsd"
-)
+NAMESPACE = "http://www.sped.fazenda.gov.br/nfse"
+_ESQUEMAS = Path(__file__).resolve().parent / "esquemas" / "v1_02"
 
 
-class PedRegEventoNfse(CommonMixin, PedRegEvento):
-    """``PedRegEvento`` com ``to_xml``/``validate_xml`` (a nfelib não os traz nesta classe)."""
+@functools.cache
+def _esquema(nome: str) -> etree.XMLSchema:
+    """XSD oficial carregado uma vez por processo (os includes são relativos ao arquivo)."""
+    return etree.XMLSchema(etree.parse(str(_ESQUEMAS / nome)))
 
-    schema_path = _XSD_PED_REG_EVENTO
+
+class _Documento:
+    """``to_xml``/``validate_xml`` dos bindings 1.02 (o que a nfelib fazia na 1.01)."""
+
+    esquema: ClassVar[str]
+
+    def to_xml(self) -> str:
+        """XML sem indentação e sem declaração (a declaração entra depois da assinatura)."""
+        config = SerializerConfig(indent=None, xml_declaration=False)
+        return XmlSerializer(config=config).render(self, ns_map={None: NAMESPACE})
+
+    def validate_xml(self) -> list[str]:
+        """Mensagens de erro do XSD 1.02; lista vazia quando o XML é válido."""
+        xsd = _esquema(self.esquema)
+        if xsd.validate(etree.fromstring(self.to_xml().encode())):
+            return []
+        return [e.message for e in xsd.error_log]
+
+
+class Dps(_Documento, _Dps):
+    """DPS 1.02 com serialização e validação."""
+
+    esquema = "DPS_v1.02.xsd"
+
+    class Meta:
+        name = "DPS"
+        namespace = NAMESPACE
+
+
+class PedRegEventoNfse(_Documento, PedRegEvento):
+    """Pedido de registro de evento 1.02 com serialização e validação."""
+
+    esquema = "pedRegEvento_v1.02.xsd"
 
     class Meta:
         name = "pedRegEvento"
-        namespace = "http://www.sped.fazenda.gov.br/nfse"
+        namespace = NAMESPACE
 
 
 Ambiente = Literal["producao", "homologacao"]
 
-VERSAO = "1.01"
+VERSAO = "1.02"
 VERSAO_APLICATIVO = "PaddockERP-1.0"
 _TZ_MANAUS = zoneinfo.ZoneInfo("America/Manaus")
 
@@ -169,7 +206,6 @@ def _ibscbs(p: dict[str, Any]) -> TcrtcinfoIbscbs | None:
         return None
     return TcrtcinfoIbscbs(
         cIndOp=g["cind_op"],
-        indDest=TsrtcindDest.VALUE_0,
         valores=TcrtcinfoValoresIbscbs(
             trib=TcrtcinfoTribIbscbs(CST=g["cst"], cClassTrib=g["cclasstrib"])
         ),
@@ -247,6 +283,8 @@ def montar_dps(payload: dict[str, Any], ambiente: Ambiente) -> Dps:
             ),
         ),
         toma=_pessoa_tomador(p),
+        # 1.02: indDest saiu do grupo IBSCBS e é obrigatório na raiz (0 = o próprio tomador).
+        indDest=TsrtcindDest.VALUE_0,
         serv=Tcserv(
             locPrest=TclocPrest(cLocPrestacao=p["codigo_municipio_prestacao"]),
             cServ=Tccserv(
@@ -303,8 +341,7 @@ def montar_cancelamento(
             cMotivo=TscodJustCanc(codigo),
             xMotivo=justificativa,
         ),
-        # O XSD v1.01 (TSIdPedRegEvt, maxLength 59) não admite o sufixo nPedRegEvento que a
-        # amostra da nfelib traz (62 caracteres): vale o XSD, que o servidor aplica.
+        # TSIdPedRegEvt (1.02): "PRE" + chave (50) + código do evento (6) = 59 posições.
         Id=f"PRE{chave}101101",
     )
     return PedRegEventoNfse(infPedReg=inf, versao=VERSAO)

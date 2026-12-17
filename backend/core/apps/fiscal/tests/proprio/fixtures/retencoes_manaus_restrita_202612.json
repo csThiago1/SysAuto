@@ -1,0 +1,3352 @@
+{
+ "retencoes": {
+  "artigoSexto": {
+   "habilitado": false,
+   "historico": []
+  },
+  "retencoesMunicipais": [
+   {
+    "descricao": "Art. 6°, Inc II - Pessoa jurídica, ainda que imune ou isenta, tomadora ou intermediária dos serviços descritos nos subitens 3.05, 7.02, 7.04, 7.05, 7.09, 7.10, 7.12, 7.16, 7.17, 7.19, 11.02, 17.05 e 17.10",
+    "dataInicioVigencia": "2023-02-28T00:00:00",
+    "dataFimVigencia": "2026-12-01T00:00:00",
+    "tiposRetencao": [
+     2,
+     3
+    ],
+    "servicos": [
+     {
+      "codigoCompleto": "03.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "03.05.01.200",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.02.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.05.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.09.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.09.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.10.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.10.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.12.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.16.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.17.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.19.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "11.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.10.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.10.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2023-02-28T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     }
+    ],
+    "valorServico": null,
+    "naoAplicarPrestNaoOpt": false,
+    "naoAplicarPrestMeEpp": false,
+    "aplicarCPF": false,
+    "naoAplicarTomaInterMeEpp": false,
+    "naoAplicarTomaInterEmOutroMun": false
+   },
+   {
+    "descricao": "Art. 6°, Inc III - Substituto Tributário",
+    "dataInicioVigencia": "2023-02-28T00:00:00",
+    "dataFimVigencia": null,
+    "tiposRetencao": [
+     2,
+     3
+    ],
+    "servicos": [],
+    "valorServico": null,
+    "naoAplicarPrestNaoOpt": false,
+    "naoAplicarPrestMeEpp": false,
+    "aplicarCPF": false,
+    "naoAplicarTomaInterMeEpp": false,
+    "naoAplicarTomaInterEmOutroMun": false
+   },
+   {
+    "descricao": "Art. 6°, Inc IV - Responsável Tributário",
+    "dataInicioVigencia": "2023-02-28T00:00:00",
+    "dataFimVigencia": "2026-12-01T00:00:00",
+    "tiposRetencao": [
+     2,
+     3
+    ],
+    "servicos": [],
+    "valorServico": null,
+    "naoAplicarPrestNaoOpt": false,
+    "naoAplicarPrestMeEpp": false,
+    "aplicarCPF": false,
+    "naoAplicarTomaInterMeEpp": false,
+    "naoAplicarTomaInterEmOutroMun": false
+   },
+   {
+    "descricao": "teste p tentar travar na nao retencao. regra + excecao",
+    "dataInicioVigencia": "2026-11-30T00:00:00",
+    "dataFimVigencia": "2026-12-01T00:00:00",
+    "tiposRetencao": [
+     2
+    ],
+    "servicos": [
+     {
+      "codigoCompleto": "01.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-11-30T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     }
+    ],
+    "valorServico": null,
+    "naoAplicarPrestNaoOpt": true,
+    "naoAplicarPrestMeEpp": true,
+    "aplicarCPF": false,
+    "naoAplicarTomaInterMeEpp": false,
+    "naoAplicarTomaInterEmOutroMun": true
+   },
+   {
+    "descricao": "teste para RETER obrigatorio quando for 01.01 pra substitutos",
+    "dataInicioVigencia": "2026-11-30T00:00:00",
+    "dataFimVigencia": "2026-12-01T00:00:00",
+    "tiposRetencao": [
+     2
+    ],
+    "servicos": [
+     {
+      "codigoCompleto": "01.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-11-30T00:00:00",
+        "dataFimVigencia": "2026-12-01T00:00:00"
+       }
+      ]
+     }
+    ],
+    "valorServico": null,
+    "naoAplicarPrestNaoOpt": false,
+    "naoAplicarPrestMeEpp": false,
+    "aplicarCPF": false,
+    "naoAplicarTomaInterMeEpp": false,
+    "naoAplicarTomaInterEmOutroMun": true
+   },
+   {
+    "descricao": "td a lista S/ ret: Excluir prestadores de fora (2) + excluir tom de fora + sem contribuintes vinculados",
+    "dataInicioVigencia": "2026-12-01T00:00:00",
+    "dataFimVigencia": null,
+    "tiposRetencao": [
+     2
+    ],
+    "servicos": [
+     {
+      "codigoCompleto": "01.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "01.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "01.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "01.03.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "01.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "01.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "01.06.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "01.07.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "01.08.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "01.09.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "01.09.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "02.01.01.000",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "03.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "03.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "03.03.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "03.03.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "03.03.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "03.03.05.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "03.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "03.04.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "03.04.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "03.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.02.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.02.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.02.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.02.05.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.03.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.03.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.06.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.07.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.08.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.08.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.08.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.09.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.10.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.11.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.12.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.13.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.14.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.15.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.16.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.17.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.17.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.17.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.17.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.18.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.19.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.20.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.21.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.22.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.22.01.700",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "04.23.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "05.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "05.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "05.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "05.02.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "05.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "05.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "05.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "05.06.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "05.07.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "05.08.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "05.09.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "06.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "06.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "06.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "06.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "06.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "06.06.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.01.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.01.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.01.05.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.01.06.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.02.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.03.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.05.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.06.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.06.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.07.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.08.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.09.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.09.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.10.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.10.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.11.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.11.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.12.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.13.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.16.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.17.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.18.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.19.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.20.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.20.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.20.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.21.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "07.22.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "08.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "08.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "08.01.02.200",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "08.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "08.02.01.300",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "09.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "09.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "09.01.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "09.01.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "09.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "09.02.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "09.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.01.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.01.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.01.05.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.02.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.04.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.04.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.05.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.06.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.07.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.08.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.09.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "10.10.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "11.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "11.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "11.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "11.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "11.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "11.04.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "11.05.01.000",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.06.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.07.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.08.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.09.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.09.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.09.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.10.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.11.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.12.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.13.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.14.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.15.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.16.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "12.17.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "13.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "13.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "13.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "13.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.06.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.07.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.08.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.09.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.10.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.11.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.12.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.13.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.13.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.14.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "14.14.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.01.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.01.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.01.05.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.02.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.02.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.02.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.02.05.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.02.06.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.02.07.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.02.08.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.03.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.03.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.03.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.03.05.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.03.06.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.03.07.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.03.08.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.05.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.05.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.05.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.05.05.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.06.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.06.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.06.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.06.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.06.05.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.06.06.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.06.07.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.06.08.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.07.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.07.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.07.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.07.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.08.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.08.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.08.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.08.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.09.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.10.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.10.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.10.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.10.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.10.05.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.11.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.12.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.13.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.13.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.13.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.13.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.13.05.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.13.06.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.14.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.14.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.14.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.15.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.15.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.16.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.16.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.17.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.17.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.17.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.18.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.18.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.18.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.18.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "15.18.05.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "16.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "16.01.01.300",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "16.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "16.01.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "16.01.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "16.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.02.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.02.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.02.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.02.05.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.03.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.03.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.06.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.08.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.09.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.10.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.10.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.11.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.11.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.12.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.13.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.14.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.15.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.16.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.17.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.18.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.19.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.20.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.21.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.22.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.23.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.24.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "17.25.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "18.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "18.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "18.01.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "19.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "19.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "20.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "20.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "20.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "21.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "22.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "23.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "23.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "24.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "24.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "25.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "25.02.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "25.02.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "25.03.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "25.04.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "25.05.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "26.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "26.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "27.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "28.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "29.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "30.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "30.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "31.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "31.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "31.01.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "31.01.04.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "32.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "33.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "34.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "35.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "35.01.02.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "35.01.03.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "36.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "37.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "38.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "39.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     },
+     {
+      "codigoCompleto": "40.01.01.100",
+      "historico": [
+       {
+        "dataInicioVigencia": "2026-12-01T00:00:00",
+        "dataFimVigencia": null
+       }
+      ]
+     }
+    ],
+    "valorServico": null,
+    "naoAplicarPrestNaoOpt": true,
+    "naoAplicarPrestMeEpp": true,
+    "aplicarCPF": false,
+    "naoAplicarTomaInterMeEpp": false,
+    "naoAplicarTomaInterEmOutroMun": true
+   },
+   {
+    "descricao": "Art. 6°, Inc III - Substituto Tributário",
+    "dataInicioVigencia": "2023-02-28T00:00:00",
+    "dataFimVigencia": null,
+    "tiposRetencao": [],
+    "servicos": [],
+    "valorServico": null,
+    "naoAplicarPrestNaoOpt": false,
+    "naoAplicarPrestMeEpp": false,
+    "aplicarCPF": false,
+    "naoAplicarTomaInterMeEpp": false,
+    "naoAplicarTomaInterEmOutroMun": false
+   }
+  ]
+ },
+ "mensagem": "Parâmetros de retenções para a competência recuperados com sucesso."
+}

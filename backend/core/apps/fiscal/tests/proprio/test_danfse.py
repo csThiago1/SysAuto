@@ -1,11 +1,11 @@
 """Testes do DANFSe próprio (PDF gerado a partir do XML autorizado da NFS-e)."""
-import os
+from pathlib import Path
 
-import nfelib
 import pytest
 from django.core.files.storage import default_storage
 
 from django.template.loader import render_to_string
+from lxml import etree
 
 from apps.fiscal.proprio.danfse import _brl, _contexto_danfse, gerar_danfse_pdf
 from apps.fiscal.proprio.nfse_nacional import NfseNacionalEmissor
@@ -16,15 +16,22 @@ from apps.fiscal.tests.proprio.test_nfse_nacional import (
     storage_memoria,  # noqa: F401
 )
 
-AMOSTRA = os.path.join(
-    os.path.dirname(nfelib.__file__), "nfse", "samples", "v1_0", "nfse-ibscbs.xml"
+# NFS-e no formato do NFSe_v1.02.xsd (chave com o trecho alfanumérico da 1.02).
+AMOSTRA = Path(__file__).parent / "fixtures" / "nfse_v1_02_amostra.xml"
+CHAVE_AMOSTRA = "420240422000000000000000000000000001260300007K2Q93"
+_XSD_NFSE = (
+    Path(__file__).resolve().parents[2] / "proprio" / "esquemas" / "v1_02" / "NFSe_v1.02.xsd"
 )
-CHAVE_AMOSTRA = "42024042200000000000000000000000000126031234567892"
 
 
 def _xml_amostra() -> bytes:
     with open(AMOSTRA, "rb") as f:
         return f.read()
+
+
+def test_amostra_segue_o_xsd_da_nfse_1_02():
+    xsd = etree.XMLSchema(etree.parse(str(_XSD_NFSE)))
+    assert xsd.validate(etree.fromstring(_xml_amostra())), xsd.error_log
 
 
 def test_danfse_gera_pdf():

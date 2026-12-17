@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Config xmlns="http://pypi.org/project/xsdata" version="25.7">
+  <Output>
+    <Package>apps.fiscal.proprio.leiaute.v1_02</Package>
+    <Structure>filenames</Structure>
+    <PostponedAnnotations>true</PostponedAnnotations>
+  </Output>
+  <Conventions>
+    <FieldName case="originalCase" safePrefix="value"/>
+  </Conventions>
+</Config>

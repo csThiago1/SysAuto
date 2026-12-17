@@ -32,7 +32,7 @@ django-encrypted-model-fields==0.6.5
 anthropic==0.43.0
 
 # ─── Fiscal ──────────────────────────────────────────────────────────────────
-nfelib==3.4.0
+xsdata==25.7  # bindings gerados da NFS-e (apps/fiscal/proprio/leiaute)
 
 # ─── CORS ────────────────────────────────────────────────────────────────────
 django-cors-headers==4.6.0
