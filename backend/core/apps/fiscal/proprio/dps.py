@@ -54,6 +54,7 @@ from apps.fiscal.proprio.leiaute.v1_02.tipos_simples_v1_02 import (
     TscodJustSubst,
     TsemitenteDps,
     TsopSimpNac,
+    TsregimeApuracaoSimpNac,
     TsregEspTrib,
     TsrtcindDest,
     TstipoCst,
@@ -279,6 +280,12 @@ def montar_dps(payload: dict[str, Any], ambiente: Ambiente) -> Dps:
             IM=_opcional(p.get("inscricao_municipal_prestador")),
             regTrib=TcregTrib(
                 opSimpNac=TsopSimpNac(str(p["codigo_opcao_simples_nacional"])),
+                # ME/EPP (3) exige o regime de apuração (E0166); 1 = tudo pelo Simples.
+                regApTribSN=(
+                    TsregimeApuracaoSimpNac.VALUE_1
+                    if str(p["codigo_opcao_simples_nacional"]) == "3"
+                    else None
+                ),
                 regEspTrib=TsregEspTrib(str(p["regime_especial_tributacao"])),
             ),
         ),

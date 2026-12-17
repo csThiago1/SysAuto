@@ -129,6 +129,8 @@ def test_dps_regime_normal_tem_tribfed_e_ibscbs(fiscal_config, os_particular, mo
     xml = dps.to_xml()
     inf = dps.infDPS
     assert inf.IBSCBS.cIndOp == "050101"
+    assert inf.prest.regTrib.opSimpNac.value == "1"
+    assert inf.prest.regTrib.regApTribSN is None and "regApTribSN" not in xml
     assert inf.IBSCBS.valores.trib.CST == "000"
     assert inf.IBSCBS.valores.trib.cClassTrib == "000001"
     pc = inf.valores.trib.tribFed.piscofins
@@ -148,6 +150,8 @@ def test_dps_simples_sem_ibscbs(fiscal_config, os_particular, monkeypatch, propr
     dps = montar_dps(payload, "homologacao")
     assert dps.validate_xml() == []
     assert dps.infDPS.IBSCBS is None
+    assert dps.infDPS.prest.regTrib.opSimpNac.value == "3"
+    assert dps.infDPS.prest.regTrib.regApTribSN.value == "1"
     assert dps.infDPS.valores.trib.tribFed is None
     assert "IBSCBS" not in dps.to_xml()
     assert dps.infDPS.valores.trib.totTrib.vTotTrib.vTotTribMun == "5.03"

@@ -1,7 +1,7 @@
 """Emite uma NFS-e de R$ 1,00 em homologação pelo emissor próprio (e cancela, se pedido).
 
 Uso:
-    python manage.py nfse_homologacao --cnpj 12345678000195 [--cancelar] [--schema tenant_dscar]
+    python manage.py nfse_homologacao --cnpj 12345678000195 [--tomador-cnpj ...] [--cancelar]
 
 Passa pelo mesmo ``FiscalService`` da produção. Nunca imprime certificado, senha ou payload.
 """
@@ -20,18 +20,21 @@ JUSTIFICATIVA = "Nota de teste emitida em homologacao"
 class Command(BaseCommand):
     """NFS-e de teste em homologação pelo emissor próprio."""
 
-    help = "Emite uma NFS-e de teste (R$ 1,00, tomador = o próprio CNPJ) em homologação."
+    help = "Emite uma NFS-e de teste (R$ 1,00, tomador = outra empresa do grupo) em homologação."
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("--cnpj", required=True, help="CNPJ do emissor (14 dígitos).")
+        parser.add_argument(
+            "--tomador-cnpj", help="CNPJ do tomador (padrão: outro emissor do grupo)."
+        )
         parser.add_argument("--cancelar", action="store_true", help="Cancela se autorizada.")
         parser.add_argument("--schema", default="tenant_dscar", help="Schema do tenant.")
 
     def handle(self, *args: Any, **opts: Any) -> None:
         with schema_context(opts["schema"]):
-            self._rodar(opts["cnpj"], opts["cancelar"])
+            self._rodar(opts["cnpj"], opts["cancelar"], opts.get("tomador_cnpj"))
 
-    def _rodar(self, cnpj: str, cancelar: bool) -> None:
+    def _rodar(self, cnpj: str, cancelar: bool, tomador_cnpj: str | None = None) -> None:
         from apps.fiscal.models import FiscalConfigModel
         from apps.fiscal.services.fiscal_service import FiscalService
 
@@ -42,8 +45,18 @@ class Command(BaseCommand):
         if config.environment != "homologacao":
             raise CommandError("Só roda em homologação.")
 
+        # A Receita recusa prestador igual ao tomador (E0202): usa outra empresa do grupo.
+        outros = FiscalConfigModel.objects.filter(is_active=True).exclude(pk=config.pk)
+        if tomador_cnpj:
+            outros = outros.filter(cnpj=tomador_cnpj)
+        config_tomador = outros.order_by("pk").first()
+        if config_tomador is None:
+            raise CommandError(
+                "Informe --tomador-cnpj de outro emissor do grupo: "
+                "a Receita não aceita prestador igual ao tomador."
+            )
         dados = {
-            "destinatario_id": self._tomador(config).pk,
+            "destinatario_id": self._tomador(config_tomador).pk,
             "itens": [{"descricao": DESCRICAO, "quantidade": 1, "valor_unitario": "1.00"}],
             "discriminacao": DESCRICAO,
             "manual_reason": "Nota de teste em homologação",
@@ -72,7 +85,7 @@ class Command(BaseCommand):
 
     @staticmethod
     def _tomador(config: Any) -> Any:
-        """Pessoa do próprio CNPJ do emissor (reaproveita a existente)."""
+        """Pessoa do CNPJ de ``config`` (reaproveita a existente)."""
         from apps.persons.models import Person, PersonAddress, PersonDocument
         from apps.persons.utils import sha256_hex
 

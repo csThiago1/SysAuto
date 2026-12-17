@@ -30,7 +30,8 @@ def test_dps_particular_valida_no_xsd(fiscal_config, payload_particular) -> None
     )
     assert inf.tpAmb.value == "2"
     assert inf.toma.CPF == "12345678909"
-    assert inf.prest.regTrib.opSimpNac.value == "2"
+    assert inf.prest.regTrib.opSimpNac.value == "3"  # ME/EPP (2 = MEI: E0160)
+    assert inf.prest.regTrib.regApTribSN.value == "1"  # exigido no ME/EPP (E0166)
     assert datetime.fromisoformat(inf.dhEmi).microsecond == 0
 
 

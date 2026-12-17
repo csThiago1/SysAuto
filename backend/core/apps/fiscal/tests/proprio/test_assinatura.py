@@ -10,6 +10,7 @@ from apps.fiscal.proprio.assinatura import DECLARACAO_XML, assinar
 from apps.fiscal.proprio.certificado import carregar_pfx
 
 DS = "http://www.w3.org/2000/09/xmldsig#"
+ENV = "http://www.w3.org/2000/09/xmldsig#enveloped-signature"
 XML = (
     b'<DPS xmlns="http://www.sped.fazenda.gov.br/nfse">'
     b'<infDPS Id="DPS1"><x>1</x></infDPS></DPS>'
@@ -23,10 +24,13 @@ def _verificar(xml: bytes, cert, hash_cls, hashlib_fn) -> None:
     ref = info.find(f"{{{DS}}}Reference")
     alvo = root.find("{*}infDPS")
     digest = base64.b64decode(ref.find(f"{{{DS}}}DigestValue").text)
-    assert digest == hashlib_fn(etree.tostring(alvo, method="c14n")).digest()
+    assert digest == hashlib_fn(etree.tostring(alvo, method="c14n", exclusive=True)).digest()
     valor = base64.b64decode(sig.find(f"{{{DS}}}SignatureValue").text)
     cert.certificate.public_key().verify(
-        valor, etree.tostring(info, method="c14n"), padding.PKCS1v15(), hash_cls()
+        valor,
+        etree.tostring(info, method="c14n", exclusive=True),
+        padding.PKCS1v15(),
+        hash_cls(),
     )
 
 
@@ -46,6 +50,16 @@ def test_assinatura_sha256_usa_algoritmos_sha256(pfx_teste):
     dm = info.find(f"{{{DS}}}Reference/{{{DS}}}DigestMethod")
     assert dm.get("Algorithm") == "http://www.w3.org/2001/04/xmlenc#sha256"
     _verificar(out, cert, hashes.SHA256, hashlib.sha256)
+
+
+def test_c14n_exclusiva_nos_dois_algoritmos(pfx_teste):
+    cert = carregar_pfx(*pfx_teste)
+    exc = "http://www.w3.org/2001/10/xml-exc-c14n#"
+    for algoritmo in ("sha1", "sha256"):
+        sig = etree.fromstring(assinar(XML, "DPS1", cert, algoritmo))[-1]
+        algs = [e.get("Algorithm") for e in sig.iter(f"{{{DS}}}CanonicalizationMethod",
+                                                     f"{{{DS}}}Transform")]
+        assert algs == [exc, ENV, exc]
 
 
 def test_signature_e_irma_do_infdps(pfx_teste):

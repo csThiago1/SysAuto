@@ -185,9 +185,9 @@ class ManausNfseBuilder:
         )
 
         # ── Simples Nacional ────────────────────────────────────────────
-        # codigo_opcao_simples_nacional: 1=não optante, 2=optante ME/EPP, 3=MEI
+        # opSimpNac (leiaute nacional): 1=não optante, 2=MEI, 3=optante ME/EPP
         is_simples = str(config.regime_tributario) == "1"
-        codigo_opcao_sn = "2" if is_simples else "1"
+        codigo_opcao_sn = "3" if is_simples else "1"
 
         # Extrair numero sequencial da ref para numero_dps
         try:
@@ -407,7 +407,7 @@ class ManualNfseBuilder:
         competencia = _competencia(data_emissao_dt, input_data.get("data_competencia"))
 
         is_simples = str(config.regime_tributario) == "1"
-        codigo_opcao_sn = "2" if is_simples else "1"
+        codigo_opcao_sn = "3" if is_simples else "1"
         municipio_tomador = address.municipio_ibge or MUNICIPIO_IBGE_MANAUS
         retido = _retido(
             config, doc.value, municipio_tomador, competencia, lc116_code, valor_servicos

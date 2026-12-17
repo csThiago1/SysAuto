@@ -15,7 +15,8 @@ from lxml import etree
 from apps.fiscal.proprio.certificado import CertificadoCarregado
 
 DS_NS = "http://www.w3.org/2000/09/xmldsig#"
-C14N = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315"
+# Sefin recusa (E0714) a c14n inclusiva; aceita a exclusiva (homologação de 16/12/2026).
+C14N = "http://www.w3.org/2001/10/xml-exc-c14n#"
 ENVELOPED = "http://www.w3.org/2000/09/xmldsig#enveloped-signature"
 # A Sefin exige a declaração com aspas duplas (sem ela: E1229); fica fora do elemento assinado.
 DECLARACAO_XML = b'<?xml version="1.0" encoding="UTF-8"?>'
@@ -37,7 +38,7 @@ _ALGORITMOS = {
 
 
 def _c14n(el: etree._Element) -> bytes:
-    return etree.tostring(el, method="c14n", exclusive=False, with_comments=False)
+    return etree.tostring(el, method="c14n", exclusive=True, with_comments=False)
 
 
 def _sub(pai: etree._Element, nome: str, texto: str | None = None, **attrs: str):

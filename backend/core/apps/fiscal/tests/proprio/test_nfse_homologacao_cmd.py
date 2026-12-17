@@ -19,9 +19,28 @@ def _data_fixa(monkeypatch):
     monkeypatch.setattr(NfseNacionalEmissor, "consultar_retencoes", lambda s, m, c: [])
 
 
+TOMADOR = "11222333000181"
+
+
+def _outro_emissor(fiscal_config, cnpj: str = TOMADOR):
+    """Outra empresa ativa do grupo: a Receita recusa prestador igual ao tomador (E0202)."""
+    from apps.fiscal.models import FiscalConfigModel
+
+    return FiscalConfigModel.objects.create(
+        cnpj=cnpj, razao_social=f"Grupo {cnpj}", inscricao_municipal="654321",
+        regime_tributario=1, environment="homologacao", serie_rps="1",
+        endereco=fiscal_config.endereco, is_active=True,
+    )
+
+
 @pytest.fixture
 def config_propria(fiscal_config, certificado_ativo):
+    _outro_emissor(fiscal_config)
     return fiscal_config
+
+
+def _cnpj_tomador() -> str:
+    return FiscalDocument.objects.get().payload_enviado["cnpj_tomador"]
 
 
 @pytest.fixture
@@ -36,11 +55,11 @@ def cancelamentos(monkeypatch) -> list[tuple[str, str]]:
     return chamadas
 
 
-def _roda(tenant, *extra: str) -> str:
+def _roda(tenant, *extra: str, **opcoes: str) -> str:
     out = StringIO()
     call_command(
         "nfse_homologacao", cnpj="12345678000195", schema=tenant.schema_name,
-        stdout=out, **{e: True for e in extra},
+        stdout=out, **{e: True for e in extra}, **opcoes,
     )
     return out.getvalue()
 
@@ -53,7 +72,19 @@ def test_aborta_em_producao(tenant, config_propria):
         _roda(tenant)
 
 
+@pytest.mark.django_db
+def test_aborta_sem_outro_emissor_para_tomador(tenant, fiscal_config, certificado_ativo):
+    with pytest.raises(CommandError, match="Informe --tomador-cnpj de outro emissor do grupo"):
+        _roda(tenant)
+    assert FiscalDocument.objects.count() == 0
 
+
+@pytest.mark.django_db
+def test_tomador_cnpj_escolhe_o_emissor(tenant, config_propria, monkeypatch):
+    _outro_emissor(config_propria, "60701190000104")
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", lambda self, ref, p: _autorizada())
+    _roda(tenant, tomador_cnpj="60701190000104")
+    assert _cnpj_tomador() == "60701190000104"
 
 
 @pytest.mark.django_db
@@ -73,6 +104,7 @@ def test_emite_e_imprime_chave_sem_segredos(tenant, config_propria, monkeypatch)
     assert "PRIVATE KEY" not in saida
     doc = FiscalDocument.objects.get()
     assert str(doc.total_value) == "1.00"
+    assert _cnpj_tomador() == TOMADOR  # outro emissor do grupo, nunca o próprio prestador
 
 
 @pytest.mark.django_db
@@ -103,9 +135,9 @@ def test_cancelar_nao_cancela_rejeitada(tenant, config_propria, monkeypatch, can
 def test_tomador_com_cnpj_mascarado_nao_duplica_pessoa(tenant, config_propria, monkeypatch):
     from apps.persons.models import Person, PersonDocument
 
-    pessoa = Person.objects.create(person_kind="PJ", full_name="Emissor")
+    pessoa = Person.objects.create(person_kind="PJ", full_name="Outra empresa")
     PersonDocument.objects.create(
-        person=pessoa, doc_type="CNPJ", value="12.345.678/0001-95", is_primary=True
+        person=pessoa, doc_type="CNPJ", value="11.222.333/0001-81", is_primary=True
     )
     monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", lambda self, ref, p: _autorizada())
     _roda(tenant)
