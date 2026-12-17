@@ -508,6 +508,13 @@ class BillingService:
                         order,
                         config=config,
                     )
+                if fiscal_doc.status not in ("authorized", "pending"):
+                    # Rejeitada não conta como emitida: título fica, sem vínculo nem OS faturada.
+                    result.errors.append(
+                        f"NF rejeitada para item '{item.get('label', '')}' da OS "
+                        f"{order.number}: {fiscal_doc.mensagem_sefaz}"
+                    )
+                    continue
                 result.fiscal_documents.append(fiscal_doc)
 
                 # Vincula título ao documento fiscal

@@ -142,3 +142,57 @@ def test_tomador_com_cnpj_mascarado_nao_duplica_pessoa(tenant, config_propria, m
     monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", lambda self, ref, p: _autorizada())
     _roda(tenant)
     assert PersonDocument.objects.filter(doc_type="CNPJ").count() == 1
+
+
+@pytest.mark.django_db
+def test_tomador_cnpj_com_mascara_escolhe_o_emissor(tenant, config_propria, monkeypatch):
+    _outro_emissor(config_propria, "60701190000104")
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", lambda self, ref, p: _autorizada())
+    _roda(tenant, tomador_cnpj="60.701.190/0001-04")
+    assert _cnpj_tomador() == "60701190000104"
+
+
+CHAVE_SUBST = "13026032" + "3" * 42
+
+
+def _emite_original_e_substituta(monkeypatch) -> list[dict]:
+    enviados: list[dict] = []
+
+    def _emit(self, ref, payload):
+        enviados.append(payload)
+        resp = _autorizada()
+        if len(enviados) == 2:
+            resp.data = {**resp.data, "chave_nfse": CHAVE_SUBST, "numero_nfse": "78"}
+        return resp
+
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", _emit)
+    return enviados
+
+
+@pytest.mark.django_db
+def test_substituir_emite_substituta_da_original(tenant, config_propria, monkeypatch):
+    enviados = _emite_original_e_substituta(monkeypatch)
+    saida = _roda(tenant, "substituir")
+    assert len(enviados) == 2
+    assert enviados[1]["chave_nfse_substituida"] == CHAVE
+    assert enviados[1]["codigo_justificativa_substituicao"] == "99"
+    assert enviados[1]["descricao_servico"] == "NFS-E DE TESTE SUBSTITUTA EM HOMOLOGACAO"
+    assert enviados[1]["cnpj_tomador"] == enviados[0]["cnpj_tomador"]
+    original = FiscalDocument.objects.get(key=CHAVE)
+    substituta = FiscalDocument.objects.get(key=CHAVE_SUBST)
+    assert original.substituida_por == substituta
+    assert substituta.status == "authorized"
+    assert CHAVE_SUBST in saida
+    assert "Original: status=authorized" in saida
+
+
+@pytest.mark.django_db
+def test_substituir_e_cancelar_cancela_a_substituta(
+    tenant, config_propria, monkeypatch, cancelamentos
+):
+    _emite_original_e_substituta(monkeypatch)
+    _roda(tenant, "substituir", "cancelar")
+    substituta = FiscalDocument.objects.get(key=CHAVE_SUBST)
+    assert [ref for ref, _ in cancelamentos] == [substituta.ref]
+    assert FiscalDocument.objects.get(key=CHAVE_SUBST).status == "cancelled"
+    assert FiscalDocument.objects.get(key=CHAVE).status == "authorized"

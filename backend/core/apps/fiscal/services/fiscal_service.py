@@ -103,6 +103,12 @@ class FiscalService:
         erros = (resp.data or {}).get("erros") or [{}]
         return isinstance(erros[0], dict) and erros[0].get("codigo") == "DPS_DE_OUTRA_NOTA"
 
+    @staticmethod
+    def _primeiro_erro(resp: RespostaEmissor) -> dict[str, Any]:
+        """Primeiro item de ``erros`` da resposta (``{}`` se não houver)."""
+        erros = (resp.data or {}).get("erros") or [{}]
+        return erros[0] if isinstance(erros[0], dict) else {}
+
     @classmethod
     def _rejeitar_dps_de_outra_nota(
         cls, doc: "FiscalDocument", resp: RespostaEmissor
@@ -112,8 +118,7 @@ class FiscalService:
         Levantar dentro do ``@transaction.atomic`` desfaria o documento e o incremento da
         sequência, e toda nova tentativa reusaria o mesmo número e daria 409 de novo.
         """
-        erros = (resp.data or {}).get("erros") or [{}]
-        erro = erros[0] if isinstance(erros[0], dict) else {}
+        erro = cls._primeiro_erro(resp)
         doc.status = doc.Status.REJECTED
         doc.mensagem_sefaz = str(erro.get("mensagem", ""))
         doc.natureza_rejeicao = str(erro.get("codigo", ""))
@@ -195,14 +200,15 @@ class FiscalService:
         # Carregar destinatário
         person = cls._get_person_for_os(service_order)
 
-        # Gerar ref de idempotência
-        ref, _seq = next_fiscal_ref(config, "NFSE")
-
-        # Construir payload
+        # Payload ANTES de travar a sequência: a consulta de retenção pode ir à rede.
         service_order.destinatario = person  # injetar para o builder
         payload = ManausNfseBuilder.build(
-            service_order, config, ref, parts_as_service=parts_as_service,
+            service_order, config, "", parts_as_service=parts_as_service,
         )
+
+        # Gerar ref de idempotência (trava a linha do emissor até o fim da transação)
+        ref, seq = next_fiscal_ref(config, "NFSE")
+        payload["numero_dps"] = str(seq)
         if extra_payload:
             payload.update(extra_payload)
         if parts_as_service:
@@ -248,6 +254,7 @@ class FiscalService:
             return cls._rejeitar_dps_de_outra_nota(doc, resp)
         if cls._pendente_do_emissor_proprio(resp):
             doc.key = (resp.data or {}).get("chave_nfse", "") or doc.key
+            doc.mensagem_sefaz = str(cls._primeiro_erro(resp).get("mensagem", ""))
         else:
             cls._raise_for_http(resp)
 
@@ -281,16 +288,21 @@ class FiscalService:
         input_data: dict[str, Any],
         user: Any,
         config: "FiscalConfigModel | None" = None,
+        extra_payload: dict[str, Any] | None = None,
     ) -> "FiscalDocument":
         """Emite NFS-e manual (ad-hoc, sem OS vinculada).
+
+        Se já existe NFS-e PENDING do mesmo emissor, destinatário e valor, consulta essa e
+        a devolve em vez de tirar outro número de DPS (a primeira pode existir na Receita).
 
         Args:
             input_data: validated_data de ManualNfseInputSerializer.
             user: usuário autenticado (GlobalUser) — salvo em created_by.
             config: emissor; se None, usa get_config().
+            extra_payload: campos extras da DPS (ex.: substituição).
 
         Returns:
-            FiscalDocument criado.
+            FiscalDocument criado (ou o pendente consultado).
 
         Raises:
             NfseBuilderError: Person sem documento ou endereço adequado.
@@ -312,9 +324,6 @@ class FiscalService:
             pk=input_data["destinatario_id"]
         )
 
-        ref, _seq = next_fiscal_ref(config, "NFSE")
-        payload = ManualNfseBuilder.build(input_data, person, config, ref)
-
         from decimal import Decimal
 
         itens = input_data.get("itens", [])
@@ -323,6 +332,28 @@ class FiscalService:
             - Decimal(str(i.get("valor_desconto", 0)))
             for i in itens
         )
+
+        pendente = (
+            FiscalDocument.objects.filter(
+                document_type=FiscalDocument.DocumentType.NFSE,
+                status=FiscalDocument.Status.PENDING,
+                config=config,
+                destinatario=person,
+                total_value=total_value,
+            )
+            .order_by("-created_at")
+            .first()
+        )
+        if pendente is not None:
+            logger.info("emit_manual_nfse: consultando o pendente pk=%s", pendente.pk)
+            return cls.consult(pendente)
+
+        # Payload ANTES de travar a sequência: a consulta de retenção pode ir à rede.
+        payload = ManualNfseBuilder.build(input_data, person, config, "")
+        ref, seq = next_fiscal_ref(config, "NFSE")
+        payload["numero_dps"] = str(seq)
+        if extra_payload:
+            payload.update(extra_payload)
 
         doc = FiscalDocument.objects.create(
             document_type=FiscalDocument.DocumentType.NFSE,
@@ -362,6 +393,7 @@ class FiscalService:
             return cls._rejeitar_dps_de_outra_nota(doc, resp)
         if cls._pendente_do_emissor_proprio(resp):
             doc.key = (resp.data or {}).get("chave_nfse", "") or doc.key
+            doc.mensagem_sefaz = str(cls._primeiro_erro(resp).get("mensagem", ""))
         else:
             cls._raise_for_http(resp)
 

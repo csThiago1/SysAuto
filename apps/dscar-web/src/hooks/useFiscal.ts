@@ -15,7 +15,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type {
   FiscalDocumentParams,
   NfeEmitFromOsInput,
-  NfeRecebida,
 } from "@paddock/types"
 
 import { apiFetch, fetchList } from "@/lib/api"
@@ -23,8 +22,7 @@ import { useCreate } from "@/lib/crud-mutations"
 import type { ApiSchema } from "@/types"
 
 // Gerados dos serializers Django — sempre em sync com a API.
-// FiscalDocumentParams/NfeRecebida ficam manuais (query params helper e
-// sem serializer no backend).
+// FiscalDocumentParams fica manual (query params helper, sem serializer no backend).
 // Inputs usam as variantes *Request (COMPONENT_SPLIT_REQUEST): campos com
 // default são opcionais no envio.
 export type FiscalDocument = ApiSchema<"FiscalDocument">
@@ -119,39 +117,6 @@ export const useEmitManualNfe = () =>
     invalidateKey: fiscalKeys.all,
   })
 
-// ─── NF-e Recebidas ───────────────────────────────────────────────────────────
-
-export function useNfeRecebidas(pagina = 1) {
-  return useQuery({
-    queryKey: ["fiscal", "nfe-recebidas", pagina],
-    queryFn: () =>
-      fetchList<NfeRecebida>(`/api/proxy/fiscal/nfe-recebidas/?pagina=${pagina}`),
-    staleTime: 1000 * 60 * 5, // 5 min
-  })
-}
-
-export function useNfeRecebidaManifest() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({
-      chave,
-      tipo_evento,
-      justificativa,
-    }: {
-      chave: string
-      tipo_evento: string
-      justificativa?: string
-    }) =>
-      apiFetch(`/api/proxy/fiscal/nfe-recebidas/${chave}/manifesto/`, {
-        method: "POST",
-        body: JSON.stringify({ tipo_evento, justificativa }),
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["fiscal", "nfe-recebidas"] })
-    },
-  })
-}
-
 /** Envia documento fiscal autorizado por email (CONSULTANT+). */
 export function useSendFiscalEmail() {
   const qc = useQueryClient()
@@ -242,13 +207,6 @@ export function useInutilizacoes() {
       created_at: string;
     }>>(`${FISCAL}/nfe/inutilizacoes/`),
   })
-}
-
-// ─── S4-T4: NF-e Recebida — download XML/DANFE ───────────────────────────────
-
-/** Retorna a URL do proxy para download do XML de NF-e recebida. */
-export function useNfeRecebidaFileUrl(chave: string, fileType: "xml" | "danfe"): string {
-  return `/api/proxy/fiscal/nfe-recebidas/${chave}/file/${fileType}/`
 }
 
 // ─── Resumo Fiscal Mensal ────────────────────────────────────────────────────

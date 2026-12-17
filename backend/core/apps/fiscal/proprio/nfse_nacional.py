@@ -63,6 +63,9 @@ CODIGOS_DUPLICIDADE = frozenset({"E0014"})
 TIMEOUT = (10, 60)  # (conexão, leitura) em segundos
 
 _MSG_TIMEOUT = "Sem resposta da Sefin; tente de novo."
+_MSG_CERTIFICADO = (
+    "A Receita recusou o certificado (HTTP 401/403): confira o certificado do emissor."
+)
 # Falhas ao ler o XML compactado que a Sefin devolveu (base64/GZip corrompidos).
 _ERROS_DESCOMPACTAR = (binascii.Error, OSError, EOFError, ValueError)
 
@@ -84,8 +87,20 @@ def _resp(status: int, data: dict[str, Any], inicio: float) -> RespostaEmissor:
     )
 
 
+# CPF/CNPJ (11 ou 14 dígitos, com ou sem máscara) citados em mensagens de erro.
+_DOC_PESSOA = re.compile(
+    r"(?<!\d)(?:\d{3}\.\d{3}\.\d{3}-\d{2}|\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}"
+    r"|\d{14}|\d{11})(?!\d)"
+)
+
+
+def _mascarar(texto: str) -> str:
+    """Troca CPF/CNPJ da mensagem por ``***`` antes de gravar ou devolver."""
+    return _DOC_PESSOA.sub("***", texto)
+
+
 def _erro(codigo: str, mensagem: str) -> dict[str, Any]:
-    return {"erros": [{"codigo": codigo, "mensagem": mensagem}]}
+    return {"erros": [{"codigo": codigo, "mensagem": _mascarar(mensagem)}]}
 
 
 def _digitos(valor: Any) -> str:
@@ -127,7 +142,7 @@ def _erros(corpo: dict[str, Any], status: int) -> list[dict[str, str]]:
             complemento = e.get("Complemento") or e.get("complemento")
             if complemento:
                 msg = f"{msg} — {complemento}"
-            saida.append({"codigo": str(codigo), "mensagem": str(msg)})
+            saida.append({"codigo": str(codigo), "mensagem": _mascarar(str(msg))})
     if not saida:
         saida.append({"codigo": f"HTTP_{status}", "mensagem": "A Sefin recusou a requisição."})
     return saida
@@ -147,7 +162,10 @@ def _regras_retencao(corpo: Any) -> list[dict[str, Any]]:
 
 
 def _numero_e_chave(xml: bytes) -> tuple[str, str]:
-    """Extrai (nNFSe, chave de 50 dígitos) do XML da NFS-e; vazios se não achar."""
+    """Extrai o nNFSe e a chave de 50 caracteres (alfanumérica no leiaute 1.02) do XML.
+
+    Devolve vazios se não achar.
+    """
     try:
         raiz = etree.fromstring(xml, etree.XMLParser(resolve_entities=False, no_network=True))
     except etree.XMLSyntaxError:
@@ -282,14 +300,19 @@ class NfseNacionalEmissor:
             return self._pendente(chave, inicio)
         numero, chave_xml = _numero_e_chave(xml) if xml else ("", "")
         chave = chave or chave_xml
-        caminho = self._guardar_xml(chave, xml) if xml else ""
-        data = {
+        data: dict[str, Any] = {
             "status": "autorizado",
             "chave_nfse": chave,
             "numero_nfse": numero,
-            "caminho_xml_nota_fiscal": caminho,
+            "caminho_xml_nota_fiscal": "",
             "caminho_pdf": self._guardar_pdf(chave, xml) if xml else "",
         }
+        try:
+            data["caminho_xml_nota_fiscal"] = self._guardar_xml(chave, xml) if xml else ""
+        except Exception as exc:  # noqa: BLE001 - a nota existe na Receita; nunca desfazer
+            # O XML segue na resposta (vai para ultima_resposta) para ser guardado depois.
+            logger.error("Falha ao guardar o XML da NFS-e autorizada: %s", type(exc).__name__)
+            data["nfse_xml_gzip_b64"] = xml_b64
         return _resp(status, data, inicio)
 
     def _rejeitada(self, status: int, corpo: dict[str, Any], inicio: float) -> RespostaEmissor:
@@ -346,22 +369,31 @@ class NfseNacionalEmissor:
             and valor_ok
         )
 
-    def _pendente(self, chave: str, inicio: float) -> RespostaEmissor:
-        data = _erro("TIMEOUT", _MSG_TIMEOUT)
+    def _pendente(
+        self, chave: str, inicio: float, codigo: str = "TIMEOUT", mensagem: str = _MSG_TIMEOUT
+    ) -> RespostaEmissor:
+        data = _erro(codigo, mensagem)
         data.update({"status": "pendente", "chave_nfse": chave})
         return _resp(503, data, inicio)
 
     def _adotar(
-        self, id_dps: str, inicio: float, ref: str, payload: dict[str, Any] | None
+        self,
+        id_dps: str,
+        inicio: float,
+        ref: str,
+        payload: dict[str, Any] | None,
+        r_dps: Any = None,
     ) -> RespostaEmissor | None:
         """Tenta adotar a nota já existente para a DPS.
+
+        ``r_dps``: resposta do GET /dps já feito pelo chamador (evita repetir a chamada).
 
         Returns:
             Autorizada; 409 se a nota é de outro documento (só com ``payload``); 503 se a
             Sefin não respondeu ou a nota veio sem XML; ``None`` se a DPS não existe.
         """
         try:
-            r = self._req("GET", f"/dps/{id_dps}")
+            r = r_dps if r_dps is not None else self._req("GET", f"/dps/{id_dps}")
             if r.status_code != 200:
                 return None
             chave = str(_corpo(r).get("chaveAcesso") or "")
@@ -436,7 +468,10 @@ class NfseNacionalEmissor:
 
         corpo = _corpo(r)
         logger.info("Sefin emissão ref=%s status=%s", ref, r.status_code)
-        if r.status_code >= 500:
+        if r.status_code in (401, 403):
+            # mTLS recusado: a nota não tem culpa; fica pendente sem queimar o número.
+            return self._pendente("", inicio, f"HTTP_{r.status_code}", _MSG_CERTIFICADO)
+        if r.status_code >= 500 or r.status_code == 429:
             return self._adotar_ou_503(id_dps, inicio, ref, payload)
         if 200 <= r.status_code < 300:
             chave = str(corpo.get("chaveAcesso") or "")
@@ -476,16 +511,17 @@ class NfseNacionalEmissor:
                 achada = self._por_chave(doc.key, inicio)
             elif doc.payload_enviado:
                 id_dps = self._id_dps(doc.payload_enviado)
+                r_dps = None
                 if (
                     doc.status == FiscalDocument.Status.PENDING
                     and doc.environment == self.ambiente
-                ) and (
-                    self._req("GET", f"/dps/{id_dps}").status_code == 404
                 ):
-                    # A DPS nunca chegou à Sefin: reenvia a mesma (mesmo Id) e traduz o desfecho.
-                    logger.info("Reenviando DPS pendente ref=%s", ref)
-                    return self._enviar(ref, doc.payload_enviado, inicio)
-                achada = self._adotar(id_dps, inicio, ref, doc.payload_enviado)
+                    r_dps = self._req("GET", f"/dps/{id_dps}")
+                    if r_dps.status_code == 404:
+                        # A DPS nunca chegou à Sefin: reenvia a mesma (mesmo Id).
+                        logger.info("Reenviando DPS pendente ref=%s", ref)
+                        return self._reenviar(ref, doc.payload_enviado, inicio)
+                achada = self._adotar(id_dps, inicio, ref, doc.payload_enviado, r_dps)
             else:
                 achada = None
         except (requests.Timeout, requests.ConnectionError):
@@ -493,6 +529,16 @@ class NfseNacionalEmissor:
         if achada is not None:
             return achada
         return _resp(404, _erro("NAO_ENCONTRADA", "NFS-e não encontrada na Sefin."), inicio)
+
+    def _reenviar(self, ref: str, payload: dict[str, Any], inicio: float) -> RespostaEmissor:
+        """Reenvia a DPS pendente; falha local (400 sem status) vira rejeição.
+
+        A DPS nem chegou à Receita, então o documento pode ser rejeitado sem risco.
+        """
+        resp = self._enviar(ref, payload, inicio)
+        if resp.status_code == 400 and resp.data is not None and "status" not in resp.data:
+            resp.data["status"] = "erro_autorizacao"
+        return resp
 
     def cancel_nfse(self, ref: str, justificativa: str) -> RespostaEmissor:
         """Registra o evento de cancelamento (e101101) da NFS-e do documento ``ref``."""

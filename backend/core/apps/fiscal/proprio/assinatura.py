@@ -1,4 +1,4 @@
-"""Assinatura XMLDSig enveloped (C14N 1.0 + RSA) para a DPS da NFS-e nacional.
+"""Assinatura XMLDSig enveloped (C14N exclusiva + RSA) para a DPS da NFS-e nacional.
 
 Implementação própria com lxml + cryptography (erpbrasil.assinatura e signxml conflitam
 com a versão de cryptography do projeto). A chave privada nunca é logada nem gravada.

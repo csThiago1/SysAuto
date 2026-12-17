@@ -608,7 +608,10 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
                 raise ValidationError({"emails": "Há um email inválido na lista."})
 
         if doc.document_type != "nfse":
-            raise ValidationError({"detail": "Emissão de NF-e própria ainda não disponível."})
+            from apps.fiscal.services.fiscal_service import FiscalService
+
+            erro = FiscalService._nao_disponivel(doc.document_type)
+            return Response({"detail": str(erro)}, status=status.HTTP_400_BAD_REQUEST)
         return self._enviar_email_proprio(doc, emails)
 
     @staticmethod

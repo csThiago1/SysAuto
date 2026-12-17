@@ -227,7 +227,7 @@ class ManausNfseBuilder:
         }
         payload["tributos"] = _tributos(services_total, competencia, config, retido)
         if exige_sinistro(tipo):
-            # Número do pedido da DPS (xPed):.
+            # Número do pedido da DPS (xPed).
             payload["numero_pedido"] = service_order.casualty_number.strip()
 
         # Documento do tomador (CPF ou CNPJ)

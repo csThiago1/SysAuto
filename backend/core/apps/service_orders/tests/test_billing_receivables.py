@@ -95,6 +95,36 @@ class BillingReceivablesTestCase(TenantTestCase):
         assert gravados == {("insurer", "services"), ("customer", "deductible")}
 
 
+    def test_nfse_rejeitada_nao_conta_como_emitida(self) -> None:
+        """Task 14: doc REJECTED do emit_nfse vira erro; título fica, OS não faturada."""
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from apps.fiscal.services.fiscal_service import FiscalService
+
+        order = ServiceOrder.objects.create(
+            number=9414, plate="REJ1D23", customer_name="Cliente Rejeitada",
+            customer_type="private", status=ServiceOrderStatus.REPAIR, created_by=self.user,
+        )
+        rejeitada = SimpleNamespace(status="rejected", mensagem_sefaz="DPS de outra nota.")
+        result = BillingResult()
+        items = [{"recipient_type": "customer", "category": "services", "amount": "500.00"}]
+        with patch.object(FiscalService, "get_config", return_value=None), patch.object(
+            FiscalService, "emit_nfse", return_value=rejeitada
+        ):
+            BillingService._create_receivables_and_emit_fiscal(
+                order, items, self.user, timezone.now().date(), result
+            )
+        BillingService._mark_order_billed(order, result)
+
+        assert len(result.receivables) == 1
+        assert result.fiscal_documents == []
+        assert any("DPS de outra nota." in e for e in result.errors)
+        assert getattr(result.receivables[0], "fiscal_document", None) is None
+        order.refresh_from_db()
+        assert order.invoice_issued is False
+
+
 class BillingAmountsFromOrderTestCase(TenantTestCase):
     """Fatia 2 do A Receber: o valor sai da OS, desconto global trava, terceiro sem franquia."""
 

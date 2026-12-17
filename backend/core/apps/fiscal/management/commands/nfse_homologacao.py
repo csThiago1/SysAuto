@@ -1,7 +1,11 @@
 """Emite uma NFS-e de R$ 1,00 em homologação pelo emissor próprio (e cancela, se pedido).
 
 Uso:
-    python manage.py nfse_homologacao --cnpj 12345678000195 [--tomador-cnpj ...] [--cancelar]
+    python manage.py nfse_homologacao --cnpj 12345678000195 [--tomador-cnpj ...]
+        [--substituir] [--cancelar]
+
+``--substituir`` emite uma substituta da nota autorizada; ``--cancelar`` cancela a última
+nota autorizada (a substituta, quando houver).
 
 Passa pelo mesmo ``FiscalService`` da produção. Nunca imprime certificado, senha ou payload.
 """
@@ -13,7 +17,13 @@ from django_tenants.utils import schema_context
 
 logger = logging.getLogger(__name__)
 
+
+def _digitos(valor: str | None) -> str:
+    return "".join(c for c in (valor or "") if c.isdigit())
+
 DESCRICAO = "NFS-E DE TESTE EM HOMOLOGACAO"
+DESCRICAO_SUBSTITUTA = "NFS-E DE TESTE SUBSTITUTA EM HOMOLOGACAO"
+MOTIVO_SUBSTITUICAO = "99"  # Outros
 JUSTIFICATIVA = "Nota de teste emitida em homologacao"
 
 
@@ -27,14 +37,27 @@ class Command(BaseCommand):
         parser.add_argument(
             "--tomador-cnpj", help="CNPJ do tomador (padrão: outro emissor do grupo)."
         )
-        parser.add_argument("--cancelar", action="store_true", help="Cancela se autorizada.")
+        parser.add_argument(
+            "--substituir", action="store_true", help="Substitui a nota, se autorizada."
+        )
+        parser.add_argument(
+            "--cancelar", action="store_true", help="Cancela a última nota autorizada."
+        )
         parser.add_argument("--schema", default="tenant_dscar", help="Schema do tenant.")
 
     def handle(self, *args: Any, **opts: Any) -> None:
         with schema_context(opts["schema"]):
-            self._rodar(opts["cnpj"], opts["cancelar"], opts.get("tomador_cnpj"))
+            self._rodar(
+                opts["cnpj"], opts["cancelar"], opts.get("tomador_cnpj"), opts["substituir"]
+            )
 
-    def _rodar(self, cnpj: str, cancelar: bool, tomador_cnpj: str | None = None) -> None:
+    def _rodar(
+        self,
+        cnpj: str,
+        cancelar: bool,
+        tomador_cnpj: str | None = None,
+        substituir: bool = False,
+    ) -> None:
         from apps.fiscal.models import FiscalConfigModel
         from apps.fiscal.services.fiscal_service import FiscalService
 
@@ -47,9 +70,13 @@ class Command(BaseCommand):
 
         # A Receita recusa prestador igual ao tomador (E0202): usa outra empresa do grupo.
         outros = FiscalConfigModel.objects.filter(is_active=True).exclude(pk=config.pk)
-        if tomador_cnpj:
-            outros = outros.filter(cnpj=tomador_cnpj)
-        config_tomador = outros.order_by("pk").first()
+        config_tomador = next(
+            (
+                c for c in outros.order_by("pk")
+                if not tomador_cnpj or _digitos(c.cnpj) == _digitos(tomador_cnpj)
+            ),
+            None,
+        )
         if config_tomador is None:
             raise CommandError(
                 "Informe --tomador-cnpj de outro emissor do grupo: "
@@ -61,19 +88,54 @@ class Command(BaseCommand):
             "discriminacao": DESCRICAO,
             "manual_reason": "Nota de teste em homologação",
         }
-        try:
-            doc = FiscalService.emit_manual_nfse(dados, user=None, config=config)
-        except Exception as exc:  # o service reverte o documento; só a mensagem é segura
-            logger.warning("nfse_homologacao: emissão falhou: %s", exc)
-            raise CommandError(f"Emissão falhou ({type(exc).__name__}): {exc}")
-
+        doc = self._emitir(dados, config)
         self._imprime(doc)
+        if substituir:
+            if doc.status != "authorized":
+                self.stdout.write("Não substituída: a nota não foi autorizada.")
+                return
+            original = doc
+            substituta = self._emitir(
+                {
+                    **dados,
+                    "itens": [{**dados["itens"][0], "descricao": DESCRICAO_SUBSTITUTA}],
+                    "discriminacao": DESCRICAO_SUBSTITUTA,
+                },
+                config,
+                {
+                    "chave_nfse_substituida": original.key,
+                    "codigo_justificativa_substituicao": MOTIVO_SUBSTITUICAO,
+                },
+            )
+            # Como a NfseSubstituirView: a original aponta para a substituta.
+            original.substituida_por = substituta
+            original.save(update_fields=["substituida_por"])
+            self.stdout.write("Substituta:")
+            self._imprime(substituta)
+            original.refresh_from_db()
+            self.stdout.write(f"Original: status={original.status}")
+            if substituta.status == "authorized":
+                doc = substituta
         if cancelar:
             if doc.status != "authorized":
                 self.stdout.write("Não cancelada: a nota não foi autorizada.")
                 return
             doc = FiscalService.cancel(doc, JUSTIFICATIVA)
             self.stdout.write(f"Cancelamento: status={doc.status}")
+
+    @staticmethod
+    def _emitir(
+        dados: dict[str, Any], config: Any, extra_payload: dict[str, Any] | None = None
+    ) -> Any:
+        from apps.fiscal.services.fiscal_service import FiscalService
+
+        try:
+            return FiscalService.emit_manual_nfse(
+                dados, user=None, config=config, extra_payload=extra_payload
+            )
+        except Exception as exc:  # o service reverte o documento; só a mensagem é segura
+            logger.warning("nfse_homologacao: emissão falhou: %s", exc)
+            raise CommandError(f"Emissão falhou ({type(exc).__name__}): {exc}")
 
     def _imprime(self, doc: Any) -> None:
         self.stdout.write(f"Status: {doc.status}")

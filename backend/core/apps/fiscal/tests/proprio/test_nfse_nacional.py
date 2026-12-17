@@ -652,3 +652,149 @@ def test_nao_reenvia_para_ambiente_diferente_do_documento(
         resp = em.consult_nfse("ref-pend")
     assert sessao.posts() == []
     assert resp.status_code == 404
+
+
+# ── Task 14: pendências antes da produção ──────────────────────────────────────
+
+
+class _StorageQuebrado:
+    """Storage fora do ar (S3/disco): toda operação levanta."""
+
+    def exists(self, caminho: str) -> bool:
+        raise OSError("storage fora do ar")
+
+    def delete(self, caminho: str) -> None:
+        raise OSError("storage fora do ar")
+
+    def save(self, caminho: str, conteudo) -> str:
+        raise OSError("storage fora do ar")
+
+
+@pytest.mark.django_db
+def test_falha_ao_guardar_xml_mantem_autorizada_com_o_xml_na_resposta(
+    fiscal_config, certificado_ativo, payload_particular, monkeypatch
+):
+    from apps.fiscal.proprio import nfse_nacional
+
+    monkeypatch.setattr(nfse_nacional, "default_storage", _StorageQuebrado())
+    sessao = FakeSession({("POST", "/nfse"): _ok()})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.status_code == 201
+    assert resp.data["status"] == "autorizado"
+    assert resp.data["chave_nfse"] == CHAVE
+    assert resp.data["numero_nfse"] == "77"
+    assert resp.data["caminho_xml_nota_fiscal"] == ""
+    assert resp.data["caminho_pdf"] == ""
+    xml = gzip.decompress(base64.b64decode(resp.data["nfse_xml_gzip_b64"]))
+    assert xml == XML_NOTA.encode()
+
+
+@pytest.mark.django_db
+def test_erro_da_sefin_mascara_cpf_e_cnpj_e_mantem_o_codigo(
+    fiscal_config, certificado_ativo, payload_particular
+):
+    corpo = {
+        "erros": [
+            {
+                "Codigo": "E0116",
+                "Descricao": "Tomador 12345678909 inválido.",
+                "Complemento": "CNPJ 11.222.333/0001-81, CPF 123.456.789-09, 11222333000181",
+            }
+        ]
+    }
+    sessao = FakeSession({("POST", "/nfse"): FakeResp(400, corpo)})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.data["erros"] == [
+        {
+            "codigo": "E0116",
+            "mensagem": "Tomador *** inválido. — CNPJ ***, CPF ***, ***",
+        }
+    ]
+
+
+@pytest.mark.django_db
+def test_erro_de_xsd_local_mascara_o_documento(
+    fiscal_config, certificado_ativo, payload_particular
+):
+    payload_particular["cep_tomador"] = "12345678909"  # 11 dígitos: o XSD cita o valor
+    sessao = FakeSession({})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    erro = resp.data["erros"][0]
+    assert erro["codigo"] == "XSD"
+    assert "12345678909" not in erro["mensagem"]
+    assert "***" in erro["mensagem"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("http", [401, 403])
+def test_certificado_recusado_fica_pendente_com_mensagem(
+    fiscal_config, certificado_ativo, payload_particular, http
+):
+    sessao = FakeSession({("POST", "/nfse"): FakeResp(http, None)})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.status_code == 503
+    assert resp.data["status"] == "pendente"
+    assert resp.data["erros"] == [
+        {
+            "codigo": f"HTTP_{http}",
+            "mensagem": (
+                "A Receita recusou o certificado (HTTP 401/403): "
+                "confira o certificado do emissor."
+            ),
+        }
+    ]
+
+
+@pytest.mark.django_db
+def test_429_sem_nota_fica_pendente(fiscal_config, certificado_ativo, payload_particular):
+    id_dps = _id_dps(fiscal_config, payload_particular)
+    sessao = FakeSession({("POST", "/nfse"): FakeResp(429, None)})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.status_code == 503
+    assert resp.data["erros"][0]["codigo"] == "TIMEOUT"
+    assert ("GET", f"{em.base}/dps/{id_dps}", None) in sessao.chamadas
+
+
+@pytest.mark.django_db
+def test_429_adota_nota_existente(
+    fiscal_config, certificado_ativo, payload_particular, storage_memoria
+):
+    id_dps = _id_dps(fiscal_config, payload_particular)
+    sessao = FakeSession({("POST", "/nfse"): FakeResp(429, None), **_dps_ok(id_dps)})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.emit_nfse("ref-1", payload_particular)
+    assert resp.data["status"] == "autorizado"
+
+
+@pytest.mark.django_db
+def test_reenvio_com_falha_local_vira_erro_autorizacao(
+    fiscal_config, certificado_ativo, payload_particular
+):
+    payload_particular["cnpj_prestador"] = "11222333000181"  # não é o do certificado
+    _doc_pendente(fiscal_config, payload_particular)
+    sessao = FakeSession({})  # GET /dps cai no 404 padrão → reenvio
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.consult_nfse("ref-pend")
+    assert resp.status_code == 400
+    assert resp.data["status"] == "erro_autorizacao"
+    assert resp.data["erros"][0]["codigo"] == "DADOS"
+    assert sessao.posts() == []
+
+
+@pytest.mark.django_db
+def test_consulta_pendente_faz_um_so_get_da_dps(
+    fiscal_config, certificado_ativo, payload_particular, storage_memoria
+):
+    id_dps = _id_dps(fiscal_config, payload_particular)
+    _doc_pendente(fiscal_config, payload_particular)
+    sessao = FakeSession(_dps_ok(id_dps))
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.consult_nfse("ref-pend")
+    assert resp.data["status"] == "autorizado"
+    gets_dps = [c for c in sessao.chamadas if c[0] == "GET" and "/dps/" in c[1]]
+    assert len(gets_dps) == 1

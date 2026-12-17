@@ -408,3 +408,158 @@ def test_emissao_de_nfe_e_nfce_levanta_sem_chamar_o_emissor(config_propria, monk
         FiscalService.emit_nfce([], config=config_propria)
     assert str(nfce.value) == "Emissão de NFC-e própria ainda não disponível."
     assert FiscalDocument.objects.count() == 0
+
+
+# ── Task 14: pendências antes da produção ──────────────────────────────────────
+
+
+def _emissor_com_sessao(monkeypatch, respostas: dict) -> None:
+    """``FiscalService`` usa o emissor real com a sessão falsa (sem rede)."""
+    from apps.fiscal.tests.proprio.test_nfse_nacional import FakeSession
+
+    def _cliente(cls, config):
+        return NfseNacionalEmissor(config, session=FakeSession(respostas))
+
+    monkeypatch.setattr(FiscalService, "_make_nfse_client", classmethod(_cliente))
+
+
+@pytest.mark.django_db
+def test_storage_fora_do_ar_grava_autorizada_com_chave_e_xml(
+    config_propria, os_particular, monkeypatch, agendadas
+):
+    from apps.fiscal.proprio import nfse_nacional
+    from apps.fiscal.tests.proprio.test_nfse_nacional import _ok, _StorageQuebrado
+
+    monkeypatch.setattr(nfse_nacional, "default_storage", _StorageQuebrado())
+    _emissor_com_sessao(monkeypatch, {("POST", "/nfse"): _ok()})
+    doc = FiscalService.emit_nfse(os_particular, config=config_propria)
+    doc.refresh_from_db()
+    assert doc.status == "authorized"
+    assert doc.key == CHAVE
+    assert doc.number == "77"
+    assert doc.caminho_xml == ""
+    assert doc.ultima_resposta["nfse_xml_gzip_b64"]
+    assert agendadas == []
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("http", [401, 403])
+def test_certificado_recusado_mantem_pendente_com_mensagem(
+    config_propria, os_particular, monkeypatch, agendadas, http
+):
+    from apps.fiscal.tests.proprio.test_nfse_nacional import FakeResp
+
+    _emissor_com_sessao(monkeypatch, {("POST", "/nfse"): FakeResp(http, None)})
+    doc = FiscalService.emit_nfse(os_particular, config=config_propria)
+    config_propria.refresh_from_db()
+    doc.refresh_from_db()
+    assert doc.status == "pending"
+    assert doc.mensagem_sefaz == (
+        "A Receita recusou o certificado (HTTP 401/403): confira o certificado do emissor."
+    )
+    assert config_propria.seq_nfse == 2
+    assert len(agendadas) == 1
+
+
+@pytest.mark.django_db
+def test_consulta_com_falha_local_no_reenvio_rejeita(config_propria, monkeypatch):
+    from apps.fiscal.tests.proprio.test_nfse_nacional import _doc_pendente
+
+    payload = {
+        "codigo_municipio_emissora": "1302603", "cnpj_prestador": "11222333000181",
+        "serie_dps": "1", "numero_dps": "9",
+    }
+    doc = _doc_pendente(config_propria, payload)
+    _emissor_com_sessao(monkeypatch, {})  # GET /dps → 404 → reenvio falha antes da rede
+    FiscalService.consult(doc)
+    doc.refresh_from_db()
+    assert doc.status == "rejected"
+    assert doc.mensagem_sefaz
+
+
+def _pessoa_manual():
+    from apps.persons.models import Person, PersonAddress, PersonDocument
+
+    pessoa = Person.objects.create(person_kind="PF", full_name="Cliente Manual")
+    PersonDocument.objects.create(
+        person=pessoa, doc_type="CPF", value="12345678909", is_primary=True
+    )
+    PersonAddress.objects.create(
+        person=pessoa, street="Av. Djalma Batista", number="1661", neighborhood="Chapada",
+        city="Manaus", state="AM", zip_code="69050010", municipio_ibge="1302603",
+        is_primary=True,
+    )
+    return pessoa
+
+
+def _dados_manual(pessoa) -> dict:
+    return {
+        "destinatario_id": str(pessoa.pk),
+        "manual_reason": "teste",
+        "discriminacao": "Serviço",
+        "itens": [{"descricao": "Serviço", "quantidade": 1, "valor_unitario": "100.00"}],
+    }
+
+
+@pytest.mark.django_db
+def test_emit_manual_reenviado_com_pendente_consulta_e_nao_tira_outro_numero(
+    config_propria, monkeypatch, agendadas
+):
+    pessoa = _pessoa_manual()
+    emissoes: list[str] = []
+    consultas: list[str] = []
+
+    def _emit(self, ref, payload):
+        emissoes.append(ref)
+        return RespostaEmissor(status_code=503, data={"erros": [{"codigo": "TIMEOUT"}]},
+                               duration_ms=1)
+
+    def _consult(self, ref):
+        consultas.append(ref)
+        return RespostaEmissor(status_code=404, data={}, duration_ms=1)
+
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", _emit)
+    monkeypatch.setattr(NfseNacionalEmissor, "consult_nfse", _consult)
+    primeiro = FiscalService.emit_manual_nfse(_dados_manual(pessoa), user=None,
+                                              config=config_propria)
+    segundo = FiscalService.emit_manual_nfse(_dados_manual(pessoa), user=None,
+                                             config=config_propria)
+    config_propria.refresh_from_db()
+    assert segundo.pk == primeiro.pk
+    assert FiscalDocument.objects.count() == 1
+    assert emissoes == [primeiro.ref]
+    assert consultas == [primeiro.ref]
+    assert config_propria.seq_nfse == 2
+
+
+@pytest.mark.django_db
+def test_retencao_e_resolvida_antes_de_travar_a_sequencia(
+    config_propria, os_particular, monkeypatch, agendadas
+):
+    from apps.fiscal.services import manaus_nfse, ref_generator
+
+    ordem: list[str] = []
+    original = ref_generator.next_fiscal_ref
+
+    def _retido(*a, **k):
+        ordem.append("retencao")
+        return False
+
+    def _ref(config, tipo):
+        ordem.append("trava")
+        return original(config, tipo)
+
+    monkeypatch.setattr(manaus_nfse, "_retido", _retido)
+    monkeypatch.setattr(ref_generator, "next_fiscal_ref", _ref)
+    enviados: list[dict] = []
+    monkeypatch.setattr(
+        NfseNacionalEmissor, "emit_nfse",
+        lambda self, ref, p: enviados.append(p) or _autorizada(),
+    )
+    doc = FiscalService.emit_nfse(os_particular, config=config_propria)
+    FiscalService.emit_manual_nfse(_dados_manual(_pessoa_manual()), user=None,
+                                   config=config_propria)
+    assert ordem == ["retencao", "trava", "retencao", "trava"]
+    # O número da DPS continua sendo o da sequência.
+    assert enviados[0]["numero_dps"] == doc.ref.rsplit("-", 1)[-1].lstrip("0")
+    assert enviados[1]["numero_dps"] == "2"

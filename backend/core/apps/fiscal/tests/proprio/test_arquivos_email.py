@@ -118,9 +118,18 @@ def test_email_falha_de_envio_502(fiscal_config, manager_client, monkeypatch):
 
 
 @pytest.mark.django_db
-def test_email_de_nfe_diz_que_nao_ha_emissao_propria(fiscal_config, manager_client):
+@pytest.mark.parametrize(
+    "tipo,mensagem",
+    [
+        ("nfe", "Emissão de NF-e própria ainda não disponível."),
+        ("nfce", "Emissão de NFC-e própria ainda não disponível."),
+    ],
+)
+def test_email_de_nfe_diz_que_nao_ha_emissao_propria(
+    fiscal_config, manager_client, tipo, mensagem
+):
     doc = FiscalDocument.objects.create(
-        document_type="nfe", status="authorized", ref="ref-nfe", config=fiscal_config,
+        document_type=tipo, status="authorized", ref="ref-nfe", config=fiscal_config,
         manual_reason="teste", number="5",
     )
     r = manager_client.post(
@@ -128,5 +137,5 @@ def test_email_de_nfe_diz_que_nao_ha_emissao_propria(fiscal_config, manager_clie
         {"emails": ["cliente@example.com"]}, format="json",
     )
     assert r.status_code == 400
-    assert "Emissão de NF-e própria ainda não disponível." in str(r.json())
+    assert r.json() == {"detail": mensagem}
     assert mail.outbox == []
