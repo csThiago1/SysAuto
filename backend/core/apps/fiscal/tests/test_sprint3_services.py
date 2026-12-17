@@ -36,7 +36,6 @@ class TestCartaCorrecao(TenantTestCase):
         self.config = FiscalConfigModel.objects.create(
             cnpj="12345678000190",
             razao_social="Test Company",
-            focus_token="test-token",
             environment="homologacao",
             is_active=True,
         )

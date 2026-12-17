@@ -55,24 +55,19 @@ class FiscalDocument(PaddockBaseModel):
         blank=True,
         default="homologacao",
     )
-    provedor = models.CharField(
-        max_length=10,
-        default="focus",
-        help_text="Quem emitiu o documento (focus/proprio); consulta e cancelamento seguem este.",
-    )
     authorized_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
     rejection_reason = models.TextField(blank=True, default="")
 
     # ── 06C: spec §5.2 — campos additive ────────────────────────────────────
-    # ref: identificador de idempotência Focus (ex: "12345678-NFSE-20260424-000001")
+    # ref: identificador de idempotência (ex: "12345678-NFSE-20260424-000001")
     ref = models.CharField(
         max_length=50,
         null=True,
         blank=True,
         unique=True,
         db_index=True,
-        help_text="Ref de idempotência enviada à Focus.",
+        help_text="Ref de idempotência da emissão.",
     )
     config = models.ForeignKey(
         "fiscal.FiscalConfigModel",
@@ -100,10 +95,10 @@ class FiscalDocument(PaddockBaseModel):
     caminho_pdf = models.CharField(max_length=500, blank=True, default="")
     caminho_xml_cancelamento = models.CharField(max_length=500, blank=True, default="")
     payload_enviado = models.JSONField(
-        default=dict, blank=True, help_text="Snapshot do payload enviado à Focus."
+        default=dict, blank=True, help_text="Snapshot do payload enviado ao emissor."
     )
     ultima_resposta = models.JSONField(
-        default=dict, blank=True, help_text="Snapshot da última resposta da Focus."
+        default=dict, blank=True, help_text="Snapshot da última resposta do emissor."
     )
     mensagem_sefaz = models.TextField(blank=True, default="")
     natureza_rejeicao = models.CharField(max_length=255, blank=True, default="")
@@ -313,7 +308,7 @@ class NFeEntradaItem(PaddockBaseModel):
 
 class FiscalConfigModel(models.Model):
     """
-    Configuração do emissor fiscal (CNPJ, sequenciadores, token Focus).
+    Configuração do emissor fiscal (CNPJ, sequenciadores, ambiente).
 
     Nome: FiscalConfigModel para evitar conflito com FiscalAppConfig (AppConfig).
     seq_* são incrementados atomicamente via select_for_update — nunca editar
@@ -334,7 +329,6 @@ class FiscalConfigModel(models.Model):
         help_text="1=Simples Nacional, 2=Simples Nacional Excesso, 3=Normal",
     )
     endereco = models.JSONField(default=dict, blank=True, help_text="Endereço completo do emissor.")
-    focus_token = EncryptedCharField(max_length=255, blank=True, default="")
     aliquota_iss_default = models.DecimalField(
         max_digits=5,
         decimal_places=2,
@@ -350,12 +344,6 @@ class FiscalConfigModel(models.Model):
         max_length=15,
         choices=[("homologacao", "Homologação"), ("producao", "Produção")],
         default="homologacao",
-    )
-    provedor_nfse = models.CharField(
-        max_length=10,
-        choices=[("focus", "Focus NF-e"), ("proprio", "Emissão própria")],
-        default="focus",
-        help_text="Quem emite a NFS-e deste emissor. NF-e e NFC-e seguem na Focus.",
     )
     # ── NF-e: endereço do emitente ────────────────────────────────────────────
     nfe_logradouro = models.CharField(max_length=100, blank=True, default="")
@@ -506,7 +494,7 @@ class FiscalEvent(models.Model):
     """
     Log de auditoria imutável de todas as chamadas HTTP e webhooks fiscais.
 
-    Cada POST/GET/DELETE para a API Focus gera um FiscalEvent.
+    Cada chamada ao emissor gera um FiscalEvent.
     Webhooks recebidos também geram FiscalEvent.
     document pode ser NULL em webhooks de documentos desconhecidos.
 
@@ -527,7 +515,7 @@ class FiscalEvent(models.Model):
         USER_MANUAL = "USER_MANUAL", "Usuário (manual ad-hoc)"
         BILLING = "BILLING", "Faturamento de OS"
         CELERY = "CELERY", "Tarefa Celery"
-        WEBHOOK = "WEBHOOK", "Webhook Focus"
+        WEBHOOK = "WEBHOOK", "Webhook (legado)"
 
     # FK nullable — webhooks orphan não têm document
     document = models.ForeignKey(
@@ -540,7 +528,7 @@ class FiscalEvent(models.Model):
     event_type = models.CharField(max_length=20, choices=EventType.choices, db_index=True)
     http_status = models.PositiveSmallIntegerField(null=True, blank=True)
     payload = models.JSONField(default=dict, blank=True, help_text="Payload enviado ou recebido.")
-    response = models.JSONField(default=dict, blank=True, help_text="Resposta da API Focus.")
+    response = models.JSONField(default=dict, blank=True, help_text="Resposta do emissor.")
     duration_ms = models.PositiveIntegerField(null=True, blank=True)
     error_type = models.CharField(max_length=60, blank=True, default="")
     error_message = models.TextField(blank=True, default="")

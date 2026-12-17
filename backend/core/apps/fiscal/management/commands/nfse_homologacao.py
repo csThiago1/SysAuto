@@ -41,11 +41,6 @@ class Command(BaseCommand):
             raise CommandError(f"Nenhum emissor fiscal ativo para o CNPJ {cnpj}.")
         if config.environment != "homologacao":
             raise CommandError("Só roda em homologação.")
-        if config.provedor_nfse != "proprio":
-            raise CommandError(
-                "O emissor está com provedor_nfse diferente de 'proprio'. "
-                "Troque para 'proprio' no admin e rode de novo."
-            )
 
         dados = {
             "destinatario_id": self._tomador(config).pk,

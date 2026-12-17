@@ -100,7 +100,7 @@ export function FiscalEmissionModal({
     }
     if (err?.status === 400) {
       return docType === "nfe"
-        ? "Não foi possível emitir NF-e. Verifique se as peças têm NCM preenchido e se o cliente tem endereço primário."
+        ? err.message || "Emissão de NF-e própria ainda não disponível."
         : "OS inválida para emissão de NFS-e. Verifique se é cliente particular."
     }
     return `Erro ao emitir ${docType === "nfe" ? "NF-e" : "NFS-e"}. Tente novamente.`
@@ -168,7 +168,7 @@ export function FiscalEmissionModal({
                 <>
                   <p className="text-sm text-foreground/70">
                     Será emitida uma Nota Fiscal de Serviços Eletrônica (NFS-e) para esta OS junto à
-                    Prefeitura de Manaus via Focus NF-e.
+                    Prefeitura de Manaus.
                   </p>
                   <div className="rounded-lg bg-muted/30 border border-border p-3 space-y-1.5 text-xs text-foreground/60">
                     <p>• O documento será processado de forma assíncrona.</p>
@@ -179,7 +179,7 @@ export function FiscalEmissionModal({
               ) : (
                 <>
                   <p className="text-sm text-foreground/70">
-                    Será emitida uma NF-e de produto para as peças desta OS via Focus NF-e.
+                    Será emitida uma NF-e de produto para as peças desta OS.
                     Todas as peças devem ter NCM de 8 dígitos preenchido no catálogo.
                   </p>
 

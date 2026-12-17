@@ -1,35 +1,17 @@
 "use client"
 
 /**
- * NF-e Recebidas — Lista de NF-e de entrada (dados locais + sync Focus)
+ * NF-e Recebidas — Lista de NF-e de entrada (dados locais)
  *
- * Mostra NFeEntrada do banco local (importadas manualmente ou via webhook).
- * Botão "Sincronizar" busca novas NF-e na Focus e importa automaticamente.
+ * Mostra NFeEntrada do banco local. O download das NF-e recebidas pela Receita ainda
+ * não está disponível (o backend responde 400 com o aviso mostrado na página).
  */
 
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useState } from "react"
-import {
-  RefreshCw,
-  Download,
-  CheckCircle2,
-  HelpCircle,
-  XCircle,
-  Eye,
-  FileDown,
-  FileText,
-  CloudDownload,
-} from "lucide-react"
-import { toast } from "sonner"
-import { Button } from "@/components/ui/button"
-import { apiFetch, fetchList } from "@/lib/api"
-import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query"
-import {
-  useNfeRecebidaManifest,
-  useNfeRecebidaFileUrl,
-} from "@/hooks/useFiscal"
-import { usePermission } from "@/hooks/usePermission"
+import { fetchList } from "@/lib/api"
+import { useQuery } from "@tanstack/react-query"
 import { formatDate, formatCurrency } from "@paddock/utils"
 import { NFE_ENTRADA_STATUS_LABEL, NFE_ENTRADA_STATUS_BADGE } from "@paddock/utils"
 import { cn } from "@/lib/utils"
@@ -69,26 +51,6 @@ function useNfeEntradas(statusFilter = "") {
   return useQuery({
     queryKey: ["nfe-entrada", statusFilter],
     queryFn: () => fetchList<NFeEntradaLocal>(`${FISCAL}/nfe-entrada/${params}`),
-  })
-}
-
-function useSyncFocus() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: () =>
-      apiFetch<{ status: string; checked: number; imported: number }>(
-        `${FISCAL}/nfe-recebidas/sync/`,
-        { method: "POST" }
-      ),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ["nfe-entrada"] })
-      if (data.imported > 0) {
-        toast.success(`${data.imported} nova(s) NF-e importada(s) da Focus.`)
-      } else {
-        toast.info("Nenhuma NF-e nova encontrada na Focus.")
-      }
-    },
-    onError: () => toast.error("Erro ao sincronizar com Focus."),
   })
 }
 
@@ -140,40 +102,13 @@ function NfeEntradaRow({ nfe }: { nfe: NFeEntradaLocal }) {
           {NFE_ENTRADA_STATUS_LABEL[nfe.status] ?? nfe.status}
         </span>
         {nfe.auto_imported && (
-          <span className="ml-1.5 text-xs text-info-400/60" title="Importada automaticamente via webhook">
+          <span className="ml-1.5 text-xs text-info-400/60" title="Importada automaticamente">
             auto
           </span>
         )}
       </TableCell>
 
-      <TableCell className="text-right">
-        <div className="flex items-center justify-end gap-2">
-          {nfe.chave_acesso && (
-            <>
-              <a
-                href={`${FISCAL}/nfe-recebidas/${nfe.chave_acesso}/file/xml/`}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Baixar XML"
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors"
-              >
-                <FileText className="h-3.5 w-3.5" />
-                XML
-              </a>
-              <a
-                href={`${FISCAL}/nfe-recebidas/${nfe.chave_acesso}/file/danfe/`}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Visualizar DANFE"
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors"
-              >
-                <FileDown className="h-3.5 w-3.5" />
-                DANFE
-              </a>
-            </>
-          )}
-        </div>
-      </TableCell>
+      <TableCell />
     </TableRow>
   )
 }
@@ -183,7 +118,6 @@ function NfeEntradaRow({ nfe }: { nfe: NFeEntradaLocal }) {
 export default function NfeRecebidasPage() {
   const [statusFilter, setStatusFilter] = useState("")
   const { data: nfes = [], isLoading } = useNfeEntradas(statusFilter)
-  const syncFocus = useSyncFocus()
 
   return (
     <div className="px-0 py-3 md:p-6 space-y-6">
@@ -197,19 +131,11 @@ export default function NfeRecebidasPage() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => syncFocus.mutate()}
-            disabled={syncFocus.isPending}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <CloudDownload className="h-4 w-4 mr-1.5" />
-            {syncFocus.isPending ? "Sincronizando..." : "Sincronizar Focus"}
-          </Button>
-        </div>
       </div>
+
+      <p className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        Download de NF-e recebidas pela Receita ainda não disponível.
+      </p>
 
       {/* Filters */}
       <div className="flex gap-3">
@@ -254,13 +180,6 @@ export default function NfeRecebidasPage() {
               <TableRow>
                 <TableCell colSpan={7} className="py-12 text-center text-xs text-muted-foreground">
                   Nenhuma NF-e de entrada encontrada.
-                  <br />
-                  <button
-                    onClick={() => syncFocus.mutate()}
-                    className="mt-2 underline text-primary/70 hover:text-primary"
-                  >
-                    Sincronizar com Focus
-                  </button>
                 </TableCell>
               </TableRow>
             ) : (

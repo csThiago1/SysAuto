@@ -1,4 +1,4 @@
-"""MVP fiscal contracts for NF-e/NFS-e emission and Focus audit data."""
+"""MVP fiscal contracts for NFS-e emission, NF-e builder and audit data."""
 
 from __future__ import annotations
 
@@ -8,33 +8,34 @@ from unittest.mock import patch
 
 from apps.tests.base import TenantTestCase
 
-from apps.fiscal.clients.focus_nfe_client import FocusResponse
 from apps.fiscal.exceptions import NfeBuilderError
 from apps.fiscal.models import FiscalConfigModel, FiscalDocument, FiscalEvent
+from apps.fiscal.proprio.nfse_nacional import RespostaEmissor
 from apps.fiscal.services.fiscal_service import FiscalService
+from apps.fiscal.services.nfe_builder import NFeBuilder
 from apps.fiscal.services.manaus_nfse import ManausNfseBuilder, ManualNfseBuilder
 from apps.persons.models import Person, PersonAddress, PersonDocument, PersonRole
 from apps.service_orders.models import ServiceOrder, ServiceOrderPart, ServiceOrderStatus
 
 
-class _FakeFocusClient:
+class _FakeEmissor:
     """Minimal context manager used by FiscalService tests."""
 
-    def __init__(self, response: FocusResponse) -> None:
+    def __init__(self, response: RespostaEmissor) -> None:
         self.response = response
 
-    def __enter__(self) -> "_FakeFocusClient":
+    def __enter__(self) -> "_FakeEmissor":
         return self
 
     def __exit__(self, *_exc: object) -> bool:
         return False
 
-    def emit_nfse(self, _ref: str, _payload: dict[str, Any]) -> FocusResponse:
+    def emit_nfse(self, _ref: str, _payload: dict[str, Any]) -> RespostaEmissor:
         return self.response
 
 
-def _make_focus_response(data: dict[str, Any]) -> FocusResponse:
-    return FocusResponse(
+def _make_resposta(data: dict[str, Any]) -> RespostaEmissor:
+    return RespostaEmissor(
         status_code=201,
         data=data,
         raw_text="",
@@ -120,7 +121,6 @@ class FiscalMvpFlowTestCase(TenantTestCase):
             inscricao_municipal="123456",
             regime_tributario=1,
             environment="homologacao",
-            focus_token="test-token-homologacao",
             serie_rps="1",
             seq_nfse=1,
             seq_nfe=1,
@@ -142,8 +142,10 @@ class FiscalMvpFlowTestCase(TenantTestCase):
             unit_price=Decimal("900.00"),
         )
 
+        items = FiscalService._items_from_os(order)
+        tax_config = NFeBuilder.tax_config_from_fiscal_config(self.fiscal_config)
         with self.assertRaisesRegex(NfeBuilderError, "sem NCM"):
-            FiscalService.emit_nfe(order, config=self.fiscal_config)
+            NFeBuilder.build(items, self.fiscal_config, person, tax_config, "ref-ncm")
 
     def test_manaus_nfse_builders_use_configured_dps_series(self) -> None:
         """DPS series is an emitter configuration, not a hard-coded payload value."""
@@ -172,40 +174,40 @@ class FiscalMvpFlowTestCase(TenantTestCase):
         self.assertEqual(manual_payload["serie_dps"], "2")
 
     def test_emit_nfse_persists_authorized_xml_pdf_and_audit(self) -> None:
-        """Authorized Focus response must persist XML/PDF references and events."""
+        """Authorized emitter response must persist XML/PDF references and events."""
         self.fiscal_config.serie_rps = "2"
         self.fiscal_config.save(update_fields=["serie_rps"])
         person = _make_person()
         order = _make_order(person, number=9704)
-        response = _make_focus_response(
+        response = _make_resposta(
             {
                 "status": "autorizado",
                 "numero_nfse": "99",
-                "caminho_xml_nota_fiscal": "focus/xml/99.xml",
-                "url_danfse": "https://focus.example/danfse/99.pdf",
+                "caminho_xml_nota_fiscal": "fiscal-proprio/xml/99.xml",
+                "url_danfse": "fiscal-proprio/pdf/99.pdf",
             }
         )
 
         with patch.object(
             FiscalService,
-            "_make_client",
-            staticmethod(lambda _config: _FakeFocusClient(response)),
+            "_make_nfse_client",
+            staticmethod(lambda _config: _FakeEmissor(response)),
         ):
             doc = FiscalService.emit_nfse(order, config=self.fiscal_config)
 
         self.assertEqual(doc.status, FiscalDocument.Status.AUTHORIZED)
         self.assertEqual(doc.number, "99")
         self.assertEqual(doc.series, "2")
-        self.assertEqual(doc.caminho_xml, "focus/xml/99.xml")
-        self.assertEqual(doc.caminho_pdf, "https://focus.example/danfse/99.pdf")
+        self.assertEqual(doc.caminho_xml, "fiscal-proprio/xml/99.xml")
+        self.assertEqual(doc.caminho_pdf, "fiscal-proprio/pdf/99.pdf")
         self.assertIsNotNone(doc.authorized_at)
         self.assertEqual(FiscalEvent.objects.filter(document=doc).count(), 2)
 
-    def test_emit_nfse_persists_focus_rejection_reason(self) -> None:
-        """Focus rejection code/message must be kept for fiscal triage."""
+    def test_emit_nfse_persists_rejection_reason(self) -> None:
+        """Emitter rejection code/message must be kept for fiscal triage."""
         person = _make_person()
         order = _make_order(person, number=9705)
-        response = _make_focus_response(
+        response = _make_resposta(
             {
                 "status": "erro_autorizacao",
                 "erros": [
@@ -219,8 +221,8 @@ class FiscalMvpFlowTestCase(TenantTestCase):
 
         with patch.object(
             FiscalService,
-            "_make_client",
-            staticmethod(lambda _config: _FakeFocusClient(response)),
+            "_make_nfse_client",
+            staticmethod(lambda _config: _FakeEmissor(response)),
         ):
             doc = FiscalService.emit_nfse(order, config=self.fiscal_config)
         doc.refresh_from_db()

@@ -6,9 +6,8 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
-from apps.fiscal.clients.focus_nfe_client import FocusResponse
 from apps.fiscal.models import FiscalDocument
-from apps.fiscal.proprio.nfse_nacional import NfseNacionalEmissor
+from apps.fiscal.proprio.nfse_nacional import NfseNacionalEmissor, RespostaEmissor
 from apps.fiscal.tests.proprio.test_provedor import CHAVE, _autorizada, _fixa_2026
 
 
@@ -22,8 +21,6 @@ def _data_fixa(monkeypatch):
 
 @pytest.fixture
 def config_propria(fiscal_config, certificado_ativo):
-    fiscal_config.provedor_nfse = "proprio"
-    fiscal_config.save(update_fields=["provedor_nfse"])
     return fiscal_config
 
 
@@ -33,7 +30,7 @@ def cancelamentos(monkeypatch) -> list[tuple[str, str]]:
 
     def _cancela(self, ref, justificativa):
         chamadas.append((ref, justificativa))
-        return FocusResponse(status_code=200, data={"status": "cancelado"}, duration_ms=1)
+        return RespostaEmissor(status_code=200, data={"status": "cancelado"}, duration_ms=1)
 
     monkeypatch.setattr(NfseNacionalEmissor, "cancel_nfse", _cancela)
     return chamadas
@@ -56,10 +53,7 @@ def test_aborta_em_producao(tenant, config_propria):
         _roda(tenant)
 
 
-@pytest.mark.django_db
-def test_aborta_se_focus(tenant, fiscal_config):
-    with pytest.raises(CommandError, match="admin"):
-        _roda(tenant)
+
 
 
 @pytest.mark.django_db
@@ -78,7 +72,6 @@ def test_emite_e_imprime_chave_sem_segredos(tenant, config_propria, monkeypatch)
     assert "senha" not in saida.lower()
     assert "PRIVATE KEY" not in saida
     doc = FiscalDocument.objects.get()
-    assert doc.provedor == "proprio"
     assert str(doc.total_value) == "1.00"
 
 
@@ -97,7 +90,7 @@ def test_cancelar_nao_cancela_rejeitada(tenant, config_propria, monkeypatch, can
     monkeypatch.setattr(
         NfseNacionalEmissor,
         "emit_nfse",
-        lambda self, ref, p: FocusResponse(
+        lambda self, ref, p: RespostaEmissor(
             status_code=400, data={"erros": [{"codigo": "E1", "mensagem": "dados ruins"}]},
             duration_ms=1,
         ),

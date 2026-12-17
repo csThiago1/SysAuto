@@ -430,7 +430,7 @@ class NfeInutilizacaoResponseSerializer(serializers.Serializer):
 
 
 class NfeRecebidaSyncRequestSerializer(serializers.Serializer):
-    """Body de POST /fiscal/nfe-recebidas/sync/ — força sync com Focus."""
+    """Body de POST /fiscal/nfe-recebidas/sync/ — aguarda o download próprio da Receita."""
 
     days = serializers.IntegerField(
         required=False, default=30, help_text="Dias atrás pra buscar"

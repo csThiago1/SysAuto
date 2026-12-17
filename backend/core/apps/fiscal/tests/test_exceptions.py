@@ -1,74 +1,68 @@
 """
-Testes T3: Hierarquia de exceções Focus NF-e.
+Testes T3: Hierarquia de exceções do emissor.
 """
 
 import pytest
 
 from apps.fiscal.exceptions import (
-    FocusAuthError,
-    FocusConflict,
-    FocusNFeError,
-    FocusNotFoundError,
-    FocusRateLimitError,
-    FocusSEFAZError,
-    FocusServerError,
-    FocusTimeout,
-    FocusValidationError,
+    EmissorAuthError,
+    EmissorConflict,
+    EmissorError,
+    EmissorNotFoundError,
+    EmissorRateLimitError,
+    EmissorServerError,
+    EmissorValidationError,
 )
 
 
 def test_all_exceptions_inherit_from_base():
-    """Todas as exceptions filhas devem herdar de FocusNFeError."""
+    """Todas as exceptions filhas devem herdar de EmissorError."""
     children = [
-        FocusAuthError,
-        FocusValidationError,
-        FocusNotFoundError,
-        FocusRateLimitError,
-        FocusServerError,
-        FocusSEFAZError,
-        FocusTimeout,
-        FocusConflict,
+        EmissorAuthError,
+        EmissorValidationError,
+        EmissorNotFoundError,
+        EmissorRateLimitError,
+        EmissorServerError,
+        EmissorConflict,
     ]
     for cls in children:
-        assert issubclass(cls, FocusNFeError), f"{cls.__name__} não herda de FocusNFeError"
+        assert issubclass(cls, EmissorError), f"{cls.__name__} não herda de EmissorError"
 
 
 def test_catch_base_catches_all_children():
-    """Capturar FocusNFeError deve capturar qualquer exception filha."""
+    """Capturar EmissorError deve capturar qualquer exception filha."""
     exceptions_to_raise = [
-        FocusAuthError("401"),
-        FocusValidationError({"error": "invalid"}),
-        FocusNotFoundError("ref-not-found"),
-        FocusRateLimitError("429"),
-        FocusServerError("500"),
-        FocusSEFAZError("rejeicao"),
-        FocusTimeout("timeout"),
-        FocusConflict("409"),
+        EmissorAuthError("401"),
+        EmissorValidationError({"error": "invalid"}),
+        EmissorNotFoundError("ref-not-found"),
+        EmissorRateLimitError("429"),
+        EmissorServerError("500"),
+        EmissorConflict("409"),
     ]
     for exc in exceptions_to_raise:
         try:
             raise exc
-        except FocusNFeError:
+        except EmissorError:
             pass  # esperado
         else:
-            pytest.fail(f"{type(exc).__name__} não foi capturado por FocusNFeError")
+            pytest.fail(f"{type(exc).__name__} não foi capturado por EmissorError")
 
 
 def test_retry_vs_no_retry_separation():
     """Separação semântica: erros retryable vs não-retryable.
 
-    FocusServerError e FocusRateLimitError → retry.
-    FocusValidationError e FocusAuthError → NÃO retry.
+    EmissorServerError e EmissorRateLimitError → retry.
+    EmissorValidationError e EmissorAuthError → NÃO retry.
     """
-    retryable = (FocusServerError, FocusRateLimitError, FocusTimeout)
-    non_retryable = (FocusValidationError, FocusAuthError, FocusNotFoundError)
+    retryable = (EmissorServerError, EmissorRateLimitError)
+    non_retryable = (EmissorValidationError, EmissorAuthError, EmissorNotFoundError)
 
     # Apenas verifica que são tipos distintos (o retry é decisão do caller/Celery)
     for cls in retryable:
-        assert issubclass(cls, FocusNFeError)
+        assert issubclass(cls, EmissorError)
 
     for cls in non_retryable:
-        assert issubclass(cls, FocusNFeError)
+        assert issubclass(cls, EmissorError)
 
     # Nenhuma classe retryable é subclasse de non_retryable e vice-versa
     for r_cls in retryable:

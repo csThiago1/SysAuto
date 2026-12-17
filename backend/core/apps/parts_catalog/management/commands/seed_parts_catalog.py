@@ -93,7 +93,7 @@ def _ncm_str(value: Any) -> str:
     """
     Convert NCM float (e.g. 87089100.0) → zero-padded 8-char string.
 
-    Focus NF-e requires exactly 8 digits.
+    The NF-e requires exactly 8 digits.
     """
     raw = _safe_str(value)
     if not raw:

@@ -57,10 +57,6 @@ def validate_service_order_for_billing(service_order: Any) -> list[dict[str, Any
         ))
 
     if config is not None:
-        if not config.focus_token:
-            issues.append(_issue(
-                "config_no_token", "Emissor sem token Focus NF-e configurado.",
-            ))
         if not config.razao_social:
             issues.append(_issue(
                 "config_no_razao_social",

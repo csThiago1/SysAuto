@@ -1,6 +1,6 @@
 """Montagem da DPS e do pedido de cancelamento da NFS-e nacional (XSD v1.01).
 
-Converte o dicionário flat do ``ManausNfseBuilder`` (mesmo usado no Focus NF-e) nos
+Converte o dicionário flat do ``ManausNfseBuilder`` nos
 bindings da nfelib. A ordem dos elementos é dada pela ordem dos campos do binding, e a
 validação contra o XSD fica em ``validate_xml()``. No grupo IBSCBS da DPS vão só os
 códigos (cIndOp, CST, cClassTrib); os valores de IBS/CBS são calculados pela Sefin.

@@ -510,7 +510,7 @@ class ServiceOrderBatch10Test(TenantTestCase):
         hard block de entrega antes só aceitava document_type='nfce' — nenhuma OS
         particular faturada pelo fluxo real do sistema conseguia ser entregue.
         Aqui NÃO uso _add_nfce (o atalho manual) — chamo BillingService.bill()
-        de verdade e crio o documento com o tipo que o Focus realmente teria
+        de verdade e crio o documento com o tipo que o emissor realmente teria
         retornado (nfse, já que é 100% serviço), confirmando que a entrega
         aceita isso.
         """
@@ -538,11 +538,11 @@ class ServiceOrderBatch10Test(TenantTestCase):
         preview = BillingService.preview(order)
         self.assertTrue(preview["can_bill"])
         result = BillingService.bill(order=order, items=preview["items"], user=self.user)
-        # Sem token Focus válido em teste — fiscal falha, mas o receivable
+        # Sem certificado válido em teste — fiscal falha, mas o receivable
         # é criado do mesmo jeito (comportamento real, já coberto por bill()).
         self.assertEqual(result["summary"]["receivables_count"], 1)
 
-        # Simula o que o Focus teria retornado com um token válido: NFS-e
+        # Simula o que o emissor teria retornado com certificado válido: NFS-e
         # autorizada — NUNCA NFC-e, já que billing.py só emite nfse/nfe.
         FiscalDocument.objects.create(
             service_order=order, destinatario=order.customer,

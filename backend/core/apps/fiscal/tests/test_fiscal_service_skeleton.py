@@ -4,21 +4,21 @@ Testes T7: FiscalService skeleton + _raise_for_http().
 
 import pytest
 
-from apps.fiscal.clients.focus_nfe_client import FocusResponse
+from apps.fiscal.proprio.nfse_nacional import RespostaEmissor
 from apps.fiscal.exceptions import (
-    FocusAuthError,
-    FocusConflict,
-    FocusNotFoundError,
-    FocusRateLimitError,
-    FocusServerError,
-    FocusValidationError,
+    EmissorAuthError,
+    EmissorConflict,
+    EmissorNotFoundError,
+    EmissorRateLimitError,
+    EmissorServerError,
+    EmissorValidationError,
 )
 from apps.fiscal.services.fiscal_service import FiscalService
 
 
-def make_response(status_code: int, data: dict | None = None) -> FocusResponse:
-    """Helper para criar FocusResponse de teste."""
-    return FocusResponse(
+def make_response(status_code: int, data: dict | None = None) -> RespostaEmissor:
+    """Helper para criar RespostaEmissor de teste."""
+    return RespostaEmissor(
         status_code=status_code,
         data=data or {"error": "test"},
         duration_ms=10,
@@ -37,56 +37,56 @@ def test_raise_for_http_200_does_not_raise():
 
 
 def test_raise_for_http_401_raises_auth_error():
-    """401 deve levantar FocusAuthError."""
-    with pytest.raises(FocusAuthError):
+    """401 deve levantar EmissorAuthError."""
+    with pytest.raises(EmissorAuthError):
         FiscalService._raise_for_http(make_response(401))
 
 
 def test_raise_for_http_403_raises_auth_error():
-    """403 deve levantar FocusAuthError."""
-    with pytest.raises(FocusAuthError):
+    """403 deve levantar EmissorAuthError."""
+    with pytest.raises(EmissorAuthError):
         FiscalService._raise_for_http(make_response(403))
 
 
 def test_raise_for_http_404_raises_not_found():
-    """404 deve levantar FocusNotFoundError."""
-    with pytest.raises(FocusNotFoundError):
+    """404 deve levantar EmissorNotFoundError."""
+    with pytest.raises(EmissorNotFoundError):
         FiscalService._raise_for_http(make_response(404))
 
 
 def test_raise_for_http_409_raises_conflict():
-    """409 deve levantar FocusConflict."""
-    with pytest.raises(FocusConflict):
+    """409 deve levantar EmissorConflict."""
+    with pytest.raises(EmissorConflict):
         FiscalService._raise_for_http(make_response(409))
 
 
 def test_raise_for_http_429_raises_rate_limit():
-    """429 deve levantar FocusRateLimitError."""
-    with pytest.raises(FocusRateLimitError):
+    """429 deve levantar EmissorRateLimitError."""
+    with pytest.raises(EmissorRateLimitError):
         FiscalService._raise_for_http(make_response(429))
 
 
 def test_raise_for_http_422_raises_validation_error():
-    """422 deve levantar FocusValidationError (não retry)."""
-    with pytest.raises(FocusValidationError):
+    """422 deve levantar EmissorValidationError (não retry)."""
+    with pytest.raises(EmissorValidationError):
         FiscalService._raise_for_http(make_response(422))
 
 
 def test_raise_for_http_400_raises_validation_error():
-    """400 deve levantar FocusValidationError."""
-    with pytest.raises(FocusValidationError):
+    """400 deve levantar EmissorValidationError."""
+    with pytest.raises(EmissorValidationError):
         FiscalService._raise_for_http(make_response(400))
 
 
 def test_raise_for_http_500_raises_server_error():
-    """500 deve levantar FocusServerError (retry)."""
-    with pytest.raises(FocusServerError):
+    """500 deve levantar EmissorServerError (retry)."""
+    with pytest.raises(EmissorServerError):
         FiscalService._raise_for_http(make_response(500))
 
 
 def test_raise_for_http_503_raises_server_error():
-    """503 deve levantar FocusServerError."""
-    with pytest.raises(FocusServerError):
+    """503 deve levantar EmissorServerError."""
+    with pytest.raises(EmissorServerError):
         FiscalService._raise_for_http(make_response(503))
 
 

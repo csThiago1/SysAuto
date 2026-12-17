@@ -11,7 +11,7 @@ export function applyIfEmpty<T extends FieldValues>(
   values: Partial<Record<Path<T>, unknown>>,
 ): void {
   // Lê o proxy para o RHF passar a rastrear dirty mesmo se a tela ainda não leu dirtyFields;
-  // sem isso o que foi preenchido não entra no PATCH (Review Focus 4).
+  // sem isso o que foi preenchido não entra no PATCH (revisão 4).
   void form.formState.dirtyFields
   for (const [name, v] of Object.entries(values) as [Path<T>, unknown][]) {
     if (isEmpty(v) || !isEmpty(form.getValues(name))) continue

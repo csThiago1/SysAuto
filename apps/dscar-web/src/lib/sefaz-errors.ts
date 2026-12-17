@@ -1,5 +1,5 @@
 /**
- * Orientação para erros SEFAZ/Focus conhecidos.
+ * Orientação para erros SEFAZ conhecidos.
  * Mapeia códigos de rejeição frequentes da DS Car para instruções acionáveis.
  */
 

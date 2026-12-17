@@ -24,7 +24,7 @@ import type { ApiSchema } from "@/types"
 
 // Gerados dos serializers Django — sempre em sync com a API.
 // FiscalDocumentParams/NfeRecebida ficam manuais (query params helper e
-// pass-through opaco da Focus, sem serializer no backend).
+// sem serializer no backend).
 // Inputs usam as variantes *Request (COMPONENT_SPLIT_REQUEST): campos com
 // default são opcionais no envio.
 export type FiscalDocument = ApiSchema<"FiscalDocument">

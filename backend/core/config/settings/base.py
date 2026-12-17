@@ -416,22 +416,8 @@ APIPLACAS_TIMEOUT = 8.0
 # ─── AwesomeAPI (CEP, fallback das consultas) ─────────────────────────────────
 AWESOMEAPI_TOKEN = config("AWESOMEAPI_TOKEN", default="")
 
-# ─── Focus NF-e ──────────────────────────────────────────────────────────────
-FOCUS_NFE_TOKEN = config("FOCUSNFE_TOKEN", default="") or config("FOCUS_NFE_TOKEN", default="")
-FOCUS_NFE_AMBIENTE = config("FOCUS_NFE_AMBIENTE", default="homologacao")
-FOCUS_NFE_BASE_URL = (
-    "https://homologacao.focusnfe.com.br"
-    if FOCUS_NFE_AMBIENTE == "homologacao"
-    else "https://api.focusnfe.com.br"
-)
-FOCUS_NFE_TIMEOUT_SECONDS = config("FOCUS_NFE_TIMEOUT_SECONDS", default=60, cast=int)
-FOCUS_NFE_WEBHOOK_SECRET = config("FOCUS_NFE_WEBHOOK_SECRET", default="")
+# ─── Fiscal ──────────────────────────────────────────────────────────────────
 CNPJ_EMISSOR = config("CNPJ_EMISSOR", default="") or config("DSCAR_CNPJ", default="")
-
-if FOCUS_NFE_AMBIENTE == "producao" and DEBUG:
-    from django.core.exceptions import ImproperlyConfigured  # noqa: E402
-
-    raise ImproperlyConfigured("FOCUS_NFE_AMBIENTE=producao não é permitido quando DEBUG=True.")
 
 # ─── Proxy do Next (/api/proxy) ───────────────────────────────────────────────
 # Mesmo valor no web (PROXY_SHARED_SECRET). Com ele o Django aceita o X-Client-IP

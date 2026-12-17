@@ -6,7 +6,6 @@ from apps.fiscal.views import (
     DanfePreviewView,
     FiscalDocumentViewSet,
     FiscalFileProxyView,
-    FocusWebhookView,
     NfceEmitView,
     NFeEntradaViewSet,
     NfeEmitManualView,
@@ -29,8 +28,6 @@ router.register(r"certificados", CertificadoDigitalViewSet, basename="certificad
 router.register(r"documents", FiscalDocumentViewSet, basename="fiscal-document")
 
 urlpatterns = [
-    # Webhook Focus NF-e — autenticação via secret no path
-    path("webhooks/focus/<str:secret>/", FocusWebhookView.as_view(), name="focus-webhook"),
     # 06C: Emissão NFS-e
     path("nfse/emit/", NfseEmitView.as_view(), name="nfse-emit"),
     path("nfse/emit-manual/", NfseEmitManualView.as_view(), name="nfse-emit-manual"),
@@ -47,7 +44,7 @@ urlpatterns = [
     path("nfe-recebidas/<str:chave>/manifesto/", NfeRecebidaManifestView.as_view(), name="nfe-recebidas-manifesto"),
     # S4-T4: proxy XML/DANFE para NF-e recebidas
     path("nfe-recebidas/<str:chave>/file/<str:file_type>/", NfeRecebidaFileProxyView.as_view(), name="nfe-recebida-file-proxy"),
-    # Proxy para PDF/XML da Focus (requer auth Focus)
+    # PDF/XML do documento (storage)
     path("documents/<str:pk>/file/<str:file_type>/", FiscalFileProxyView.as_view(), name="fiscal-file-proxy"),
     # S3-T3: Inutilização de numeração NF-e
     path("nfe/inutilizacao/", NfeInutilizacaoView.as_view(), name="nfe-inutilizacao"),

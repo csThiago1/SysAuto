@@ -73,8 +73,6 @@ class _Sessao:
 @pytest.fixture
 def config_propria(fiscal_config, certificado_ativo):
     cache.clear()
-    fiscal_config.provedor_nfse = "proprio"
-    fiscal_config.save(update_fields=["provedor_nfse"])
     return fiscal_config
 
 
@@ -243,13 +241,7 @@ def _falha_emissor(self, municipio, competencia):
     raise ValueError("ilegível")
 
 
-@pytest.mark.django_db
-def test_builder_focus_nao_consulta_nem_retem(fiscal_config, os_particular, monkeypatch) -> None:
-    _fixa_2026(monkeypatch)
-    monkeypatch.setattr(NfseNacionalEmissor, "consultar_retencoes", _falha_emissor)
-    os = _os_seguradora(os_particular, CNPJ_NA_LISTA, MANAUS)
-    assert fiscal_config.provedor_nfse == "focus"
-    assert ManausNfseBuilder.build(os, fiscal_config, "ref-teste")["tipo_retencao_iss"] == 1
+
 
 
 @pytest.mark.django_db
@@ -286,20 +278,14 @@ def test_builder_particular_sem_pedido(fiscal_config, os_particular, monkeypatch
 
 
 @pytest.mark.django_db
-def test_pedido_vai_na_dps_e_nao_na_focus(
+def test_pedido_vai_na_dps(
     fiscal_config, config_propria, os_particular, monkeypatch
 ) -> None:
     from apps.fiscal.proprio.dps import montar_dps
-    from apps.fiscal.services.fiscal_service import FiscalService
-
     _fixa_2026(monkeypatch)
     os = _os_seguradora(os_particular, CNPJ_NA_LISTA, SAO_PAULO)
     payload = ManausNfseBuilder.build(os, config_propria, "ref-teste")
     dps = montar_dps(payload, "homologacao")
     assert dps.validate_xml() == []
     assert dps.infDPS.serv.infoCompl.xPed == "99887766"
-    assert "numero_pedido" in FiscalService._payload_nfse_para(config_propria, payload)
-    focus = FiscalService._payload_nfse_para(
-        type("C", (), {"provedor_nfse": "focus"})(), payload
-    )
-    assert "numero_pedido" not in focus and "tributos" not in focus
+    assert "numero_pedido" in payload

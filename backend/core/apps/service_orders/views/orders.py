@@ -318,7 +318,7 @@ class ServiceOrderViewSet(
 
         # Considera "faturada" tanto a OS com invoice_issued=True quanto a OS
         # com NF emitida fora do sistema (external_invoice_number preenchido +
-        # external_invoice_date definido). Uso temporário enquanto Focus NF-e
+        # external_invoice_date definido). Uso temporário enquanto a emissão própria de NF-e
         # não está disponível.
         invoiced_q = Q(invoice_issued=True) | (
             ~Q(external_invoice_number="") & Q(external_invoice_date__isnull=False)

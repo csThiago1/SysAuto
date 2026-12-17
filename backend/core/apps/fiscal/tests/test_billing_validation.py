@@ -65,7 +65,6 @@ class BillingValidationTestCase(TenantTestCase):
             inscricao_municipal="123456",
             regime_tributario=3,
             environment="homologacao",
-            focus_token="test-token",
             nfe_logradouro="Av. Teste",
             nfe_cep="69050010",
         )

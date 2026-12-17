@@ -53,9 +53,6 @@ jobs:
       CELERY_BROKER_URL: redis://localhost:6379/0
       CELERY_RESULT_BACKEND: redis://localhost:6379/1
       DEV_JWT_SECRET: ci-dummy-jwt-secret
-      FOCUS_NFE_TOKEN: test-token
-      FOCUS_NFE_AMBIENTE: homologacao
-      FOCUS_NFE_WEBHOOK_SECRET: test-webhook-secret
       CNPJ_EMISSOR: '12345678000195'
       PYTHONDONTWRITEBYTECODE: '1'
 

@@ -14,8 +14,7 @@ D = Decimal
 
 @pytest.fixture
 def propria(fiscal_config, monkeypatch):
-    """Emissor próprio (só ele recebe ``tributos``), sem consulta de retenção na rede."""
-    fiscal_config.provedor_nfse = "proprio"
+    """Sem consulta de retenção na rede."""
     monkeypatch.setattr(manaus_nfse, "consultar_retencoes", lambda config: set())
 
 

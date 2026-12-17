@@ -21,7 +21,7 @@ export function SuccessCard({
         <div>
           <p className="font-semibold text-success-300">NF-e enviada para processamento</p>
           <p className="text-xs text-success-400 mt-0.5">
-            O documento foi enviado à SEFAZ via Focus NF-e.
+            O documento foi enviado à SEFAZ.
           </p>
         </div>
       </div>

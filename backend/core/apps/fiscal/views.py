@@ -1,7 +1,6 @@
 """
 Paddock Solutions — Fiscal — Views DRF
 Motor de Orçamentos (MO) — Sprint MO-5: NF-e Entrada
-Ciclo 06B: FocusWebhookView
 Ciclo 06C: NfseEmitView, NfseEmitManualView, FiscalDocumentViewSet
 NFC-e: NfceEmitView — cupom fiscal eletrônico (modelo 65)
 
@@ -13,7 +12,6 @@ RBAC:
   - Emissão NFS-e manual: ADMIN+
   - Emissão NFC-e: CONSULTANT+
   - Cancelamento: MANAGER+
-  - Webhook: AllowAny (autenticação via secret no path)
 """
 
 import logging
@@ -22,7 +20,7 @@ from django.conf import settings
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
@@ -34,7 +32,6 @@ from apps.authentication.permissions import (
     IsManagerOrAbove,
     PermissionsByActionMixin,
 )
-from apps.fiscal.clients.focus_nfe_client import FocusNFeClient
 from apps.fiscal.models import CertificadoDigital, FiscalDocument, FiscalEvent, NFeEntrada, NFeEntradaItem
 from apps.fiscal.serializers import (
     CertificadoDigitalSerializer,
@@ -191,127 +188,6 @@ class NFeEntradaViewSet(PermissionsByActionMixin, viewsets.ModelViewSet):
         return Response({"detail": "Erro ao vincular."}, status=status.HTTP_400_BAD_REQUEST)
 
 
-# ─── 06B: Webhook Focus NF-e ────────────────────────────────────────────────
-
-
-class FocusWebhookView(APIView):
-    """Receiver de webhooks da Focus NF-e v2.
-
-    Autenticação via secret no path (sem JWT — Focus envia sem header de auth).
-    Idempotência: (document, event_type, payload.evento) já processado → 200 imediato.
-    Princípio: aceitar rápido, processar de forma assíncrona via Celery.
-
-    URL: POST /api/v1/fiscal/webhooks/focus/{secret}/
-    """
-
-    permission_classes = [AllowAny]
-    authentication_classes: list = []  # Autenticação via secret no path
-
-    @extend_schema(exclude=True)
-    def post(self, request: Request, secret: str) -> Response:
-        """Processa evento de webhook da Focus.
-
-        Valida secret, registra FiscalEvent e agenda poll_fiscal_document.
-
-        Returns:
-            200 em qualquer caso válido (Focus reprocessa se não receber 2xx).
-            403 se secret inválido.
-        """
-        # Webhook desabilitado se secret não configurado — evita aceitar
-        # qualquer POST quando settings.FOCUS_NFE_WEBHOOK_SECRET=="".
-        if not getattr(settings, "FOCUS_NFE_WEBHOOK_SECRET", ""):
-            logger.error("FocusWebhookView: FOCUS_NFE_WEBHOOK_SECRET não configurado.")
-            return Response(
-                {"detail": "Webhook desabilitado."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        # Validar secret no path
-        if secret != settings.FOCUS_NFE_WEBHOOK_SECRET:
-            logger.warning("FocusWebhookView: secret inválido recebido.")
-            return Response(status=status.HTTP_403_FORBIDDEN)
-
-        payload = request.data
-        ref: str | None = payload.get("ref")
-        evento: str | None = payload.get("evento")
-
-        if not ref or not evento:
-            logger.warning("FocusWebhookView: payload sem ref/evento: %s", list(payload.keys()))
-            return Response(
-                {"error": "Campos obrigatórios ausentes: ref, evento"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Buscar documento — 06C usa campo ref; fallback em key para registros legados
-        doc = FiscalDocument.objects.filter(ref=ref).first()
-        if doc is None:
-            doc = FiscalDocument.objects.filter(key=ref).first()
-
-        if doc is None:
-            # Documento não encontrado — registrar evento orphan e retornar OK
-            # (pode ser documento de outro sistema ou emissão antiga)
-            logger.info("FocusWebhookView: documento não encontrado para ref=%s", ref)
-            FiscalEvent.objects.create(
-                document=None,
-                event_type="WEBHOOK",
-                payload=payload,
-                triggered_by="WEBHOOK",
-            )
-            return Response(status=status.HTTP_200_OK)
-
-        # Idempotência: verificar se já processamos este evento
-        already_processed = FiscalEvent.objects.filter(
-            document=doc,
-            event_type="WEBHOOK",
-            payload__evento=evento,
-        ).exists()
-
-        if already_processed:
-            logger.debug(
-                "FocusWebhookView: evento duplicado para doc=%s, evento=%s — skip.",
-                doc.pk,
-                evento,
-            )
-            return Response(status=status.HTTP_200_OK)
-
-        # Registrar evento
-        FiscalEvent.objects.create(
-            document=doc,
-            event_type="WEBHOOK",
-            payload=payload,
-            triggered_by="WEBHOOK",
-        )
-
-        # nfe_recebida — importar automaticamente como NFeEntrada (sem doc vinculado)
-        if evento == "nfe_recebida":
-            chave = payload.get("chave") or payload.get("chave_nfe", "")
-            if chave:
-                from apps.fiscal.services.auto_import import NFeEntradaAutoImportService  # lazy import
-
-                try:
-                    NFeEntradaAutoImportService.import_from_webhook(chave, payload)
-                except Exception as exc:
-                    logger.error("FocusWebhookView: nfe_recebida auto-import error: %s", exc)
-            else:
-                logger.warning(
-                    "FocusWebhookView: nfe_recebida sem chave no payload — doc=%s", doc.pk
-                )
-
-        # Agendar consulta (consulta autoritativa — não confiar 100% no payload do webhook)
-        from django.db import connection
-
-        from apps.fiscal.tasks import poll_fiscal_document  # lazy import
-
-        schema = getattr(connection.tenant, "schema_name", "public")
-        poll_fiscal_document.apply_async(args=[str(doc.pk), schema], countdown=2)
-
-        logger.info(
-            "FocusWebhookView: evento %s processado para doc=%s — poll agendado.",
-            evento,
-            doc.pk,
-        )
-        return Response(status=status.HTTP_200_OK)
-
-
 # ─── 06C: Emissão NFS-e ──────────────────────────────────────────────────────
 
 
@@ -362,11 +238,11 @@ class NfseEmitView(APIView):
                 status=status.HTTP_409_CONFLICT,
             )
         except Exception as exc:
-            from apps.fiscal.exceptions import FocusNFeError, NfseBuilderError, FiscalValidationError
+            from apps.fiscal.exceptions import EmissorError, NfseBuilderError, FiscalValidationError
             if isinstance(exc, (NfseBuilderError, FiscalValidationError)):
                 return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-            if isinstance(exc, FocusNFeError):
-                logger.error("NfseEmitView: erro Focus para OS %s: %s", service_order_id, exc)
+            if isinstance(exc, EmissorError):
+                logger.error("NfseEmitView: erro do emissor para OS %s: %s", service_order_id, exc)
                 return Response({"detail": "Erro na comunicação com o serviço fiscal."}, status=status.HTTP_400_BAD_REQUEST)
             logger.error("NfseEmitView: erro ao emitir NFS-e para OS %s: %s", service_order_id, exc)
             return Response(
@@ -400,7 +276,7 @@ class NfseSubstituirView(APIView):
     def post(self, request: Request) -> Response:
         from apps.fiscal.exceptions import (
             FiscalDocumentAlreadyAuthorized,
-            FocusNFeError,
+            EmissorError,
             FiscalValidationError,
             NfseBuilderError,
         )
@@ -451,8 +327,8 @@ class NfseSubstituirView(APIView):
             return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
         except (NfseBuilderError, FiscalValidationError) as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        except FocusNFeError as exc:
-            logger.error("NfseSubstituirView: erro Focus para OS %s: %s", service_order_id, exc)
+        except EmissorError as exc:
+            logger.error("NfseSubstituirView: erro do emissor para OS %s: %s", service_order_id, exc)
             return Response(
                 {"detail": "Erro na comunicação com o serviço fiscal."},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -499,9 +375,9 @@ class NfseEmitManualView(APIView):
         except (NfseBuilderError, FiscalValidationError) as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as exc:
-            from apps.fiscal.exceptions import FocusNFeError
-            if isinstance(exc, FocusNFeError):
-                logger.error("NfseEmitManualView: erro Focus: %s", exc)
+            from apps.fiscal.exceptions import EmissorError
+            if isinstance(exc, EmissorError):
+                logger.error("NfseEmitManualView: erro do emissor: %s", exc)
                 return Response({"detail": "Erro na comunicação com o serviço fiscal."}, status=status.HTTP_400_BAD_REQUEST)
             logger.error("NfseEmitManualView: erro ao emitir NFS-e manual: %s", exc)
             return Response(
@@ -561,11 +437,11 @@ class NfeEmitView(APIView):
         except NfeBuilderError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as exc:
-            from apps.fiscal.exceptions import FocusNFeError, FiscalValidationError
+            from apps.fiscal.exceptions import EmissorError, FiscalValidationError
             if isinstance(exc, FiscalValidationError):
                 return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-            if isinstance(exc, FocusNFeError):
-                logger.error("NfeEmitView: erro Focus para OS %s: %s", service_order_id, exc)
+            if isinstance(exc, EmissorError):
+                logger.error("NfeEmitView: erro do emissor para OS %s: %s", service_order_id, exc)
                 return Response({"detail": "Erro na comunicação com o serviço fiscal."}, status=status.HTTP_400_BAD_REQUEST)
             logger.error("NfeEmitView: erro ao emitir NF-e para OS %s: %s", service_order_id, exc)
             return Response(
@@ -602,15 +478,9 @@ class NfeEmitManualView(APIView):
         except (NfeBuilderError, FiscalValidationError) as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as exc:
-            from apps.fiscal.exceptions import FocusNFeError, FocusValidationError as FVE
-            if isinstance(exc, FVE):
-                # Erro de validação Focus (payload inválido) — detalhe útil para o usuário
-                logger.warning("NfeEmitManualView: Focus validação: %s", exc)
-                detail = exc.args[0] if exc.args else {}
-                msg = detail.get("mensagem", str(detail)) if isinstance(detail, dict) else str(detail)
-                return Response({"detail": f"Erro de validação fiscal: {msg}"}, status=status.HTTP_400_BAD_REQUEST)
-            if isinstance(exc, FocusNFeError):
-                logger.error("NfeEmitManualView: erro Focus: %s", exc)
+            from apps.fiscal.exceptions import EmissorError
+            if isinstance(exc, EmissorError):
+                logger.error("NfeEmitManualView: erro do emissor: %s", exc)
                 return Response({"detail": "Erro na comunicação com o serviço fiscal."}, status=status.HTTP_502_BAD_GATEWAY)
             logger.error("NfeEmitManualView: erro ao emitir NF-e manual: %s", exc)
             return Response(
@@ -645,11 +515,7 @@ class NfceEmitView(APIView):
         responses={200: FiscalDocumentSerializer, 400: DetailResponseSerializer},
     )
     def post(self, request: Request) -> Response:
-        from apps.fiscal.exceptions import (
-            FocusNFeError,
-            FocusValidationError as FVE,
-            NfceBuilderError,
-        )
+        from apps.fiscal.exceptions import FiscalValidationError, NfceBuilderError
         from apps.fiscal.services.fiscal_service import FiscalService
 
         itens = request.data.get("itens", [])
@@ -665,19 +531,8 @@ class NfceEmitView(APIView):
 
         try:
             doc = FiscalService.emit_manual_nfce(request.data, user=request.user)
-        except NfceBuilderError as exc:
+        except (NfceBuilderError, FiscalValidationError) as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        except FVE as exc:
-            logger.warning("NfceEmitView: Focus validação: %s", exc)
-            detail = exc.args[0] if exc.args else {}
-            msg = detail.get("mensagem", str(detail)) if isinstance(detail, dict) else str(detail)
-            return Response({"detail": f"Erro de validação fiscal: {msg}"}, status=status.HTTP_400_BAD_REQUEST)
-        except FocusNFeError as exc:
-            logger.error("NfceEmitView: erro Focus: %s", exc)
-            return Response(
-                {"detail": "Erro na comunicação com o serviço fiscal."},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
         except Exception as exc:
             logger.error("NfceEmitView: erro ao emitir NFC-e: %s", exc)
             return Response(
@@ -752,46 +607,13 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
             except (DjangoValidationError, TypeError):
                 raise ValidationError({"emails": "Há um email inválido na lista."})
 
-        if doc.provedor == "proprio" and doc.document_type == "nfse":
-            return self._enviar_email_proprio(doc, emails)
-
-        from apps.fiscal.services.fiscal_service import FiscalService
-
-        config = doc.config or FiscalService.get_config()
-        client = FiscalService._make_client(config)
-        try:
-            if doc.document_type == "nfse":
-                resp = client.send_nfse_email(doc.ref, emails)
-            else:
-                resp = client.send_nfe_email(doc.ref, emails)
-
-            FiscalEvent.objects.create(
-                document=doc,
-                event_type="CONSULT",
-                triggered_by="USER",
-                payload={"emails": emails},
-                response=resp.data or {},
-                http_status=resp.status_code,
-                duration_ms=resp.duration_ms,
-            )
-
-            if resp.status_code in (200, 201, 202):
-                from django.utils import timezone
-
-                if hasattr(doc, "email_sent_at"):
-                    doc.email_sent_at = timezone.now()
-                    doc.save(update_fields=["email_sent_at"])
-                return Response({"status": "ok", "emails": emails})
-            return Response(
-                {"detail": "Erro ao enviar email."},
-                status=resp.status_code,
-            )
-        finally:
-            client.close()
+        if doc.document_type != "nfse":
+            raise ValidationError({"detail": "Emissão de NF-e própria ainda não disponível."})
+        return self._enviar_email_proprio(doc, emails)
 
     @staticmethod
     def _enviar_email_proprio(doc: FiscalDocument, emails: list[str]) -> Response:
-        """Envia a NFS-e de emissão própria por e-mail com XML e PDF anexados do storage."""
+        """Envia a NFS-e por e-mail com XML e PDF anexados do storage."""
         from django.core.files.storage import default_storage
         from django.core.mail import EmailMessage
         from django.utils import timezone
@@ -880,17 +702,28 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
 
         from apps.fiscal.services.fiscal_service import FiscalService
 
-        result = FiscalService.carta_correcao(doc, correcao)
+        from apps.fiscal.exceptions import FiscalValidationError
+
+        try:
+            result = FiscalService.carta_correcao(doc, correcao)
+        except FiscalValidationError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(result, status=status.HTTP_200_OK)
 
 
+_MSG_RECEBIDAS = "Download de NF-e recebidas pela Receita ainda não disponível."
+
+
+def _recebidas_indisponivel() -> Response:
+    """400 padrão das NF-e recebidas: o download direto da Receita ainda não existe."""
+    return Response({"detail": _MSG_RECEBIDAS}, status=status.HTTP_400_BAD_REQUEST)
+
+
 class NfeRecebidaFileProxyView(APIView):
-    """Proxy autenticado para XML/DANFE de NF-e recebida (pass-through Focus).
+    """XML/DANFE de NF-e recebida: aguarda o download próprio da Receita (400).
 
     GET /fiscal/nfe-recebidas/{chave}/file/xml/
     GET /fiscal/nfe-recebidas/{chave}/file/danfe/
-
-    A Focus exige HTTP Basic auth. Este proxy baixa com o token e retorna ao browser.
     RBAC: CONSULTANT+
     """
 
@@ -898,71 +731,11 @@ class NfeRecebidaFileProxyView(APIView):
 
     @extend_schema(exclude=True)
     def get(self, request: Request, chave: str, file_type: str) -> Response:
-        from django.http import HttpResponse
-        import httpx
-
-        if file_type not in ("xml", "danfe"):
-            return Response(
-                {"detail": "Tipo deve ser 'xml' ou 'danfe'."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        from apps.fiscal.services.fiscal_service import FiscalService
-
-        try:
-            config = FiscalService.get_config()
-        except Exception:
-            return Response(
-                {"detail": "Configuração fiscal não encontrada."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        base_url = getattr(config, "focus_base_url", None) or settings.FOCUS_NFE_BASE_URL
-        token = config.focus_token or settings.FOCUS_NFE_TOKEN
-        path = f"/v2/nfes_recebidas/{chave}/{file_type}"
-
-        try:
-            resp = httpx.get(
-                f"{base_url}{path}",
-                auth=(token, ""),
-                timeout=15.0,
-            )
-        except httpx.TimeoutException:
-            return Response({"detail": "Timeout ao baixar arquivo."}, status=status.HTTP_504_GATEWAY_TIMEOUT)
-        except Exception as exc:
-            logger.error(
-                "NfeRecebidaFileProxyView: erro httpx para chave %s: %s",
-                chave,
-                type(exc).__name__,
-            )
-            return Response({"detail": "Erro interno."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-        if resp.status_code != 200:
-            logger.error(
-                "NfeRecebidaFileProxyView: Focus %s para chave %s/%s",
-                resp.status_code,
-                chave,
-                file_type,
-            )
-            return Response(
-                {"detail": "Arquivo não disponível na Focus."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        if file_type == "xml":
-            content_type = "application/xml"
-            filename = f"nfe_{chave}.xml"
-        else:
-            content_type = "application/pdf"
-            filename = f"danfe_{chave}.pdf"
-
-        http_resp = HttpResponse(resp.content, content_type=content_type)
-        http_resp["Content-Disposition"] = f'inline; filename="{filename}"'
-        return http_resp
+        return _recebidas_indisponivel()
 
 
 class NfeRecebidaListView(APIView):
-    """Lista NF-e recebidas pelo CNPJ do emissor fiscal (pass-through Focus).
+    """Lista de NF-e recebidas: aguarda o download próprio da Receita (400).
 
     GET  /fiscal/nfe-recebidas/?pagina=1
     RBAC: CONSULTANT+
@@ -972,39 +745,12 @@ class NfeRecebidaListView(APIView):
 
     @extend_schema(exclude=True)
     def get(self, request: Request) -> Response:
-        from apps.fiscal.services.fiscal_service import FiscalService
-
-        try:
-            config = FiscalService.get_config()
-        except Exception:
-            return Response(
-                {"detail": "Configuração fiscal não encontrada."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        try:
-            pagina = max(1, int(request.query_params.get("pagina", 1)))
-        except (ValueError, TypeError):
-            pagina = 1
-
-        with FocusNFeClient() as client:
-            resp = client.listar_nfes_recebidas(config.cnpj, pagina=pagina)
-
-        if resp.status_code == 200:
-            return Response(resp.data or [])
-        if resp.status_code == 404:
-            return Response([])
-
-        logger.error("NfeRecebidaListView: Focus retornou %s: %s", resp.status_code, resp.data)
-        return Response(
-            {"detail": "Erro ao consultar NF-e recebidas."},
-            status=status.HTTP_502_BAD_GATEWAY,
-        )
+        return _recebidas_indisponivel()
 
 
 class NfeRecebidaSyncView(APIView):
-    """POST /fiscal/nfe-recebidas/sync/
-    Busca NF-e recebidas na Focus e importa novas para o banco local.
+    """POST /fiscal/nfe-recebidas/sync/: aguarda o download próprio da Receita (400).
+
     RBAC: MANAGER+
     """
 
@@ -1012,48 +758,16 @@ class NfeRecebidaSyncView(APIView):
 
     @extend_schema(
         request=NfeRecebidaSyncRequestSerializer,
-        responses={200: DetailResponseSerializer},
+        responses={400: DetailResponseSerializer},
     )
     def post(self, request: Request) -> Response:
-        from apps.fiscal.services.fiscal_service import FiscalService
-        from apps.fiscal.services.auto_import import NFeEntradaAutoImportService
-
-        try:
-            config = FiscalService.get_config()
-        except Exception:
-            return Response(
-                {"detail": "Configuração fiscal não encontrada."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        with FocusNFeClient(config.focus_token) as client:
-            resp = client.listar_nfes_recebidas(config.cnpj, pagina=1)
-
-        if resp.status_code != 200 or not resp.data:
-            return Response(
-                {"status": "ok", "checked": 0, "imported": 0},
-            )
-
-        nfes = resp.data if isinstance(resp.data, list) else []
-        imported = 0
-        for nfe in nfes:
-            chave = nfe.get("chave") or nfe.get("chave_nfe", "")
-            if chave:
-                try:
-                    result = NFeEntradaAutoImportService.import_from_webhook(chave, nfe)
-                    if result:
-                        imported += 1
-                except Exception as e:
-                    logger.warning("Sync NF-e recebida %s: %s", chave[-8:], e)
-
-        return Response({"status": "ok", "checked": len(nfes), "imported": imported})
+        return _recebidas_indisponivel()
 
 
 class NfeRecebidaManifestView(APIView):
-    """Manifesta (ciência/confirmação/desconhecimento) de NF-e recebida.
+    """Manifestação de NF-e recebida: aguarda o download próprio da Receita (400).
 
     POST /fiscal/nfe-recebidas/{chave}/manifesto/
-    Body: { "tipo_evento": "ciencia_operacao" | "confirmacao_operacao" | "desconhecimento_operacao" }
     RBAC: MANAGER+
     """
 
@@ -1061,39 +775,10 @@ class NfeRecebidaManifestView(APIView):
 
     @extend_schema(
         request=NfeRecebidaManifestRequestSerializer,
-        responses={200: DetailResponseSerializer},
+        responses={400: DetailResponseSerializer},
     )
     def post(self, request: Request, chave: str) -> Response:
-        tipo_evento = request.data.get("tipo_evento", "")
-        if tipo_evento not in (
-            "ciencia_operacao",
-            "confirmacao_operacao",
-            "desconhecimento_operacao",
-            "operacao_nao_realizada",
-        ):
-            return Response(
-                {"detail": "tipo_evento inválido."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        justificativa: str = request.data.get("justificativa", "")
-
-        with FocusNFeClient() as client:
-            resp = client.manifestar(chave, tipo_evento, justificativa)
-
-        if 200 <= resp.status_code < 300:
-            return Response(resp.data or {}, status=status.HTTP_200_OK)
-
-        logger.error(
-            "NfeRecebidaManifestView: Focus %s para chave %s: %s",
-            resp.status_code,
-            chave,
-            resp.data,
-        )
-        return Response(
-            resp.data or {"detail": "Erro ao manifestar NF-e."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+        return _recebidas_indisponivel()
 
 
 PREFIXO_ARQUIVO_PROPRIO = "fiscal-proprio/"
@@ -1105,22 +790,16 @@ def _caminho_proprio_valido(path: str) -> bool:
 
 
 class FiscalFileProxyView(APIView):
-    """Proxy autenticado para PDF/XML da Focus NF-e.
+    """Serve o PDF/XML do documento a partir do storage.
 
     GET /fiscal/documents/{pk}/file/pdf/
     GET /fiscal/documents/{pk}/file/xml/
-
-    A Focus exige HTTP Basic auth para acessar os arquivos.
-    Este proxy faz o download com o token e retorna ao browser.
     """
 
     permission_classes = [IsAuthenticated, IsConsultantOrAbove]
 
     @extend_schema(exclude=True)
     def get(self, request: Request, pk: str, file_type: str) -> Response:
-        from django.http import HttpResponse, StreamingHttpResponse
-        import httpx
-
         if file_type not in ("pdf", "xml"):
             return Response({"detail": "file_type deve ser 'pdf' ou 'xml'."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1133,52 +812,11 @@ class FiscalFileProxyView(APIView):
         if not path:
             return Response({"detail": f"Documento sem {file_type.upper()} disponível."}, status=status.HTTP_404_NOT_FOUND)
 
-        if path.startswith(PREFIXO_ARQUIVO_PROPRIO):
-            return self._servir_proprio(doc, path, file_type)
-
-        base_url = "https://homologacao.focusnfe.com.br"
-        if doc.environment == "producao":
-            base_url = "https://api.focusnfe.com.br"
-
-        token = doc.config.focus_token if doc.config else ""
-        if not token:
-            from django.conf import settings
-            token = settings.FOCUS_NFE_TOKEN
-
-        try:
-            resp = httpx.get(
-                f"{base_url}{path}",
-                auth=(token, ""),
-                timeout=15.0,
-            )
-        except httpx.TimeoutException:
-            return Response({"detail": "Timeout ao baixar arquivo."}, status=status.HTTP_504_GATEWAY_TIMEOUT)
-
-        if resp.status_code != 200:
-            logger.error("FiscalFileProxyView: Focus %s para %s%s", resp.status_code, base_url, path)
-            return Response({"detail": "Arquivo não encontrado na Focus."}, status=status.HTTP_404_NOT_FOUND)
-
-        filename = path.rsplit("/", 1)[-1] if "/" in path else f"documento.{file_type}"
-
-        # NFC-e DANFE is HTML, not PDF
-        if file_type == "pdf" and path.endswith(".html"):
-            content_type = "text/html"
-        elif file_type == "pdf":
-            content_type = "application/pdf"
-        else:
-            content_type = "application/xml"
-
-        # StreamingHttpResponse for HTML prevents Django Debug Toolbar injection
-        if content_type == "text/html":
-            http_resp = StreamingHttpResponse(iter([resp.content]), content_type=content_type)
-        else:
-            http_resp = HttpResponse(resp.content, content_type=content_type)
-        http_resp["Content-Disposition"] = f'inline; filename="{filename}"'
-        return http_resp
+        return self._servir_proprio(doc, path, file_type)
 
     @staticmethod
     def _servir_proprio(doc: FiscalDocument, path: str, file_type: str):  # type: ignore[no-untyped-def]
-        """Serve o arquivo da emissão própria a partir do ``default_storage``."""
+        """Serve o arquivo do documento a partir do ``default_storage``."""
         from django.core.files.storage import default_storage
         from django.http import HttpResponse
 
@@ -1226,34 +864,14 @@ class NfeInutilizacaoView(APIView):
         if int(numero_final) < int(numero_inicial):
             raise ValidationError({"detail": "numero_final deve ser >= numero_inicial."})
 
-        from apps.fiscal.services.fiscal_service import FiscalService
-        config = FiscalService.get_config()
-        client = FocusNFeClient(config.focus_token, config.focus_base_url)
-        try:
-            resp = client.inutilizar(int(serie), int(numero_inicial), int(numero_final), justificativa)
-            FiscalEvent.objects.create(
-                event_type="INUTILIZACAO",
-                triggered_by="USER",
-                payload=request.data,
-                response_data=resp.data or {},
-                http_status=resp.status_code,
-                duration_ms=resp.duration_ms,
-            )
-            if resp.status_code in (200, 201):
-                return Response(resp.data, status=status.HTTP_200_OK)
-            return Response(
-                {"detail": resp.data.get("mensagem", "Erro na inutilização.") if resp.data else "Erro na inutilização."},
-                status=resp.status_code,
-            )
-        finally:
-            client.close()
+        return Response(
+            {"detail": "Emissão de NF-e própria ainda não disponível."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
 
 class DanfePreviewView(APIView):
-    """POST /api/v1/fiscal/nfe/danfe-preview/
-    Gera preview do DANFE sem emitir a NF-e.
-    Body: payload NF-e completo (mesmo formato de emissão).
-    """
+    """POST /api/v1/fiscal/nfe/danfe-preview/ — aguarda a NF-e própria (400)."""
 
     permission_classes = [IsAuthenticated, IsConsultantOrAbove]
 
@@ -1263,19 +881,10 @@ class DanfePreviewView(APIView):
         if not payload:
             raise ValidationError({"detail": "Payload NF-e é obrigatório."})
 
-        from apps.fiscal.services.fiscal_service import FiscalService
-        config = FiscalService.get_config()
-        client = FocusNFeClient(config.focus_token, config.focus_base_url)
-        try:
-            resp = client.danfe_preview(payload)
-            if resp.status_code in (200, 201):
-                return Response(resp.data, status=status.HTTP_200_OK)
-            return Response(
-                {"detail": resp.data.get("mensagem", "Erro ao gerar preview.") if resp.data else "Erro ao gerar preview."},
-                status=resp.status_code,
-            )
-        finally:
-            client.close()
+        return Response(
+            {"detail": "Emissão de NF-e própria ainda não disponível."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
 
 class NfeInutilizacaoListView(APIView):

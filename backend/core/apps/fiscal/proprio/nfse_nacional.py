@@ -1,8 +1,7 @@
-"""Emissor próprio da NFS-e nacional (Sefin Nacional), em substituição ao Focus NFe.
+"""Emissor próprio da NFS-e nacional (Sefin Nacional).
 
-Substitui os métodos de NFS-e do ``FocusNFeClient`` (``emit_nfse``, ``consult_nfse``,
-``cancel_nfse``, ``close``) devolvendo o mesmo ``FocusResponse``, com ``data`` no formato
-que ``FiscalService._apply_focus_data`` já lê. O envio usa TLS mútuo com o certificado A1
+Expõe ``emit_nfse``, ``consult_nfse``, ``cancel_nfse`` e ``close`` devolvendo um
+``RespostaEmissor``, com ``data`` no formato que ``FiscalService._aplicar_resposta`` lê. O envio usa TLS mútuo com o certificado A1
 da empresa e corpo JSON com o XML assinado em GZip + Base64.
 
 Formatos da Sefin assumidos (a CONFIRMAR NA HOMOLOGAÇÃO, Task 9):
@@ -24,6 +23,7 @@ import logging
 import os
 import tempfile
 import time
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Literal
 
@@ -33,7 +33,6 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from lxml import etree
 
-from apps.fiscal.clients.focus_nfe_client import FocusResponse
 from apps.fiscal.models import FiscalConfigModel, FiscalDocument
 from apps.fiscal.proprio.assinatura import assinar
 from apps.fiscal.proprio.certificado import (
@@ -66,8 +65,19 @@ _MSG_TIMEOUT = "Sem resposta da Sefin; tente de novo."
 _ERROS_DESCOMPACTAR = (binascii.Error, OSError, EOFError, ValueError)
 
 
-def _resp(status: int, data: dict[str, Any], inicio: float) -> FocusResponse:
-    return FocusResponse(
+@dataclass
+class RespostaEmissor:
+    """Resposta normalizada de uma chamada ao emissor; nunca levanta em 4xx/5xx."""
+
+    status_code: int
+    data: dict[str, Any] | None
+    duration_ms: int
+    raw_text: str = ""
+    headers: dict[str, str] = field(default_factory=dict)
+
+
+def _resp(status: int, data: dict[str, Any], inicio: float) -> RespostaEmissor:
+    return RespostaEmissor(
         status_code=status, data=data, duration_ms=int((time.monotonic() - inicio) * 1000)
     )
 
@@ -149,7 +159,7 @@ def _numero_e_chave(xml: bytes) -> tuple[str, str]:
 
 
 class NfseNacionalEmissor:
-    """Cliente da NFS-e nacional com a mesma interface de NFS-e do ``FocusNFeClient``.
+    """Cliente da NFS-e nacional de emissão, consulta e cancelamento.
 
     Uso:
         with NfseNacionalEmissor(config) as emissor:
@@ -264,7 +274,7 @@ class NfseNacionalEmissor:
 
     def _autorizada(
         self, chave: str, xml_b64: str | None, inicio: float, status: int = 200
-    ) -> FocusResponse:
+    ) -> RespostaEmissor:
         """Monta a resposta 'autorizado', guardando o XML quando veio na resposta."""
         try:
             xml = _descompactar(xml_b64) if xml_b64 else b""
@@ -283,7 +293,7 @@ class NfseNacionalEmissor:
         }
         return _resp(status, data, inicio)
 
-    def _rejeitada(self, status: int, corpo: dict[str, Any], inicio: float) -> FocusResponse:
+    def _rejeitada(self, status: int, corpo: dict[str, Any], inicio: float) -> RespostaEmissor:
         data = {"status": "erro_autorizacao", "erros": _erros(corpo, status)}
         return _resp(status, data, inicio)
 
@@ -295,7 +305,7 @@ class NfseNacionalEmissor:
             payload["numero_dps"],
         )
 
-    def _por_chave(self, chave: str, inicio: float) -> FocusResponse | None:
+    def _por_chave(self, chave: str, inicio: float) -> RespostaEmissor | None:
         """Busca a nota pela chave; ``None`` se não veio com XML."""
         r = self._req("GET", f"/nfse/{chave}")
         if r.status_code != 200:
@@ -337,14 +347,14 @@ class NfseNacionalEmissor:
             and valor_ok
         )
 
-    def _pendente(self, chave: str, inicio: float) -> FocusResponse:
+    def _pendente(self, chave: str, inicio: float) -> RespostaEmissor:
         data = _erro("TIMEOUT", _MSG_TIMEOUT)
         data.update({"status": "pendente", "chave_nfse": chave})
         return _resp(503, data, inicio)
 
     def _adotar(
         self, id_dps: str, inicio: float, ref: str, payload: dict[str, Any] | None
-    ) -> FocusResponse | None:
+    ) -> RespostaEmissor | None:
         """Tenta adotar a nota já existente para a DPS.
 
         Returns:
@@ -386,7 +396,7 @@ class NfseNacionalEmissor:
 
     # ── operações públicas ──────────────────────────────────────────────────────
 
-    def emit_nfse(self, ref: str, payload: dict[str, Any]) -> FocusResponse:
+    def emit_nfse(self, ref: str, payload: dict[str, Any]) -> RespostaEmissor:
         """Emite a NFS-e: monta, valida (XSD), assina e envia a DPS.
 
         Args:
@@ -394,13 +404,13 @@ class NfseNacionalEmissor:
             payload: Dicionário do ``ManausNfseBuilder``.
 
         Returns:
-            ``FocusResponse``; 400 sem rede se os dados/XSD falham; 503 se a Sefin não
+            ``RespostaEmissor``; 400 sem rede se os dados/XSD falham; 503 se a Sefin não
             respondeu (ou deu 5xx) e a DPS não virou nota.
         """
         inicio = time.monotonic()
         return self._enviar(ref, payload, inicio)
 
-    def _enviar(self, ref: str, payload: dict[str, Any], inicio: float) -> FocusResponse:
+    def _enviar(self, ref: str, payload: dict[str, Any], inicio: float) -> RespostaEmissor:
         """Monta, valida, assina e envia a DPS; traduz o desfecho (usado por emissão e reenvio)."""
         try:
             dps = montar_dps(payload, self.ambiente)
@@ -445,17 +455,17 @@ class NfseNacionalEmissor:
 
     def _adotar_ou_503(
         self, id_dps: str, inicio: float, ref: str, payload: dict[str, Any]
-    ) -> FocusResponse:
+    ) -> RespostaEmissor:
         adotada = self._adotar(id_dps, inicio, ref, payload)
         if adotada is not None:
             return adotada
         return _resp(503, _erro("TIMEOUT", _MSG_TIMEOUT), inicio)
 
     @staticmethod
-    def _nao_encontrado(inicio: float) -> FocusResponse:
+    def _nao_encontrado(inicio: float) -> RespostaEmissor:
         return _resp(404, _erro("NAO_ENCONTRADA", "Documento não encontrado."), inicio)
 
-    def consult_nfse(self, ref: str) -> FocusResponse:
+    def consult_nfse(self, ref: str) -> RespostaEmissor:
         """Consulta a NFS-e do documento ``ref`` (pela chave ou, sem ela, pelo Id da DPS)."""
         inicio = time.monotonic()
         try:
@@ -485,7 +495,7 @@ class NfseNacionalEmissor:
             return achada
         return _resp(404, _erro("NAO_ENCONTRADA", "NFS-e não encontrada na Sefin."), inicio)
 
-    def cancel_nfse(self, ref: str, justificativa: str) -> FocusResponse:
+    def cancel_nfse(self, ref: str, justificativa: str) -> RespostaEmissor:
         """Registra o evento de cancelamento (e101101) da NFS-e do documento ``ref``."""
         inicio = time.monotonic()
         try:

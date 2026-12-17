@@ -23,7 +23,6 @@ def fiscal_config(tenant):
         inscricao_municipal="123456",
         regime_tributario=1,
         environment="homologacao",
-        focus_token="test-token-homologacao",
         serie_rps="1",
         seq_nfse=1,
         seq_nfe=1,

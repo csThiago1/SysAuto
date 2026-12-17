@@ -2,13 +2,13 @@
 Paddock Solutions — Fiscal — ref_generator
 Ciclo 06B: Fiscal Foundation
 
-Sequenciador atômico de refs Focus NF-e.
+Sequenciador atômico de refs de emissão.
 Ref = identificador idempotente da emissão, formato: {cnpj8}-{tipo}-{YYYYMMDD}-{seq6}
 
 Exemplo: '12345678-NFSE-20260423-000042'
 
-Regra: uma ref é reutilizável APENAS se a emissão falhou antes de ser aceita pela
-Focus (status 4xx). Após aceita (201), SEMPRE gerar nova ref.
+Regra: uma ref é reutilizável APENAS se a emissão falhou antes de ser aceita pelo
+emissor (status 4xx). Após aceita (201), SEMPRE gerar nova ref.
 """
 
 import logging

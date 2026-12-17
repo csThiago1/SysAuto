@@ -36,7 +36,7 @@ MUNICIPIO_IBGE_MANAUS = "1302603"
 
 # Mapeamento tipo de OS → item LC 116
 # Ref: spec §9.1 — DS Car Manaus
-# Focus NFS-e Nacional: 6 dígitos = Item(2) + Subitem(2) + Desdobro(2)
+# NFS-e Nacional: 6 dígitos = Item(2) + Subitem(2) + Desdobro(2)
 # Manaus administra o código 14.12 para serviços automotivos
 _LC116_MAP: dict[str, str] = {
     "vidros": "141201",
@@ -69,9 +69,7 @@ def _competencia(data_emissao: datetime, explicita: Any = None) -> date:
 def _retido(
     config: "FiscalConfigModel", doc: str, municipio: str, competencia: date
 ) -> bool:
-    """ISS retido pelo tomador? Só o emissor próprio consulta; a Focus segue como não retido."""
-    if config.provedor_nfse != "proprio":
-        return False
+    """ISS retido pelo tomador, pela parametrização municipal de retenções."""
     return iss_retido(doc, municipio, competencia, consultar_retencoes(config))
 
 
@@ -94,7 +92,7 @@ def _tributos(
 def _normalize_lc116(code: str) -> str:
     """Converte código LC 116 para 6 dígitos numéricos (XXYYZZ).
 
-    Focus NFS-e Nacional: 6 dígitos = Item(2) + Subitem(2) + Desdobro(2).
+    NFS-e Nacional: 6 dígitos = Item(2) + Subitem(2) + Desdobro(2).
     Quando desdobro não informado (4 dígitos), assume '01' (primeiro desdobro).
     Ex: '14.01' → '140101', '14.01.01' → '140101', '1401' → '140101', '140101' → '140101'.
     """
@@ -108,7 +106,7 @@ _MAX_DISCRIMINACAO_CHARS = 2000
 
 
 class ManausNfseBuilder:
-    """Constrói payload Focus NFS-e para a Prefeitura de Manaus (IBGE 1302603).
+    """Constrói o payload flat da NFS-e para a Prefeitura de Manaus (IBGE 1302603).
 
     Fonte: spec §7.4 + mapeamento LC 116 §9.1.
 
@@ -125,7 +123,7 @@ class ManausNfseBuilder:
         ref: str,
         parts_as_service: bool = False,
     ) -> dict[str, Any]:
-        """Retorna dict pronto para POST Focus /v2/nfsen (NFS-e Nacional — flat).
+        """Retorna dict flat pronto para a DPS da NFS-e Nacional.
 
         Manaus migrou para NFS-e Nacional. Endpoint: /v2/nfsen (não /v2/nfse).
         Formato: campos flat (cnpj_prestador, cpf_tomador, etc).
@@ -212,10 +210,9 @@ class ManausNfseBuilder:
             "tributacao_iss": 1,       # 1=tributação no município
             "tipo_retencao_iss": 2 if retido else 1,  # 1=não retido, 2=retido pelo tomador
         }
-        if config.provedor_nfse == "proprio":
-            payload["tributos"] = _tributos(services_total, competencia, config, retido)
+        payload["tributos"] = _tributos(services_total, competencia, config, retido)
         if exige_sinistro(tipo):
-            # Número do pedido da DPS (xPed): só o emissor próprio lê, a Focus não recebe.
+            # Número do pedido da DPS (xPed):.
             payload["numero_pedido"] = service_order.casualty_number.strip()
 
         # Documento do tomador (CPF ou CNPJ)
@@ -350,7 +347,7 @@ class ManualNfseBuilder:
         config: "FiscalConfigModel",
         ref: str,
     ) -> dict[str, Any]:
-        """Retorna dict pronto para POST Focus /v2/nfsen (flat)."""
+        """Retorna dict flat pronto para a DPS da NFS-e Nacional."""
         from decimal import Decimal
         from apps.persons.models import TipoDocumento
 
@@ -434,8 +431,7 @@ class ManualNfseBuilder:
             "tributacao_iss": 1,
             "tipo_retencao_iss": 2 if retido else 1,
         }
-        if config.provedor_nfse == "proprio":
-            payload["tributos"] = _tributos(valor_servicos, competencia, config, retido)
+        payload["tributos"] = _tributos(valor_servicos, competencia, config, retido)
 
         # Documento do tomador
         if doc.doc_type == TipoDocumento.CPF:

@@ -614,7 +614,7 @@ class ServiceOrderListSerializer(serializers.ModelSerializer):
 
         # Faturada quando: NF foi emitida pelo sistema (invoice_issued=True)
         # OU possui NF emitida fora do sistema (number + date preenchidos).
-        # Uso temporário enquanto Focus NF-e não está disponível.
+        # Uso temporário enquanto a emissão própria de NF-e não está disponível.
         has_external_invoice: bool = (
             bool((obj.external_invoice_number or "").strip())
             and obj.external_invoice_date is not None
@@ -718,7 +718,7 @@ class ServiceOrderDetailSerializer(serializers.ModelSerializer):
 
         # Faturada quando: NF foi emitida pelo sistema (invoice_issued=True)
         # OU possui NF emitida fora do sistema (number + date preenchidos).
-        # Uso temporário enquanto Focus NF-e não está disponível.
+        # Uso temporário enquanto a emissão própria de NF-e não está disponível.
         has_external_invoice: bool = (
             bool((obj.external_invoice_number or "").strip())
             and obj.external_invoice_date is not None

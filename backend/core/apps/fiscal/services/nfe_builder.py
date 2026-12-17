@@ -2,7 +2,7 @@
 Paddock Solutions — Fiscal — NFeBuilder
 Ciclo 07A: NF-e de Produto (Mercadorias)
 
-Builder genérico para NF-e produto via Focus NF-e (/v2/nfe).
+Builder genérico para NF-e de produto (payload flat).
 Suporta qualquer UF destinatário — CFOP e alíquota interestadual
 detectados automaticamente.
 
@@ -73,7 +73,7 @@ class NFeTaxConfig:
 
 class NFeBuilder:
     """
-    Constrói payload Focus NF-e produto (/v2/nfe) de forma genérica.
+    Constrói o payload flat da NF-e de produto de forma genérica.
 
     Funciona para qualquer par (UF emitente, UF destinatário):
     - Intraestadual (AM→AM): CFOP 5102, local_destino=1
@@ -103,7 +103,7 @@ class NFeBuilder:
             destinatario: Person destinatário (com PersonDocument + PersonAddress)
             tax_config: configuração de impostos (ICMS/PIS/COFINS)
             ref: referência de idempotência (ex: "12345678-NFE-20260424-000001")
-            forma_pagamento: código Focus (01=dinheiro, 03=crédito, 04=débito, 99=outros)
+            forma_pagamento: código de pagamento (01=dinheiro, 03=crédito, 04=débito, 99=outros)
             observacoes: texto livre para informações complementares
         """
         if not items:
@@ -142,7 +142,7 @@ class NFeBuilder:
 
         valor_total_nf = valor_total_produtos  # sem frete / seguro / outr. desp.
 
-        # Focus NF-e v2 usa campos flat (cnpj_emitente, nome_destinatario, etc.)
+        # O payload usa campos flat (cnpj_emitente, nome_destinatario, etc.)
         emitente = cls._get_emitente(config)
         payload: dict = {
             "natureza_operacao": config.nfe_natureza_operacao or "Venda de mercadoria",

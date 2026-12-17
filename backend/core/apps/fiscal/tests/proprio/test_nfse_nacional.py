@@ -501,7 +501,7 @@ def test_autorizacao_com_gzip_corrompido_vira_503_pendente(
 def _doc_pendente(fiscal_config, payload, ref="ref-pend", key=""):
     return FiscalDocument.objects.create(
         document_type="nfse", status="pending", ref=ref, config=fiscal_config,
-        manual_reason="teste", payload_enviado=payload, key=key, provedor="proprio",
+        manual_reason="teste", payload_enviado=payload, key=key,
     )
 
 

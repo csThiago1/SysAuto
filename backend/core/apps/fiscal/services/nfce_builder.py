@@ -9,7 +9,7 @@ NFC-e vs NF-e:
 - local_destino = 1 (sempre interno)
 - Destinatario opcional (pode emitir sem CPF para vendas < R$200)
 - Sem frete (modalidade_frete = 9)
-- Processamento sincrono (Focus retorna 201 direto, sem polling)
+- Processamento sincrono (resposta imediata, sem polling)
 - CFOP sempre 5102 (venda interna consumidor)
 """
 
@@ -59,7 +59,7 @@ class NfceTaxConfig:
 
 
 class NfceBuilder:
-    """Constroi payload flat para Focus NFC-e /v2/nfce endpoint.
+    """Constroi payload flat da NFC-e.
 
     Todas as vendas sao intra-estaduais (AM -> AM), CFOP fixo 5102.
     Destinatario opcional — CPF so obrigatorio para vendas >= R$200.
@@ -84,7 +84,7 @@ class NfceBuilder:
             config: configuracao fiscal do emissor.
             tax_config: configuracao de impostos (ICMS/PIS/COFINS).
             ref: referencia de idempotencia.
-            forma_pagamento: codigo Focus (01=dinheiro, 03=credito, 04=debito, 05=pix).
+            forma_pagamento: codigo de pagamento (01=dinheiro, 03=credito, 04=debito, 05=pix).
             cpf_destinatario: CPF do consumidor (opcional).
             nome_destinatario: nome do consumidor (opcional).
             observacoes: texto livre para informacoes complementares.

@@ -4,8 +4,7 @@ from django.core import mail
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 
-from apps.fiscal.clients.focus_nfe_client import FocusNFeClient
-from apps.fiscal.models import FiscalConfigModel, FiscalDocument, FiscalEvent
+from apps.fiscal.models import FiscalDocument, FiscalEvent
 
 XML = b"<NFSe>conteudo</NFSe>"
 PDF = b"%PDF-1.4 teste"
@@ -18,17 +17,9 @@ def _doc_proprio(config, com_pdf=True, ref="ref-prop"):
         default_storage.save(f"{base}/nota.pdf", ContentFile(PDF))
     return FiscalDocument.objects.create(
         document_type="nfse", status="authorized", ref=ref, config=config,
-        manual_reason="teste", provedor="proprio", number="77", key="K" * 50,
+        manual_reason="teste", number="77", key="K" * 50,
         caminho_xml=f"{base}/nota.xml", caminho_pdf=f"{base}/nota.pdf" if com_pdf else "",
     )
-
-
-@pytest.fixture
-def sem_focus(monkeypatch):
-    def boom(*a, **k):
-        raise AssertionError("Focus não deve ser chamada")
-
-    monkeypatch.setattr(FocusNFeClient, "send_nfse_email", boom)
 
 
 @pytest.mark.django_db
@@ -69,7 +60,7 @@ def test_proxy_recusa_path_traversal(fiscal_config, manager_client):
 
 
 @pytest.mark.django_db
-def test_email_proprio_anexa_xml_e_pdf(fiscal_config, manager_client, sem_focus):
+def test_email_proprio_anexa_xml_e_pdf(fiscal_config, manager_client):
     doc = _doc_proprio(fiscal_config)
     r = manager_client.post(
         f"/api/v1/fiscal/documents/{doc.pk}/send-email/",
@@ -88,7 +79,7 @@ def test_email_proprio_anexa_xml_e_pdf(fiscal_config, manager_client, sem_focus)
 
 
 @pytest.mark.django_db
-def test_email_proprio_sem_pdf_envia_so_xml(fiscal_config, manager_client, sem_focus):
+def test_email_proprio_sem_pdf_envia_so_xml(fiscal_config, manager_client):
     doc = _doc_proprio(fiscal_config, com_pdf=False)
     r = manager_client.post(
         f"/api/v1/fiscal/documents/{doc.pk}/send-email/",
@@ -99,7 +90,7 @@ def test_email_proprio_sem_pdf_envia_so_xml(fiscal_config, manager_client, sem_f
 
 
 @pytest.mark.django_db
-def test_email_endereco_invalido_400(fiscal_config, manager_client, sem_focus):
+def test_email_endereco_invalido_400(fiscal_config, manager_client):
     doc = _doc_proprio(fiscal_config)
     r = manager_client.post(
         f"/api/v1/fiscal/documents/{doc.pk}/send-email/",
@@ -110,7 +101,7 @@ def test_email_endereco_invalido_400(fiscal_config, manager_client, sem_focus):
 
 
 @pytest.mark.django_db
-def test_email_falha_de_envio_502(fiscal_config, manager_client, sem_focus, monkeypatch):
+def test_email_falha_de_envio_502(fiscal_config, manager_client, monkeypatch):
     from django.core.mail import EmailMessage
 
     def falha(self, *a, **k):
@@ -127,31 +118,15 @@ def test_email_falha_de_envio_502(fiscal_config, manager_client, sem_focus, monk
 
 
 @pytest.mark.django_db
-def test_email_usa_emissor_do_documento_com_dois_emissores(
-    fiscal_config, manager_client, monkeypatch
-):
-    outra = FiscalConfigModel.objects.create(
-        cnpj="98765432000110", razao_social="Outra", inscricao_estadual="1",
-        inscricao_municipal="1", environment="homologacao", is_active=True,
-        focus_token="tok-outra",
-    )
-    visto = {}
-
-    def fake(self, ref, emails):
-        from apps.fiscal.clients.focus_nfe_client import FocusResponse
-
-        visto["token"] = self.token
-        return FocusResponse(status_code=200, data={}, duration_ms=1)
-
-    monkeypatch.setattr(FocusNFeClient, "send_nfse_email", fake)
+def test_email_de_nfe_diz_que_nao_ha_emissao_propria(fiscal_config, manager_client):
     doc = FiscalDocument.objects.create(
-        document_type="nfse", status="authorized", ref="ref-focus", config=outra,
-        manual_reason="teste", provedor="focus", number="5",
+        document_type="nfe", status="authorized", ref="ref-nfe", config=fiscal_config,
+        manual_reason="teste", number="5",
     )
     r = manager_client.post(
         f"/api/v1/fiscal/documents/{doc.pk}/send-email/",
         {"emails": ["cliente@example.com"]}, format="json",
     )
-    assert r.status_code == 200
-    assert visto["token"] == "tok-outra"
+    assert r.status_code == 400
+    assert "Emissão de NF-e própria ainda não disponível." in str(r.json())
     assert mail.outbox == []
