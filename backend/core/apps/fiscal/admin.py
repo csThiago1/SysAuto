@@ -4,6 +4,7 @@ MO-5: NF-e de entrada
 06B: FiscalConfigModel, FiscalEvent, FiscalDocumentItem
 """
 
+from django import forms
 from django.contrib import admin
 
 from apps.fiscal.models import (
@@ -79,6 +80,19 @@ class FiscalConfigModelAdmin(admin.ModelAdmin):
     )
     list_filter = ("environment", "is_active")
     search_fields = ("cnpj", "razao_social")
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):  # type: ignore[no-untyped-def]
+        """Mostra o CSC como senha (nunca preenchido na tela)."""
+        if db_field.name == "csc":
+            kwargs["widget"] = forms.PasswordInput(render_value=False)
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
+
+    def save_model(self, request, obj, form, change):  # type: ignore[no-untyped-def]
+        """Campo CSC vazio no formulário mantém o valor já salvo."""
+        if change and not obj.csc:
+            obj.csc = type(obj).objects.values_list("csc", flat=True).get(pk=obj.pk)
+        super().save_model(request, obj, form, change)
+
     # Sequenciadores NUNCA devem ser editados manualmente
     readonly_fields = ("seq_nfse", "seq_nfe", "seq_nfce", "created_at", "updated_at")
     fieldsets = (
@@ -97,7 +111,10 @@ class FiscalConfigModelAdmin(admin.ModelAdmin):
         (
             "Configuração do emissor",
             {
-                "fields": ("environment", "aliquota_iss_default", "serie_rps"),
+                "fields": (
+                    "environment", "aliquota_iss_default", "serie_rps",
+                    "serie_nfe", "serie_nfce", "csc_id", "csc",
+                ),
             },
         ),
         (

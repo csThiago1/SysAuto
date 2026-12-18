@@ -362,6 +362,10 @@ class FiscalConfigModel(models.Model):
     seq_nfe = models.PositiveIntegerField(default=1)
     seq_nfce = models.PositiveIntegerField(default=1)
     serie_rps = models.CharField(max_length=5, default="1")
+    serie_nfe = models.CharField(max_length=3, default="2")
+    serie_nfce = models.CharField(max_length=3, default="2")
+    csc_id = models.CharField(max_length=6, blank=True, default="")
+    csc = EncryptedCharField(max_length=255, blank=True, default="")
     environment = models.CharField(
         max_length=15,
         choices=[("homologacao", "Homologação"), ("producao", "Produção")],

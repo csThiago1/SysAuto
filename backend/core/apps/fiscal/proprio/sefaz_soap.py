@@ -45,6 +45,7 @@ def chamar_soap(
     corpo: bytes,
     *,
     envolver_em: str | None,
+    verify: str | bool = True,
 ) -> etree._Element:
     """Envia ``corpo`` num envelope SOAP 1.2 e devolve o ``ret…`` da SEFAZ.
 
@@ -56,6 +57,7 @@ def chamar_soap(
         corpo: XML de dados (``distDFeInt``, ``envEvento``…), em bytes.
         envolver_em: Elemento extra em volta do ``nfeDadosMsg`` (DF-e:
             ``nfeDistDFeInteresse``); ``None`` para RecepcaoEvento4.
+        verify: Bundle de CAs (caminho) ou ``True``; nunca ``False``.
 
     Raises:
         FalhaTransporte: timeout, conexão, HTTP diferente de 200, SOAP Fault ou
@@ -73,7 +75,10 @@ def chamar_soap(
     )
     headers = {"Content-Type": f'application/soap+xml; charset=utf-8; action="{wsdl_ns}/{acao}"'}
     try:
-        r = session.post(url, data=envelope.encode("utf-8"), headers=headers, timeout=TIMEOUT)
+        extra = {} if verify is True else {"verify": verify}
+        r = session.post(
+            url, data=envelope.encode("utf-8"), headers=headers, timeout=TIMEOUT, **extra
+        )
     except requests.Timeout:
         raise FalhaTransporte("A SEFAZ não respondeu a tempo; tente de novo.") from None
     except requests.RequestException:
