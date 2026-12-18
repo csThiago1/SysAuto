@@ -6,20 +6,28 @@
 
 {% block content %}
 <style>
+    /* Lido no celular (WhatsApp/e-mail), não impresso: escala maior que o _dscar_layout. */
+    body { font-size: 12px; }
+    h2 { font-size: 13px; margin-top: 18px; }
+    .label { font-size: 9.5px; }
+    .value { font-size: 13px; }
+    table.items th { font-size: 9.5px; }
+    table.items td { font-size: 12px; }
+    .muted { font-size: 12px; }
     .views { width: 100%; border-collapse: collapse; margin-top: 2px; }
     .views td { width: 25%; border: 1px solid #afafaf; padding: 3px; text-align: center; vertical-align: bottom; background: #fff; }
     .views img { width: 100%; height: 30mm; object-fit: contain; display: block; }
-    .cap { font-size: 7px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; padding-top: 2px; }
-    .credit { font-size: 7px; color: #555; margin-top: 3px; }
+    .cap { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; padding-top: 2px; }
+    .credit { font-size: 9px; color: #555; margin-top: 3px; }
 
     table.items tr { page-break-inside: avoid; }
     table.items td.dot { width: 15mm; text-align: center; }
-    .mark { display: inline-block; width: 9px; height: 9px; border: 1px solid #afafaf; border-radius: 50%; vertical-align: middle; }
+    .mark { display: inline-block; width: 12px; height: 12px; border: 1px solid #afafaf; border-radius: 50%; vertical-align: middle; }
     .mark.on { border-color: #000; background: #000; }
     .mark.on.attention { background: #ff8a00; border-color: #ff8a00; }
     .mark.on.critical { background: #ea0e03; border-color: #ea0e03; }
-    tr.group td { background: #000; color: #fff; font-size: 7.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; border-color: #000; }
-    .num { display: inline-block; min-width: 16px; padding: 1px 4px; background: #ea0e03; color: #fff; font-weight: 800; text-align: center; border-radius: 2px; }
+    tr.group td { background: #000; color: #fff; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; border-color: #000; }
+    .num { display: inline-block; min-width: 20px; padding: 2px 5px; background: #ea0e03; color: #fff; font-weight: 800; text-align: center; border-radius: 2px; }
     .thumb { width: 22mm; height: 16mm; object-fit: cover; display: block; }
 
     .gallery { margin-top: 2px; font-size: 0; }
@@ -27,9 +35,9 @@
     .shot:nth-child(3n) { margin-right: 0; }
     /* contain, não cover: foto de evidência sai inteira, sem corte */
     .shot img { width: 100%; height: 44mm; object-fit: contain; background: #f2f2f2; display: block; }
-    .shot .meta { font-size: 7px; padding: 3px 5px; line-height: 1.3; }
+    .shot .meta { font-size: 10.5px; padding: 4px 6px; line-height: 1.3; }
     .shot .meta b { font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
-    .note { font-size: 7.5px; color: #555; margin-top: 4px; }
+    .note { font-size: 10px; color: #555; margin-top: 4px; }
 </style>
     <h2>Cliente e veículo</h2>
     <div class="grid">
