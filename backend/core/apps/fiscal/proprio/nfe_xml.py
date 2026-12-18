@@ -41,7 +41,7 @@ URL_CHAVE_NFCE = {
 }
 _MANAUS = ZoneInfo("America/Manaus")
 _PRESENCA_SEM_INTERMEDIADOR = {"1", "2", "3", "4", "9"}
-_PAG_CARTAO = {"03", "04"}
+_PAG_CARTAO = {"03", "04", "17"}  # cartão e PIX exigem o grupo card (YA04-10, rejeição 391)
 _ICMS_TOT = (
     "vBC", "vICMS", "vICMSDeson", "vFCP", "vBCST", "vST", "vFCPST", "vFCPSTRet", "vProd",
     "vFrete", "vSeg", "vDesc", "vII", "vIPI", "vIPIDevol", "vPIS", "vCOFINS", "vOutro",
@@ -81,13 +81,21 @@ def gerar_chave(
     Raises:
         ValueError: Se as partes não somarem 43 posições.
     """
-    base = f"{cuf}{emissao:%y%m}{cnpj}{modelo}{int(serie):03d}{numero:09d}{tp_emis}{cnf}"
+    aamm = f"{_em_manaus(emissao):%y%m}"
+    base = f"{cuf}{aamm}{cnpj}{modelo}{int(serie):03d}{numero:09d}{tp_emis}{cnf}"
     if len(base) != 43:
         raise ValueError("Dados inválidos para a chave de acesso.")
     # ord - 48 vale para dígito e para o CNPJ alfanumérico
     soma = sum((ord(c) - 48) * (2 + i % 8) for i, c in enumerate(reversed(base)))
     resto = soma % 11
     return base + str(0 if resto < 2 else 11 - resto)
+
+
+def _em_manaus(emissao: datetime) -> datetime:
+    """Data de emissão em America/Manaus; AAMM da chave e dhEmi têm de bater (rejeição 502)."""
+    if emissao.tzinfo is None:
+        raise ValueError("Data de emissão sem fuso horário.")
+    return emissao.astimezone(_MANAUS)
 
 
 def novo_cnf(numero: int) -> str:
@@ -144,7 +152,9 @@ def _var(valor: Any, maximo: int) -> str:
 
 
 def _txt(valor: Any, maximo: int) -> str:
-    return str(valor or "").strip()[:maximo]
+    """Texto do XML: sem controle/quebra (padrão TString do XSD), espaços simples, sem sobra."""
+    limpo = "".join(c if c.isprintable() else " " for c in str(valor or ""))
+    return " ".join(limpo.split())[:maximo].rstrip()
 
 
 def _digitos(valor: Any) -> str:
@@ -160,7 +170,7 @@ def _ide(inf, payload: dict, dados: DadosEmissao, tp_amb: str, nfce: bool) -> No
         ("mod", dados.modelo),
         ("serie", str(int(dados.serie))),
         ("nNF", str(dados.numero)),
-        ("dhEmi", dados.emissao.astimezone(_MANAUS).replace(microsecond=0).isoformat()),
+        ("dhEmi", _em_manaus(dados.emissao).replace(microsecond=0).isoformat()),
         ("tpNF", str(payload.get("tipo_documento") or "1")),
         ("idDest", str(payload.get("local_destino") or "1")),
         ("cMunFG", C_MUN_MANAUS),
@@ -227,9 +237,13 @@ def _dest(inf, payload: dict, hom: bool, nfce: bool) -> None:
             ("cPais", "1058"),
             ("xPais", "BRASIL"),
         ])
+    ind_ie = str(payload.get("indicador_inscricao_estadual_destinatario") or "9")
+    ie = _txt(payload.get("inscricao_estadual_destinatario"), 14)
+    if ind_ie == "1" and ie.upper() == "ISENTO":
+        ind_ie, ie = "2", ""  # contribuinte isento de IE: indIEDest 2, sem a tag IE
     _filhos(dest, [
-        ("indIEDest", str(payload.get("indicador_inscricao_estadual_destinatario") or "9")),
-        ("IE", _digitos(payload.get("inscricao_estadual_destinatario")) or None),
+        ("indIEDest", ind_ie),
+        ("IE", _digitos(ie) or None),
         ("email", _txt(payload.get("email_destinatario"), 60) or None),
     ])
 

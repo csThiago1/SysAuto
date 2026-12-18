@@ -47,14 +47,18 @@ def config_nfe(fiscal_config):
     return fiscal_config
 
 
-def _pessoa(uf: str = "AM", cidade: str = "Manaus", ibge: str = "1302603"):
+def _pessoa(
+    uf: str = "AM", cidade: str = "Manaus", ibge: str = "1302603",
+    doc: tuple[str, str] = ("CPF", "12345678909"), ie: str = "",
+):
     from apps.persons.models import Person, PersonAddress, PersonDocument, PersonRole
 
-    pessoa = Person.objects.create(person_kind="PF", full_name="Cliente NF-e Proprio")
+    kind = "PF" if doc[0] == "CPF" else "PJ"
+    pessoa = Person.objects.create(person_kind=kind, full_name="Cliente NF-e Proprio")
     PersonRole.objects.create(person=pessoa, role="CLIENT")
-    PersonDocument.objects.create(
-        person=pessoa, doc_type="CPF", value="12345678909", is_primary=True
-    )
+    PersonDocument.objects.create(person=pessoa, doc_type=doc[0], value=doc[1], is_primary=True)
+    if ie:
+        PersonDocument.objects.create(person=pessoa, doc_type="IE", value=ie)
     PersonAddress.objects.create(
         person=pessoa, street="Rua Teste", number="10", neighborhood="Centro", city=cidade,
         state=uf, zip_code="69050010", municipio_ibge=ibge, is_primary=True,
@@ -74,11 +78,13 @@ def _payload_nfe(config, pessoa, itens: list[NFeItem]) -> dict:
     return NFeBuilder.build(itens, config, pessoa, tax, "ref-teste")
 
 
-def _dados(modelo: str, config, numero: int = 1, ambiente: str = "homologacao") -> DadosEmissao:
+def _dados(
+    modelo: str, config, numero: int = 1, ambiente: str = "homologacao", emissao=EMISSAO
+) -> DadosEmissao:
     serie = config.serie_nfe if modelo == "55" else config.serie_nfce
     cnf = novo_cnf(numero)
-    chave = gerar_chave("13", EMISSAO, config.cnpj, modelo, serie, numero, "1", cnf)
-    return DadosEmissao(modelo, serie, numero, chave, cnf, ambiente, EMISSAO)
+    chave = gerar_chave("13", emissao, config.cnpj, modelo, serie, numero, "1", cnf)
+    return DadosEmissao(modelo, serie, numero, chave, cnf, ambiente, emissao)
 
 
 def _assinado(xml: bytes, pfx_teste) -> bytes:
@@ -94,7 +100,8 @@ def _lote_valido(xml: bytes, pfx_teste) -> etree._Element:
 def test_chave_e_dv() -> None:
     # Exemplo da NT 2025.001 (RS): soma ponderada 560, resto 10 -> DV 11 - 10 = 1.
     assert gerar_chave(
-        "43", datetime(2015, 1, 20), "08287693000157", "65", "101", 97, "1", "00000125"
+        "43", datetime(2015, 1, 20, tzinfo=ZoneInfo("America/Sao_Paulo")), "08287693000157",
+        "65", "101", 97, "1", "00000125",
     ) == "43150108287693000157651010000000971000001251"
     # Soma 473 = 43 x 11, resto 0 -> DV 0.
     assert gerar_chave(
@@ -218,6 +225,8 @@ def test_nfce_sem_dest_com_qrcode_v3(config_nfe, pfx_teste) -> None:
     assert inf.findtext("n:ide/n:tpImp", namespaces=NS) == "4"
     assert inf.findtext("n:det/n:prod/n:xProd", namespaces=NS) == PROD_HOM
     assert inf.findtext("n:pag/n:detPag/n:indPag", namespaces=NS) == "0"
+    assert inf.findtext("n:pag/n:detPag/n:tPag", namespaces=NS) == "17"
+    assert inf.findtext("n:pag/n:detPag/n:card/n:tpIntegra", namespaces=NS) == "2"  # PIX: 391
     assert inf.findtext("n:pag/n:detPag/n:vPag", namespaces=NS) == "39.90"
     qr = nfe.findtext("n:infNFeSupl/n:qrCode", namespaces=NS)
     assert qr == f"{URL_QRCODE_NFCE['homologacao']}?p={dados.chave}|3|2"
@@ -256,3 +265,58 @@ def test_assinatura_inclusiva_no_infnfe(config_nfe, pfx_teste) -> None:
         padding.PKCS1v15(),
         hashes.SHA1(),
     )
+
+
+@pytest.mark.django_db
+def test_chave_e_dhemi_no_horario_de_manaus(config_nfe) -> None:
+    # 31/12 21:30 em Manaus = 01/01 01:30 UTC: a chave não pode levar o mês seguinte (502).
+    emissao_utc = datetime(2027, 1, 1, 1, 30, tzinfo=ZoneInfo("UTC"))
+    dados = _dados("55", config_nfe, emissao=emissao_utc)
+    assert dados.chave[2:6] == "2612"
+    payload = _payload_nfe(config_nfe, _pessoa(), [_item("Farol", "1", "50.00")])
+    nfe = etree.fromstring(montar_nfe(payload, dados, config_nfe))
+    assert nfe.findtext("n:infNFe/n:ide/n:dhEmi", namespaces=NS) == "2026-12-31T21:30:00-04:00"
+    ingenua = datetime(2026, 12, 31, 21, 30)
+    with pytest.raises(ValueError, match="fuso"):
+        gerar_chave("13", ingenua, config_nfe.cnpj, "55", "2", 1, "1", "00000103")
+    with pytest.raises(ValueError, match="fuso"):
+        montar_nfe(payload, DadosEmissao(
+            "55", "2", 1, dados.chave, dados.cnf, "homologacao", ingenua
+        ), config_nfe)
+
+
+@pytest.mark.django_db
+def test_texto_limpo_no_xml(config_nfe, pfx_teste) -> None:
+    descricao = "Peça " * 30  # o corte em 120 cai num espaço
+    payload = NFeBuilder.build(
+        [_item("Farol", "1", "50.00"), NFeItem(
+            codigo_produto="PC", descricao=descricao, ncm="87089990", unidade="UN",
+            quantidade=Decimal("1"), valor_unitario=Decimal("10.00"),
+        )],
+        config_nfe, _pessoa(), NFeBuilder.tax_config_from_fiscal_config(config_nfe),
+        "ref-texto", observacoes="linha 1\nlinha 2\t fim\x07",
+    )
+    lote = _lote_valido(montar_nfe(payload, _dados("55", config_nfe), config_nfe), pfx_teste)
+    inf = lote.find("n:NFe/n:infNFe", NS)
+    assert inf.findtext("n:infAdic/n:infCpl", namespaces=NS) == "linha 1 linha 2 fim"
+    x_prod = inf.findall("n:det", NS)[1].findtext("n:prod/n:xProd", namespaces=NS)
+    assert x_prod == descricao[:119] and not x_prod.endswith(" ")
+
+
+@pytest.mark.django_db
+def test_dest_contribuinte_com_ie(config_nfe, pfx_teste) -> None:
+    pj = ("CNPJ", "11222333000181")
+    payload = _payload_nfe(config_nfe, _pessoa(doc=pj, ie="041234567"), [_item("Farol", "1", "9")])
+    inf = _lote_valido(
+        montar_nfe(payload, _dados("55", config_nfe), config_nfe), pfx_teste
+    ).find("n:NFe/n:infNFe", NS)
+    assert inf.findtext("n:dest/n:CNPJ", namespaces=NS) == "11222333000181"
+    assert inf.findtext("n:dest/n:indIEDest", namespaces=NS) == "1"
+    assert inf.findtext("n:dest/n:IE", namespaces=NS) == "041234567"
+    # IE "ISENTO" no cadastro: contribuinte isento (2), sem a tag IE
+    payload = _payload_nfe(config_nfe, _pessoa(doc=pj, ie="ISENTO"), [_item("Farol", "1", "9")])
+    inf = _lote_valido(
+        montar_nfe(payload, _dados("55", config_nfe), config_nfe), pfx_teste
+    ).find("n:NFe/n:infNFe", NS)
+    assert inf.findtext("n:dest/n:indIEDest", namespaces=NS) == "2"
+    assert inf.find("n:dest/n:IE", NS) is None
