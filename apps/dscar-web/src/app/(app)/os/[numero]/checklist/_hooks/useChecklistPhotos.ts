@@ -19,6 +19,7 @@ const OSPhotoSchema = z.object({
   folder: z.string(),
   checklist_type: z.string(),
   url: z.string().nullable(),
+  slot: z.string().optional().default(""),
 })
 export type ChecklistPhoto = z.infer<typeof OSPhotoSchema>
 
@@ -37,6 +38,13 @@ export function useChecklistPhotos(osId: string) {
   })
 }
 
+/** Foto fixa da entrada: o slot vai com o nome, que vira a legenda no PDF. */
+export interface ChecklistPhotoInput {
+  file: File
+  slot: string
+  caption: string
+}
+
 /** Sobe uma foto nova pelo endpoint de fotos da OS e devolve a foto criada. */
 export function useUploadChecklistPhoto(osId: string) {
   const qc = useQueryClient()
@@ -44,9 +52,12 @@ export function useUploadChecklistPhoto(osId: string) {
   // mesmas linhas da aba Arquivos (FilesTab); a data/hora o drawWatermark põe
   const watermarkLines = [...(session?.user?.name ? [session.user.name] : []), "Pasta: Checklist de entrada"]
   return useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async (input: File | ChecklistPhotoInput) => {
+      const { file, slot, caption } = input instanceof File ? { file: input, slot: "", caption: "" } : input
       const fd = new FormData()
-      fd.append("file", await watermarkFile(file, watermarkLines))
+      fd.append("file", await watermarkFile(file, caption ? [...watermarkLines, caption] : watermarkLines))
+      if (slot) fd.append("slot", slot)
+      if (caption) fd.append("caption", caption)
       fd.append("folder", FOLDER)
       fd.append("checklist_type", CHECKLIST_TYPE)
       fd.append("client_uuid", uuidv7())

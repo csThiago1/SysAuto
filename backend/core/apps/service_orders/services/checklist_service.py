@@ -312,10 +312,16 @@ def _pdf_data(
             "casualty_number": order.casualty_number or "",
             "insured_type": order.get_insured_type_display() if order.insured_type else "",
         }
+    # Foto de avaria se nomeia pela avaria; foto fixa (chave, CRLV…) vem com a legenda do slot.
+    damage_labels = {
+        photo.pk: f"Avaria {d.number} · {d.get_panel_key_display()}"
+        for d in damages
+        for photo in d.photos.all()
+    }
     data["photos"] = [
         {
             "url": default_storage.url(p.s3_key),
-            "label": p.caption or p.slot.replace("_", " ").capitalize(),
+            "label": damage_labels.get(p.pk) or p.caption or p.slot.replace("_", " ").capitalize(),
             # Hora do servidor no recebimento: a do carimbo na foto vem do relógio do celular.
             "received_at": timezone.localtime(p.uploaded_at).strftime("%d/%m/%Y %H:%M"),
         }

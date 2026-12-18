@@ -42,6 +42,7 @@ import { DamageList } from "./DamageList"
 import { DamagePanel } from "./DamagePanel"
 import { FinalizeBar } from "./FinalizeBar"
 import { ItemsTab } from "./ItemsTab"
+import { PhotosTab } from "./PhotosTab"
 
 // WebGL só no navegador
 const Car3D = dynamic(() => import("@paddock/car-3d").then((m) => m.Car3D), {
@@ -353,9 +354,10 @@ export function ChecklistViewer({ osId, customerName }: { osId: string; customer
             />
           ) : (
             <Tabs value={tab} onValueChange={setTab} className="flex h-full flex-col">
-              <TabsList className="m-2 grid grid-cols-3 bg-muted/50">
+              <TabsList className="m-2 grid grid-cols-4 bg-muted/50">
                 <TabsTrigger value="danos">Danos ({damages.length})</TabsTrigger>
-                <TabsTrigger value="itens">Itens do veículo</TabsTrigger>
+                <TabsTrigger value="fotos">Fotos</TabsTrigger>
+                <TabsTrigger value="itens">Itens</TabsTrigger>
                 <TabsTrigger value="pertences">Pertences ({belongingCount})</TabsTrigger>
               </TabsList>
               <div className="flex-1 overflow-y-auto px-3 pb-3">
@@ -392,6 +394,9 @@ export function ChecklistViewer({ osId, customerName }: { osId: string; customer
                       Marcar dano pela lista de peças
                     </Button>
                   )}
+                </TabsContent>
+                <TabsContent value="fotos">
+                  <PhotosTab osId={osId} locked={locked} />
                 </TabsContent>
                 <TabsContent value="itens">
                   <ItemsTab osId={osId} summary={state.items_summary} locked={locked} />

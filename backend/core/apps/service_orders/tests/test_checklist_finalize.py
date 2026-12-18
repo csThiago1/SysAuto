@@ -112,7 +112,7 @@ class ChecklistFinalizeAPITest(TenantTestCase):
         for folder, active in (("vistoria_inicial", True), ("checklist_entrada", False),
                                ("acompanhamento", True)):
             ServiceOrderPhoto.objects.create(
-                service_order=self.order, folder=folder, is_active=active,
+                service_order=self.order, folder=folder, is_active=active, caption="Chave",
                 s3_key=f"service_orders/x/{folder}/{active}.jpg", uploaded_by_id=self.user.id,
             )
         assert self._finalize().status_code == 200
@@ -120,6 +120,7 @@ class ChecklistFinalizeAPITest(TenantTestCase):
         photos = self.checklist.pdf.data_snapshot["photos"]
         assert len(photos) == 2
         assert all(p["received_at"] for p in photos)
+        assert [p["label"] for p in photos] == ["Avaria 1 · Capô", "Chave"]
 
     def test_finalize_rejects_long_model_credit(self) -> None:
         response = self._finalize(model_credit="x" * 301)
