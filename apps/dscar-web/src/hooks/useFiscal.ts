@@ -304,7 +304,6 @@ export function useLinkPO() {
 
 export type NotaRecebida = ApiSchema<"NotaRecebida">
 export type EstadoDistribuicao = ApiSchema<"EstadoDistribuicao">
-export type ResultadoSincronizacao = ApiSchema<"ResultadoSincronizacao">
 export type EventoManifestacao = ApiSchema<"EventoEnum">
 
 export interface NotasRecebidasFiltros {
@@ -342,17 +341,34 @@ export function useEstadoDistribuicao() {
   })
 }
 
-/** Consulta a Receita agora (MANAGER+). Sem `empresa_cnpj`, consulta todas as empresas. */
+const ESTADO_KEY = ["notas-recebidas", "estado"]
+const ultimaConsulta = (e?: EstadoDistribuicao[]) =>
+  (e ?? []).map((x) => x.ultima_consulta_em ?? "").sort().at(-1) ?? ""
+
+/**
+ * Pede a consulta à Receita (MANAGER+); o servidor responde 202 e consulta em segundo plano.
+ * Depois relê o estado e a lista a cada 5 s, por até 60 s ou até a última consulta mudar.
+ * Sem `empresa_cnpj`, consulta todas as empresas.
+ */
 export function useSincronizarNotas() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (empresa_cnpj?: string) =>
-      apiFetch<ResultadoSincronizacao[]>(`${FISCAL}/notas-recebidas/sincronizar/`, {
+      apiFetch<{ detail: string }>(`${FISCAL}/notas-recebidas/sincronizar/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(empresa_cnpj ? { empresa_cnpj } : {}),
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["notas-recebidas"] }),
+    onSuccess: () => {
+      const antes = ultimaConsulta(qc.getQueryData<EstadoDistribuicao[]>(ESTADO_KEY))
+      void (async () => {
+        for (let i = 0; i < 12; i++) {
+          await new Promise((r) => setTimeout(r, 5000))
+          await qc.invalidateQueries({ queryKey: ["notas-recebidas"] })
+          if (ultimaConsulta(qc.getQueryData<EstadoDistribuicao[]>(ESTADO_KEY)) !== antes) break
+        }
+      })()
+    },
   })
 }
 

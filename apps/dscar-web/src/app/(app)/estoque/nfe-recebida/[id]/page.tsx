@@ -163,7 +163,7 @@ export default function NFeEntradaDetailPage({ params }: { params: Promise<{ id:
                 <TableHead className="py-3 text-right">Total</TableHead>
                 <TableHead className="py-3">CFOP</TableHead>
                 <TableHead className="py-3">CST/CSOSN</TableHead>
-                <TableHead className="py-3 text-right">ICMS-ST retido</TableHead>
+                <TableHead className="py-3 text-right">ICMS-ST</TableHead>
                 <TableHead className="py-3">Reconciliação</TableHead>
                 <TableHead className="py-3">Mapeado</TableHead>
               </TableRow>

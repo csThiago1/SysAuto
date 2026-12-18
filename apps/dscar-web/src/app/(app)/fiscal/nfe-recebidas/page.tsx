@@ -10,6 +10,7 @@ import Link from "next/link"
 import type { Route } from "next"
 import { ChevronDown, Download, FileText, PackageSearch, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
+import { z } from "zod"
 
 import { formatCNPJ, formatCurrency, formatDate } from "@paddock/utils"
 
@@ -33,10 +34,10 @@ import {
   useSincronizarNotas,
   type EventoManifestacao,
   type NotaRecebida,
-  type ResultadoSincronizacao,
 } from "@/hooks/useFiscal"
 import { usePermission } from "@/hooks/usePermission"
 import { useEmpresas } from "@/hooks/usePricingProfile"
+import { isTouchDevice } from "@/app/(app)/os/[numero]/_components/PdfShareActions"
 import { diasParaPrazo } from "@/lib/fiscal-prazo"
 import { cn } from "@/lib/utils"
 
@@ -60,37 +61,50 @@ const CONCLUSIVAS = ["confirmada", "desconhecida", "nao_realizada"]
 
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
-const hora = (s: string) =>
-  new Date(s).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
 const dataHora = (s: string) =>
   new Date(s).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
 
-function textoSync(r: ResultadoSincronizacao): string {
-  if (r.pulado) {
-    return r.proxima_consulta_em
-      ? `Aguardando a Receita até ${hora(r.proxima_consulta_em)}`
-      : r.mensagem || "Aguardando a Receita"
-  }
-  if (r.novos > 0) return `${r.novos} ${r.novos === 1 ? "novo documento" : "novos documentos"}`
-  return r.mensagem || "Nenhum documento novo"
-}
+const ErroApi = z.object({ detail: z.string().optional() })
 
 async function baixar(nota: NotaRecebida, formato: "xml" | "pdf") {
+  // No computador o PDF abre numa aba aberta já no toque (antes da rede): o navegador não bloqueia.
+  const toque = isTouchDevice()
+  const aba = formato === "pdf" && !toque ? window.open("", "_blank") : null
   try {
     const res = await fetch(`${FISCAL}/notas-recebidas/${nota.id}/${formato}/`)
     if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { detail?: string }
-      toast.error(body.detail ?? "Não foi possível baixar o arquivo.")
+      const erro = ErroApi.safeParse(await res.json().catch(() => null))
+      aba?.close()
+      toast.error((erro.success && erro.data.detail) || "Não foi possível baixar o arquivo.")
       return
     }
-    const url = URL.createObjectURL(await res.blob())
-    const a = document.createElement("a")
-    a.href = url
-    if (formato === "xml") a.download = `${nota.chave}.xml`
-    else a.target = "_blank"
-    a.click()
+    const blob = await res.blob()
+    const nome = `${nota.chave}.${formato}`
+    // Celular/app instalado: abrir o PDF prende o usuário na tela cheia; usa o menu de compartilhar.
+    if (formato === "pdf" && toque && typeof navigator.canShare === "function") {
+      const arquivo = new File([blob], nome, { type: "application/pdf" })
+      if (navigator.canShare({ files: [arquivo] })) {
+        try {
+          await navigator.share({ files: [arquivo], title: nome })
+          return
+        } catch (err) {
+          if (err instanceof DOMException && err.name === "AbortError") return
+          // sem permissão de compartilhar: cai no download comum
+        }
+      }
+    }
+    const url = URL.createObjectURL(blob)
+    if (aba) {
+      aba.location.href = url
+    } else {
+      const a = document.createElement("a")
+      a.href = url
+      a.download = nome
+      a.click()
+    }
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
   } catch {
+    aba?.close()
     toast.error("Não foi possível baixar o arquivo.")
   }
 }
@@ -187,7 +201,6 @@ export default function NotasRecebidasPage() {
   const [manifestacao, setManifestacao] = useState("")
   const [busca, setBusca] = useState("")
   const [page, setPage] = useState(1)
-  const [resultados, setResultados] = useState<ResultadoSincronizacao[]>([])
   const [dialog, setDialog] = useState<{
     nota: NotaRecebida
     evento: Exclude<EventoManifestacao, "ciencia">
@@ -218,7 +231,8 @@ export default function NotasRecebidasPage() {
 
   async function buscarNaReceita() {
     try {
-      setResultados(await sincronizar.mutateAsync(empresa || undefined))
+      const r = await sincronizar.mutateAsync(empresa || undefined)
+      toast.info(r.detail === "Sincronização já em andamento." ? r.detail : "Buscando na Receita…")
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível consultar a Receita.")
     }
@@ -239,22 +253,10 @@ export default function NotasRecebidasPage() {
         {canManage && (
           <Button type="button" onClick={buscarNaReceita} disabled={sincronizar.isPending}>
             <RefreshCw className={cn("h-4 w-4", sincronizar.isPending && "animate-spin")} />
-            {sincronizar.isPending ? "Consultando..." : "Buscar na Receita"}
+            {sincronizar.isPending ? "Iniciando..." : "Buscar na Receita"}
           </Button>
         )}
       </div>
-
-      {resultados.length > 0 && (
-        <ul className="space-y-0.5 rounded-md bg-muted/40 px-3 py-2 text-xs">
-          {resultados.map((r) => (
-            <li key={`${r.cnpj}-${r.servico}`} className="text-foreground/80">
-              <span className="font-medium">{nomeEmpresa(r.cnpj)}</span>
-              <span className="text-muted-foreground"> · {r.servico} · </span>
-              {textoSync(r)}
-            </li>
-          ))}
-        </ul>
-      )}
 
       {estado.length > 0 && (
         <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-muted-foreground">
@@ -267,7 +269,7 @@ export default function NotasRecebidasPage() {
         </p>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-start gap-2">
         <NativeSelect
           value={empresa}
           onChange={(e) => filtro(setEmpresa)(e.target.value)}
@@ -282,9 +284,8 @@ export default function NotasRecebidasPage() {
             </option>
           ))}
         </NativeSelect>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:w-72">
           <DateField value={de} onChange={filtro(setDe)} />
-          <span className="text-xs text-muted-foreground">até</span>
           <DateField value={ate} onChange={filtro(setAte)} />
         </div>
         <NativeSelect
@@ -345,7 +346,7 @@ export default function NotasRecebidasPage() {
               <p className="truncate font-mono text-[11px] tabular-nums text-muted-foreground">
                 {formatCNPJ(n.emitente_cnpj)}
               </p>
-              <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_96px] gap-x-2 gap-y-0.5 font-mono text-xs tabular-nums">
+              <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_112px] gap-x-2 gap-y-0.5 font-mono text-xs tabular-nums">
                 <span className="truncate text-muted-foreground">
                   {n.tipo === "nfe" ? "NF-e" : "NFS-e"} {n.numero}/{n.serie || "—"}
                 </span>

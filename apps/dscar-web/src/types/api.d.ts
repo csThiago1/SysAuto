@@ -2724,7 +2724,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Consulta a Receita agora (síncrono; a tarefa horária é o caminho normal). */
+        /** @description Dispara a consulta à Receita em segundo plano (a tela relê o estado depois). */
         post: operations["fiscal_notas_recebidas_sincronizar_create"];
         delete?: never;
         options?: never;
@@ -17518,21 +17518,6 @@ export interface components {
             previous: string | null;
             results: components["schemas"]["RespostaCotacao"][];
         };
-        PaginatedResultadoSincronizacaoList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous: string | null;
-            results: components["schemas"]["ResultadoSincronizacao"][];
-        };
         PaginatedRoleList: {
             /** @example 123 */
             count: number;
@@ -21807,17 +21792,6 @@ export interface components {
             condicao_pagamento_obj?: string | null;
             observacoes?: string;
             selecionada?: boolean;
-        };
-        /** @description Um ``ResultadoSincronizacao`` (dataclass) serializado. */
-        ResultadoSincronizacao: {
-            cnpj: string;
-            servico: string;
-            novos: number;
-            cstat: string;
-            mensagem: string;
-            /** Format: date-time */
-            proxima_consulta_em: string | null;
-            pulado: boolean;
         };
         /** @description Resposta de /fiscal/resumo/{year}/{month}/. */
         ResumoFiscalResponse: {
@@ -30404,16 +30378,7 @@ export interface operations {
     };
     fiscal_notas_recebidas_sincronizar_create: {
         parameters: {
-            query?: {
-                /** @description Which field to use when ordering the results. */
-                ordering?: string;
-                /** @description A page number within the paginated result set. */
-                page?: number;
-                /** @description Number of results to return per page. */
-                page_size?: number;
-                /** @description A search term. */
-                search?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -30426,12 +30391,12 @@ export interface operations {
             };
         };
         responses: {
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedResultadoSincronizacaoList"];
+                    "application/json": components["schemas"]["DetailResponse"];
                 };
             };
         };
