@@ -13,6 +13,7 @@ from apps.fiscal.models import (
     FiscalEvent,
     NFeEntrada,
     NFeEntradaItem,
+    NotaRecebida,
 )
 
 # ─── FiscalDocumentItem Inline ────────────────────────────────────────────────
@@ -202,3 +203,21 @@ class NFeEntradaAdmin(admin.ModelAdmin):
     search_fields = ("chave_acesso", "numero", "emitente_cnpj", "emitente_nome")
     readonly_fields = ("estoque_gerado", "created_at", "updated_at")
     inlines = [NFeEntradaItemInline]
+
+
+@admin.register(NotaRecebida)
+class NotaRecebidaAdmin(admin.ModelAdmin):
+    """Notas recebidas (manifesto) — somente leitura."""
+
+    list_display = ("tipo", "empresa_cnpj", "emitente_nome", "numero", "data_emissao", "manifestacao")
+    list_filter = ("tipo", "ambiente", "manifestacao", "situacao")
+    search_fields = ("chave", "emitente_cnpj", "emitente_nome", "numero")
+
+    def has_add_permission(self, request) -> bool:  # type: ignore[override]
+        return False
+
+    def has_change_permission(self, request, obj=None) -> bool:  # type: ignore[override]
+        return False
+
+    def has_delete_permission(self, request, obj=None) -> bool:  # type: ignore[override]
+        return False

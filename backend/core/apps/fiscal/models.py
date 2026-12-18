@@ -7,11 +7,15 @@ MO-5: FiscalDocument (stub), NFeEntrada, NFeEntradaItem
 06C:  FiscalDocument spec §5.2 (campos additive), FiscalDocumentItem spec §5.3
 """
 
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 from encrypted_model_fields.fields import EncryptedCharField, EncryptedTextField
 
+from apps.accounting.constants import MONEY_FIELD_KWARGS
 from apps.authentication.models import PaddockBaseModel
 
 
@@ -187,6 +191,7 @@ class NFeEntrada(PaddockBaseModel):
     serie = models.CharField(max_length=5, blank=True, default="")
     emitente_cnpj = models.CharField(max_length=18, blank=True, default="")
     emitente_nome = models.CharField(max_length=200, blank=True, default="")
+    destinatario_cnpj = models.CharField(max_length=14, blank=True, default="", db_index=True)
     data_emissao = models.DateField(null=True, blank=True)
     valor_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     status = models.CharField(
@@ -292,6 +297,23 @@ class NFeEntradaItem(PaddockBaseModel):
         choices=StatusReconciliacao.choices,
         default=StatusReconciliacao.PENDENTE,
     )
+    cfop = models.CharField(max_length=4, blank=True, default="")
+    orig = models.CharField(max_length=1, blank=True, default="")
+    cst_icms = models.CharField(max_length=2, blank=True, default="")
+    csosn = models.CharField(max_length=3, blank=True, default="")
+    cest = models.CharField(max_length=7, blank=True, default="")
+    # ICMS-ST do item: base da substituição tributária na venda
+    v_bc_st = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    v_icms_st = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    v_bc_st_ret = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    v_icms_substituto = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    v_icms_st_ret = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    v_bc_fcp_st_ret = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    v_fcp_st_ret = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    p_mva_st = models.DecimalField(max_digits=7, decimal_places=4, default=0)
+    p_icms_st = models.DecimalField(max_digits=7, decimal_places=4, default=0)
+    p_st = models.DecimalField(max_digits=7, decimal_places=4, default=0)
+    p_fcp_st_ret = models.DecimalField(max_digits=7, decimal_places=4, default=0)
 
     class Meta(PaddockBaseModel.Meta):
         db_table = "fiscal_nfe_entrada_item"
@@ -584,3 +606,144 @@ class CertificadoDigital(PaddockBaseModel):
 
     def __str__(self) -> str:
         return f"Certificado {self.titular_cnpj} (até {self.valido_ate:%d/%m/%Y})"
+
+
+# ─── Manifesto de notas recebidas ─────────────────────────────────────────────
+
+# Ajuste SINIEF 14/2026 e NT 2020.001 v1.60, desde 01/06/2026 (antes 180 dias).
+PRAZO_MANIFESTACAO_DIAS = 90
+
+AMBIENTES = [("homologacao", "Homologação"), ("producao", "Produção")]
+
+
+class EstadoDistribuicao(PaddockBaseModel):
+    """Controle de ultNSU e de espera (consumo indevido) por CNPJ/ambiente/serviço."""
+
+    cnpj = models.CharField(max_length=14)
+    ambiente = models.CharField(max_length=12, choices=AMBIENTES)
+    servico = models.CharField(max_length=4, choices=[("nfe", "NF-e"), ("nfse", "NFS-e")])
+    ult_nsu = models.CharField(max_length=15, default="000000000000000")
+    max_nsu = models.CharField(max_length=15, default="000000000000000")
+    proxima_consulta_em = models.DateTimeField(null=True, blank=True)
+    ultima_consulta_em = models.DateTimeField(null=True, blank=True)
+    ultimo_cstat = models.CharField(max_length=10, blank=True, default="")
+    ultima_mensagem = models.CharField(max_length=255, blank=True, default="")
+
+    class Meta(PaddockBaseModel.Meta):
+        db_table = "fiscal_estado_distribuicao"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["cnpj", "ambiente", "servico"], name="uniq_estado_distribuicao"
+            )
+        ]
+
+
+class NotaRecebida(PaddockBaseModel):
+    """Nota emitida contra um CNPJ do grupo (NF-e ou NFS-e em que o grupo é tomador)."""
+
+    class Tipo(models.TextChoices):
+        NFE = "nfe", "NF-e"
+        NFSE = "nfse", "NFS-e"
+
+    class Situacao(models.TextChoices):
+        AUTORIZADA = "autorizada", "Autorizada"
+        DENEGADA = "denegada", "Denegada"
+        CANCELADA = "cancelada", "Cancelada"
+        SUBSTITUIDA = "substituida", "Substituída"
+
+    class Manifestacao(models.TextChoices):
+        SEM = "sem", "Sem manifestação"
+        CIENCIA = "ciencia", "Ciência da operação"
+        CONFIRMADA = "confirmada", "Operação confirmada"
+        DESCONHECIDA = "desconhecida", "Operação desconhecida"
+        NAO_REALIZADA = "nao_realizada", "Operação não realizada"
+
+    tipo = models.CharField(max_length=4, choices=Tipo.choices)
+    ambiente = models.CharField(max_length=12, choices=AMBIENTES)
+    empresa_cnpj = models.CharField(max_length=14)
+    chave = models.CharField(max_length=50)
+    nsu = models.CharField(max_length=15, blank=True, default="")
+    emitente_cnpj = models.CharField(max_length=14, blank=True, default="")
+    emitente_nome = models.CharField(max_length=200, blank=True, default="")
+    emitente_ie = models.CharField(max_length=20, blank=True, default="")
+    numero = models.CharField(max_length=20, blank=True, default="")
+    serie = models.CharField(max_length=5, blank=True, default="")
+    data_emissao = models.DateTimeField(null=True, blank=True)
+    data_autorizacao = models.DateTimeField(null=True, blank=True)
+    valor_total = models.DecimalField(**MONEY_FIELD_KWARGS, default=0)
+    tipo_operacao = models.CharField(
+        max_length=1, blank=True, default="", help_text="tpNF: 0 entrada, 1 saída."
+    )
+    situacao = models.CharField(
+        max_length=12, choices=Situacao.choices, default=Situacao.AUTORIZADA
+    )
+    manifestacao = models.CharField(
+        max_length=14, choices=Manifestacao.choices, default=Manifestacao.SEM
+    )
+    manifestacao_em = models.DateTimeField(null=True, blank=True)
+    manifestacao_protocolo = models.CharField(max_length=20, blank=True, default="")
+    manifestacao_justificativa = models.CharField(max_length=255, blank=True, default="")
+    manifestacao_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    xml_completo = models.BooleanField(default=False)
+    caminho_xml = models.CharField(max_length=500, blank=True, default="")
+    nfe_entrada = models.OneToOneField(
+        NFeEntrada,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="nota_recebida",
+    )
+
+    class Meta(PaddockBaseModel.Meta):
+        db_table = "fiscal_nota_recebida"
+        constraints = [
+            models.UniqueConstraint(fields=["chave", "ambiente"], name="uniq_nota_recebida")
+        ]
+        indexes = [
+            models.Index(fields=["empresa_cnpj", "data_emissao"]),
+            models.Index(fields=["manifestacao"]),
+        ]
+
+    @property
+    def prazo_manifestacao(self):  # -> date | None
+        """Último dia para a manifestação conclusiva (só NF-e), em data local."""
+        base = self.data_autorizacao or self.data_emissao
+        if self.tipo != self.Tipo.NFE or base is None:
+            return None
+        return timezone.localtime(base).date() + timedelta(days=PRAZO_MANIFESTACAO_DIAS)
+
+
+class EventoNotaRecebida(PaddockBaseModel):
+    """Evento de uma nota recebida (distribuição ou manifestação própria)."""
+
+    nota = models.ForeignKey(
+        NotaRecebida, null=True, blank=True, on_delete=models.CASCADE, related_name="eventos"
+    )
+    chave = models.CharField(max_length=50)
+    ambiente = models.CharField(max_length=12, choices=AMBIENTES)
+    tp_evento = models.CharField(max_length=6)
+    n_seq = models.PositiveSmallIntegerField(default=1)
+    descricao = models.CharField(max_length=100, blank=True, default="")
+    dh_evento = models.DateTimeField(null=True, blank=True)
+    protocolo = models.CharField(max_length=20, blank=True, default="")
+    cnpj_autor = models.CharField(max_length=14, blank=True, default="")
+    origem = models.CharField(
+        max_length=12,
+        choices=[("distribuicao", "Distribuição"), ("manifestacao", "Manifestação")],
+        default="distribuicao",
+    )
+    caminho_xml = models.CharField(max_length=500, blank=True, default="")
+
+    class Meta(PaddockBaseModel.Meta):
+        db_table = "fiscal_evento_nota_recebida"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["chave", "ambiente", "tp_evento", "n_seq"], name="uniq_evento_nota_recebida"
+            )
+        ]
