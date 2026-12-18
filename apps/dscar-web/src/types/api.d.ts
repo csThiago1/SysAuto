@@ -15519,6 +15519,7 @@ export interface components {
             readonly serie: string;
             readonly emitente_cnpj: string;
             readonly emitente_nome: string;
+            readonly destinatario_cnpj: string;
             /** Format: date */
             readonly data_emissao: string | null;
             /** Format: decimal */
@@ -15563,6 +15564,13 @@ export interface components {
             /** Format: uuid */
             readonly codigo_fornecedor_id: string | null;
             readonly status_reconciliacao: components["schemas"]["StatusReconciliacaoEnum"];
+            readonly cfop: string;
+            readonly cst_icms: string;
+            readonly csosn: string;
+            /** Format: decimal */
+            readonly v_icms_st: string;
+            /** Format: decimal */
+            readonly v_icms_st_ret: string;
         };
         NFeEntradaList: {
             /** Format: uuid */

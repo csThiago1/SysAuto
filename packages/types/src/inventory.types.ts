@@ -107,6 +107,11 @@ export interface NFeEntradaItem {
   material_nome: string | null
   codigo_fornecedor_id: string | null
   status_reconciliacao: StatusReconciliacao
+  cfop: string
+  cst_icms: string
+  csosn: string
+  v_icms_st: string
+  v_icms_st_ret: string
 }
 
 export interface NFeEntrada {
@@ -125,6 +130,7 @@ export interface NFeEntrada {
 }
 
 export interface NFeEntradaDetail extends NFeEntrada {
+  destinatario_cnpj: string
   xml_s3_key: string
   observacoes: string
   itens: NFeEntradaItem[]

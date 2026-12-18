@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   CheckCircle,
   Receipt,
+  ClipboardCheck,
   Download,
   ChevronDown,
   ChevronRight,
@@ -25,6 +26,8 @@ const TYPE_ICONS: Record<PDFDocumentType, typeof FileText> = {
   warranty: ShieldCheck,
   settlement: CheckCircle,
   receipt: Receipt,
+  checklist_entrada: ClipboardCheck,
+  checklist_cruzamento: ClipboardCheck,
 }
 
 interface Props {
@@ -51,8 +54,7 @@ export function DocumentHistorySection({ order }: Props) {
     (acc, doc) => {
       const key = doc.document_type
       if (!acc[key]) acc[key] = []
-      // api.d.ts já traz tipos novos (checklist_*) que @paddock/types ainda não tem
-      acc[key].push(doc as DocumentGeneration)
+      acc[key].push(doc)
       return acc
     },
     {},

@@ -48,6 +48,11 @@ class NFeEntradaItemSerializer(serializers.ModelSerializer):
             "material_nome",
             "codigo_fornecedor_id",
             "status_reconciliacao",
+            "cfop",
+            "cst_icms",
+            "csosn",
+            "v_icms_st",
+            "v_icms_st_ret",
         ]
         read_only_fields = fields
 
@@ -113,6 +118,7 @@ class NFeEntradaDetailSerializer(serializers.ModelSerializer):
             "serie",
             "emitente_cnpj",
             "emitente_nome",
+            "destinatario_cnpj",
             "data_emissao",
             "valor_total",
             "status",

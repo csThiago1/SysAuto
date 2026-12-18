@@ -9,6 +9,8 @@ import { useNFeEntrada, useGerarEstoque, useReconciliarItem } from "@/hooks/useI
 import type { NFeEntradaItem, StatusReconciliacao } from "@paddock/types"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Button } from "@/components/ui/button"
+import { ScrollFade } from "@/components/ui/scroll-fade"
+import { formatCNPJ } from "@paddock/utils"
 
 const RECONCILIACAO_LABELS: Record<StatusReconciliacao, string> = {
   pendente: "Pendente",
@@ -125,11 +127,12 @@ export default function NFeEntradaDetailPage({ params }: { params: Promise<{ id:
       </div>
 
       {/* Info Card */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
         {[
           { label: "Valor Total", value: parseFloat(nfe.valor_total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) },
           { label: "Data Emissão", value: nfe.data_emissao ? new Date(nfe.data_emissao).toLocaleDateString("pt-BR") : "—" },
           { label: "CNPJ Emitente", value: nfe.emitente_cnpj || "—" },
+          { label: "CNPJ Destinatário", value: nfe.destinatario_cnpj ? formatCNPJ(nfe.destinatario_cnpj) : "—" },
           { label: "Total de Itens", value: String(nfe.itens.length) },
         ].map(({ label, value }) => (
           <div key={label} className="rounded-lg border border-border bg-muted/50 p-4">
@@ -149,7 +152,7 @@ export default function NFeEntradaDetailPage({ params }: { params: Promise<{ id:
       {/* Itens */}
       <div className="space-y-2">
         <h2 className="text-sm font-semibold text-foreground/70">Itens da NF-e</h2>
-        <div className="rounded-lg border border-border overflow-hidden">
+        <ScrollFade className="rounded-lg border border-border">
           <Table>
             <TableHeader>
               <TableRow className="border-border bg-muted/50 text-muted-foreground text-xs">
@@ -158,6 +161,9 @@ export default function NFeEntradaDetailPage({ params }: { params: Promise<{ id:
                 <TableHead className="py-3 text-right">Qtd</TableHead>
                 <TableHead className="py-3 text-right">Vl. Unit. c/ Trib.</TableHead>
                 <TableHead className="py-3 text-right">Total</TableHead>
+                <TableHead className="py-3">CFOP</TableHead>
+                <TableHead className="py-3">CST/CSOSN</TableHead>
+                <TableHead className="py-3 text-right">ICMS-ST retido</TableHead>
                 <TableHead className="py-3">Reconciliação</TableHead>
                 <TableHead className="py-3">Mapeado</TableHead>
               </TableRow>
@@ -181,6 +187,21 @@ export default function NFeEntradaDetailPage({ params }: { params: Promise<{ id:
                       style: "currency",
                       currency: "BRL",
                     })}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs tabular-nums text-foreground/80">
+                    {item.cfop || "—"}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs tabular-nums text-foreground/80">
+                    {item.cst_icms || item.csosn || "—"}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs tabular-nums text-foreground/80">
+                    {/* retido (CST 60/CSOSN 500) ou, sem retenção, o ST destacado na nota */}
+                    {(() => {
+                      const v = Number(item.v_icms_st_ret) || Number(item.v_icms_st)
+                      return v
+                        ? v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+                        : "—"
+                    })()}
                   </TableCell>
                   <TableCell>
                     <ReconciliacaoSelect
@@ -206,7 +227,7 @@ export default function NFeEntradaDetailPage({ params }: { params: Promise<{ id:
               ))}
             </TableBody>
           </Table>
-        </div>
+        </ScrollFade>
       </div>
 
       {nfe.chave_acesso && (

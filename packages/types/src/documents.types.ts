@@ -6,7 +6,7 @@
  * with preview and download capabilities.
  */
 
-export type PDFDocumentType = "os_cliente" | "os_report" | "warranty" | "settlement" | "receipt"
+export type PDFDocumentType = "os_cliente" | "os_report" | "warranty" | "settlement" | "receipt" | "checklist_entrada" | "checklist_cruzamento"
 
 export interface DocumentGeneration {
   id: string
@@ -116,4 +116,6 @@ export const DOCUMENT_TYPE_CONFIG: Record<
   warranty: { label: "Termo de Garantia", icon: "ShieldCheck" },
   settlement: { label: "Termo de Quitação", icon: "CheckCircle" },
   receipt: { label: "Recibo de Pagamento", icon: "Receipt" },
+  checklist_entrada: { label: "Checklist de Entrada", icon: "ClipboardCheck" },
+  checklist_cruzamento: { label: "Cruzamento Checklist x Orçamento", icon: "ClipboardCheck" },
 }

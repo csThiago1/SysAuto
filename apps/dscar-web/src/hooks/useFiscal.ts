@@ -299,3 +299,82 @@ export function useLinkPO() {
     },
   })
 }
+
+// ─── Notas recebidas (NF-e e NFS-e emitidas contra o grupo) ──────────────────
+
+export type NotaRecebida = ApiSchema<"NotaRecebida">
+export type EstadoDistribuicao = ApiSchema<"EstadoDistribuicao">
+export type ResultadoSincronizacao = ApiSchema<"ResultadoSincronizacao">
+export type EventoManifestacao = ApiSchema<"EventoEnum">
+
+export interface NotasRecebidasFiltros {
+  empresa_cnpj?: string
+  de?: string
+  ate?: string
+  tipo?: string
+  manifestacao?: string
+  busca?: string
+  page?: number
+}
+
+interface Paginada<T> {
+  count: number
+  results: T[]
+}
+
+export function useNotasRecebidas(filtros: NotasRecebidasFiltros) {
+  const params = new URLSearchParams()
+  Object.entries(filtros).forEach(([k, v]) => {
+    if (v) params.set(k, String(v))
+  })
+  return useQuery({
+    queryKey: ["notas-recebidas", "lista", params.toString()],
+    queryFn: () =>
+      apiFetch<Paginada<NotaRecebida>>(`${FISCAL}/notas-recebidas/?${params.toString()}`),
+  })
+}
+
+/** Última consulta de cada CNPJ à Receita (lista simples, sem paginação). */
+export function useEstadoDistribuicao() {
+  return useQuery({
+    queryKey: ["notas-recebidas", "estado"],
+    queryFn: () => apiFetch<EstadoDistribuicao[]>(`${FISCAL}/notas-recebidas/estado/`),
+  })
+}
+
+/** Consulta a Receita agora (MANAGER+). Sem `empresa_cnpj`, consulta todas as empresas. */
+export function useSincronizarNotas() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (empresa_cnpj?: string) =>
+      apiFetch<ResultadoSincronizacao[]>(`${FISCAL}/notas-recebidas/sincronizar/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(empresa_cnpj ? { empresa_cnpj } : {}),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["notas-recebidas"] }),
+  })
+}
+
+/** Manifesta a NF-e na Receita (MANAGER+). */
+export function useManifestarNota() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      id,
+      evento,
+      justificativa,
+    }: {
+      id: string
+      evento: EventoManifestacao
+      justificativa?: string
+    }) =>
+      apiFetch<NotaRecebida>(`${FISCAL}/notas-recebidas/${id}/manifestar/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ evento, ...(justificativa ? { justificativa } : {}) }),
+        offline: false,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["notas-recebidas"] }),
+  })
+}

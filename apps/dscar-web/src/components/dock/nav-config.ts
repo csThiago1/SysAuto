@@ -194,7 +194,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: FileText,
         children: [
           { id: "fiscal-documentos", label: "Documentos Emitidos", href: "/fiscal/documentos", icon: FileText },
-          { id: "fiscal-nfe-recebidas", label: "NF-e Recebidas", href: "/fiscal/nfe-recebidas", icon: Inbox },
+          { id: "fiscal-nfe-recebidas", label: "Notas recebidas", href: "/fiscal/nfe-recebidas", icon: Inbox },
           { id: "fiscal-emitir-nfse", label: "Emitir NFS-e Manual", href: "/fiscal/emitir-nfse", icon: FileText },
           { id: "fiscal-emitir-nfe", label: "Emitir NF-e Produto", href: "/fiscal/emitir-nfe", icon: Package },
           { id: "fiscal-emitir-nfce", label: "Emitir NFC-e", href: "/fiscal/emitir-nfce", icon: ShoppingCart },
