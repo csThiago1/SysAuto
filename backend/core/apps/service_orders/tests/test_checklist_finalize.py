@@ -107,6 +107,20 @@ class ChecklistFinalizeAPITest(TenantTestCase):
         )
         assert "Modelo 3D:" not in html
 
+    def test_finalize_pdf_lists_only_active_entry_photos(self) -> None:
+        self._damage()  # foto ativa em checklist_entrada
+        for folder, active in (("vistoria_inicial", True), ("checklist_entrada", False),
+                               ("acompanhamento", True)):
+            ServiceOrderPhoto.objects.create(
+                service_order=self.order, folder=folder, is_active=active,
+                s3_key=f"service_orders/x/{folder}/{active}.jpg", uploaded_by_id=self.user.id,
+            )
+        assert self._finalize().status_code == 200
+        self.checklist.refresh_from_db()
+        photos = self.checklist.pdf.data_snapshot["photos"]
+        assert len(photos) == 2
+        assert all(p["received_at"] for p in photos)
+
     def test_finalize_rejects_long_model_credit(self) -> None:
         response = self._finalize(model_credit="x" * 301)
         assert response.status_code == 400, response.content

@@ -294,8 +294,37 @@ def _pdf_data(
 ) -> dict[str, Any]:
     """Contexto do PDF — também vira o `data_snapshot` do DocumentGeneration."""
     data = OSDataLoader._base_context(order)
-    data["order"]["customer_name"] = order.customer_name
+    data["order"].update(
+        {
+            "customer_name": order.customer_name,
+            "consultor": order.consultant.get_full_name() if order.consultant else "",
+            "entry_date": (
+                timezone.localtime(order.entry_date).strftime("%d/%m/%Y %H:%M")
+                if order.entry_date
+                else ""
+            ),
+        }
+    )
     data["vehicle"] = OSDataLoader._vehicle_dict(order)
+    if order.customer_type == "insurer" and order.insurer:
+        data["insurer"] = {
+            "name": getattr(order.insurer, "display_name", None) or order.insurer.name or "",
+            "casualty_number": order.casualty_number or "",
+            "insured_type": order.get_insured_type_display() if order.insured_type else "",
+        }
+    data["photos"] = [
+        {
+            "url": default_storage.url(p.s3_key),
+            "label": p.caption or p.slot.replace("_", " ").capitalize(),
+            # Hora do servidor no recebimento: a do carimbo na foto vem do relógio do celular.
+            "received_at": timezone.localtime(p.uploaded_at).strftime("%d/%m/%Y %H:%M"),
+        }
+        for p in ServiceOrderPhoto.objects.filter(
+            service_order=order,
+            is_active=True,
+            folder__in=("checklist_entrada", "vistoria_inicial"),
+        ).order_by("uploaded_at")
+    ]
     data["snapshots"] = {key: snapshots[key] for key in SNAPSHOT_KEYS}
     data["model_credit"] = model_credit
     data["damages"] = [
@@ -314,6 +343,8 @@ def _pdf_data(
         {
             "category": item.get_category_display(),
             "item_key": item.item_key,
+            "label": item.item_key.replace("_", " ").capitalize(),
+            "status_key": item.status,
             "status": item.get_status_display(),
             "notes": item.notes,
         }
