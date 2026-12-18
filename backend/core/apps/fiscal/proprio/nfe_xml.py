@@ -373,3 +373,25 @@ def lote_envi(nfe_assinada: bytes, id_lote: str) -> bytes:
         logger.error("XSD recusou a NF-e (%d erro(s))", len(erros))
         raise NfeXmlInvalido(f"NF-e inválida: {_mascarar(erros[0])}")
     return lote
+
+
+def montar_nfe_proc(nfe_assinada: bytes, prot_nfe: "etree._Element | bytes") -> bytes:
+    """Monta o ``nfeProc`` (NFe assinada + ``protNFe``) que é o XML autorizado da nota.
+
+    A NFe entra byte a byte (sem reserializar), para não quebrar a assinatura.
+
+    Args:
+        nfe_assinada: ``NFe`` assinada.
+        prot_nfe: elemento ``protNFe`` (ou seus bytes) devolvido pela SEFAZ.
+
+    Returns:
+        XML UTF-8 do ``nfeProc`` versão 4.00.
+    """
+    corpo = nfe_assinada.split(b"?>", 1)[1] if nfe_assinada.startswith(b"<?xml") else nfe_assinada
+    if not isinstance(prot_nfe, bytes):
+        prot_nfe = etree.tostring(prot_nfe, encoding="UTF-8")
+    prot = prot_nfe.split(b"?>", 1)[1] if prot_nfe.startswith(b"<?xml") else prot_nfe
+    return (
+        f'<nfeProc versao="4.00" xmlns="{NS_NFE}">'.encode() + corpo.strip() + prot.strip()
+        + b"</nfeProc>"
+    )
