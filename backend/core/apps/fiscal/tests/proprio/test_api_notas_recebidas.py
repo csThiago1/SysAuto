@@ -179,20 +179,120 @@ def test_pdf_sem_logo(monkeypatch):
     assert danfse.gerar_danfse_pdf((FIXTURES / "nfse_v1_02_amostra.xml").read_bytes(), logo=False)
 
 
+class _ThreadFalsa:
+    """Guarda o alvo da thread; ``rodar()`` executa na hora (sem concorrência)."""
+
+    criadas: list["_ThreadFalsa"] = []
+
+    def __init__(self, target=None, daemon=None, **_):
+        self.target, self.daemon = target, daemon
+        _ThreadFalsa.criadas.append(self)
+
+    def start(self):
+        pass
+
+    def rodar(self):
+        self.target()
+
+
+@pytest.fixture
+def thread_falsa(monkeypatch):
+    _ThreadFalsa.criadas = []
+    monkeypatch.setattr("apps.fiscal.views.threading.Thread", _ThreadFalsa)
+    monkeypatch.setattr("apps.fiscal.views.connection.close", lambda: None)
+    from apps.fiscal import views
+
+    views._SINCRONIZANDO.clear()
+    yield _ThreadFalsa
+    views._SINCRONIZANDO.clear()
+
+
 @pytest.mark.django_db
-def test_sincronizar_endpoint_devolve_resultados(fiscal_config, manager_client, monkeypatch):
+def test_sincronizar_endpoint_dispara_thread_e_responde_202(
+    fiscal_config, manager_client, monkeypatch, thread_falsa
+):
     chamado = {}
-    prox = datetime(2026, 12, 18, 18, tzinfo=timezone.utc)
-
-    def falso(cnpj=None):
-        chamado["cnpj"] = cnpj
-        return [ResultadoSincronizacao(fiscal_config.cnpj, "nfe", 3, "137", "ok", prox, False)]
-
-    monkeypatch.setattr("apps.fiscal.views.sincronizar_empresas", falso)
+    monkeypatch.setattr(
+        "apps.fiscal.views.sincronizar_empresas", lambda cnpj=None: chamado.setdefault("cnpj", cnpj)
+    )
     r = manager_client.post(BASE + "sincronizar/", {"empresa_cnpj": fiscal_config.cnpj}, format="json")
-    assert r.status_code == 200
+    assert r.status_code == 202 and r.json() == {"detail": "Sincronização iniciada."}
+    assert len(thread_falsa.criadas) == 1 and thread_falsa.criadas[0].daemon is True
+    thread_falsa.criadas[0].rodar()
     assert chamado["cnpj"] == fiscal_config.cnpj
-    assert r.json()[0]["novos"] == 3 and r.json()[0]["proxima_consulta_em"].startswith("2026-12-18")
+
+    # a thread terminou: o mesmo CNPJ pode sincronizar de novo
+    r = manager_client.post(BASE + "sincronizar/", {"empresa_cnpj": fiscal_config.cnpj}, format="json")
+    assert r.json()["detail"] == "Sincronização iniciada."
+
+
+@pytest.mark.django_db
+def test_sincronizar_em_andamento_nao_cria_segunda_thread(fiscal_config, manager_client, thread_falsa):
+    corpo = {"empresa_cnpj": fiscal_config.cnpj}
+    assert manager_client.post(BASE + "sincronizar/", corpo, format="json").status_code == 202
+    r = manager_client.post(BASE + "sincronizar/", corpo, format="json")
+    assert r.status_code == 202 and r.json() == {"detail": "Sincronização já em andamento."}
+    assert len(thread_falsa.criadas) == 1
+
+
+@pytest.mark.django_db
+def test_sincronizar_erro_na_thread_e_registrado_sem_derrubar(
+    fiscal_config, manager_client, monkeypatch, thread_falsa
+):
+    def estoura(cnpj=None):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr("apps.fiscal.views.sincronizar_empresas", estoura)
+    manager_client.post(BASE + "sincronizar/", {}, format="json")
+    thread_falsa.criadas[0].rodar()  # não levanta
+
+
+@pytest.mark.django_db
+def test_gerar_estoque_de_entrada_cancelada_e_recusado(fiscal_config, manager_client):
+    from apps.fiscal.models import NFeEntrada
+
+    entrada = NFeEntrada.objects.create(chave_acesso=CHAVE, numero="123")
+    _nota(fiscal_config, situacao="cancelada", nfe_entrada=entrada)
+    r = manager_client.post(f"/api/v1/fiscal/nfe-entrada/{entrada.pk}/gerar-estoque/", {}, format="json")
+    assert r.status_code == 400
+    assert r.json()["detail"] == "NF-e cancelada pelo emitente; não gera estoque."
+
+
+@pytest.mark.django_db
+def test_entrada_duplicada_por_chave_e_recusada(fiscal_config, manager_client):
+    from apps.fiscal.models import NFeEntrada
+
+    NFeEntrada.objects.create(chave_acesso=CHAVE, numero="123")
+    r = manager_client.post(
+        "/api/v1/fiscal/nfe-entrada/", {"chave_acesso": CHAVE, "numero": "9"}, format="json"
+    )
+    assert r.status_code == 400
+    assert "Já existe entrada para esta chave." in str(r.json())
+
+
+@pytest.mark.django_db
+def test_busca_por_chave(fiscal_config, manager_client):
+    _nota(fiscal_config)
+    r = manager_client.get(BASE, {"busca": CHAVE[10:30]})
+    assert [n["chave"] for n in r.json()["results"]] == [CHAVE]
+
+
+@pytest.mark.django_db
+def test_ciencia_com_falha_nao_pula_a_nfse(fiscal_config, certificado_ativo, monkeypatch):
+    chamadas = []
+
+    def sync(config, session=None):
+        chamadas.append(config.cnpj)
+        return ResultadoSincronizacao(config.cnpj, "nfe", 0, "137", "", None, False)
+
+    def ciencia(config, session=None):
+        raise RuntimeError("falhou")
+
+    monkeypatch.setattr("apps.fiscal.proprio.distribuicao_nfe.sincronizar_nfe", sync)
+    monkeypatch.setattr("apps.fiscal.proprio.distribuicao_nfse.sincronizar_nfse", sync)
+    monkeypatch.setattr("apps.fiscal.proprio.manifestacao.ciencia_automatica", ciencia)
+    res = manifesto.sincronizar_empresas(fiscal_config.cnpj)
+    assert len(res) == 2 and len(chamadas) == 2 and not any(r.pulado for r in res)
 
 
 @pytest.mark.django_db

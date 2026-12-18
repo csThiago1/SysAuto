@@ -151,6 +151,8 @@ class NFeEntradaCreateSerializer(serializers.ModelSerializer):
     def validate_chave_acesso(self, value: str) -> str:
         if value and len(value) not in (0, 44):
             raise serializers.ValidationError("Chave de acesso deve ter 44 dígitos.")
+        if value and NFeEntrada.objects.filter(chave_acesso=value, is_active=True).exists():
+            raise serializers.ValidationError("Já existe entrada para esta chave.")
         return value
 
 

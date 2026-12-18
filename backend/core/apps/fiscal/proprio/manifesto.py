@@ -35,6 +35,24 @@ logger = logging.getLogger(__name__)
 
 EVENTO_CANCELAMENTO = "110111"
 CANCELADA = NotaRecebida.Situacao.CANCELADA
+DENEGADA = NotaRecebida.Situacao.DENEGADA
+OBS_CANCELADA = "NF-e cancelada pelo emitente; não gera estoque."
+
+
+def _entrada_cancelada(nota: NotaRecebida) -> None:
+    """Marca a entrada ligada à nota cancelada para não virar estoque/conta a pagar."""
+    entrada = nota.nfe_entrada
+    if entrada is None:
+        return
+    if entrada.estoque_gerado:
+        logger.warning(
+            "Manifesto: NF-e cancelada depois de gerar estoque (entrada #%s); reversão manual",
+            entrada.pk,
+        )
+        return
+    if OBS_CANCELADA not in entrada.observacoes:
+        entrada.observacoes = f"{entrada.observacoes}\n{OBS_CANCELADA}".strip()
+        entrada.save(update_fields=["observacoes", "updated_at"])
 
 
 def guardar_xml(caminho: str, xml: bytes) -> str:
@@ -208,6 +226,14 @@ def _registrar_nota(
                 f"fiscal-proprio/recebidas/{ambiente}/{dados.chave}-nfe.xml", xml
             )
     if nota is None:
+        if (
+            dados.destinatario_cnpj
+            and dados.destinatario_cnpj != empresa_cnpj
+            and FiscalConfigModel.objects.filter(
+                cnpj=dados.destinatario_cnpj, is_active=True
+            ).exists()
+        ):
+            empresa_cnpj = dados.destinatario_cnpj  # visto por outro CNPJ do grupo
         nota = NotaRecebida.objects.create(
             chave=dados.chave, ambiente=ambiente, empresa_cnpj=empresa_cnpj, **campos
         )
@@ -264,8 +290,20 @@ def _registrar_evento(
         if ev.tp_evento == EVENTO_CANCELAMENTO and nota.situacao != CANCELADA:
             nota.situacao = CANCELADA
             nota.save(update_fields=["situacao", "updated_at"])
+            _entrada_cancelada(nota)
     evento.save()
     return evento
+
+
+def _entrada_existente(nota: NotaRecebida, dados: DadosNFe) -> NFeEntrada | None:
+    """Entrada ativa da mesma nota: pela chave, ou por emitente + número + série."""
+    ativas = NFeEntrada.objects.filter(is_active=True)
+    entrada = ativas.filter(chave_acesso=nota.chave).first()
+    if entrada is None and dados.numero:
+        entrada = ativas.filter(
+            emitente_cnpj=dados.emitente_cnpj, numero=dados.numero, serie=dados.serie
+        ).first()
+    return entrada
 
 
 @transaction.atomic
@@ -278,12 +316,17 @@ def importar_entrada(nota: NotaRecebida, dados: DadosNFe) -> NFeEntrada | None:
     """
     if (
         nota.ambiente != "producao"
+        or nota.situacao in (CANCELADA, DENEGADA)
         or dados.tipo_operacao != "1"
         or dados.destinatario_cnpj != nota.empresa_cnpj
     ):
         return None
-    entrada = nota.nfe_entrada or NFeEntrada.objects.filter(chave_acesso=nota.chave).first()
+    entrada = nota.nfe_entrada or _entrada_existente(nota, dados)
     if entrada is None:
+        if not dados.data_emissao or (
+            timezone.localdate(dados.data_emissao) < settings.FISCAL_ENTRADA_AUTOMATICA_DESDE
+        ):
+            return None  # compra anterior ao go-live: já foi lançada à mão
         entrada = NFeEntrada.objects.create(
             chave_acesso=nota.chave,
             numero=dados.numero,
@@ -369,14 +412,17 @@ def sincronizar_empresas(cnpj: str | None = None) -> list["ResultadoSincronizaca
             mtls = SessaoMtls(certificado_do_emissor(config))
             resultados.append(sincronizar_nfe(config, mtls.session))
             if getattr(settings, "FISCAL_CIENCIA_AUTOMATICA", True):
-                ciencia_automatica(config, mtls.session)
+                try:
+                    ciencia_automatica(config, mtls.session)
+                except Exception:  # noqa: BLE001 - ciência falha sem pular a NFS-e
+                    logger.exception("Ciência automática falhou")
             resultados.append(sincronizar_nfse(config, mtls.session))
         except CertificadoInvalido as exc:
             resultados.append(
                 ResultadoSincronizacao(config.cnpj, "nfe", 0, "", str(exc), None, True)
             )
-        except Exception as exc:  # noqa: BLE001 - uma empresa não derruba as outras
-            logger.error("Sincronização de notas recebidas falhou: %s", type(exc).__name__)
+        except Exception:  # noqa: BLE001 - uma empresa não derruba as outras
+            logger.exception("Sincronização de notas recebidas falhou")
             resultados.append(
                 ResultadoSincronizacao(
                     config.cnpj, "nfe", 0, "", "Falha ao sincronizar; tente de novo.", None, True

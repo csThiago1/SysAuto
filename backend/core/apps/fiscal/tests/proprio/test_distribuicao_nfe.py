@@ -260,3 +260,10 @@ def test_138_sem_ult_nsu_mantem_o_guardado(fiscal_config):
     resposta = _ret("138", 0, 42).replace(b"<ultNSU>000000000000000</ultNSU>", b"")
     sincronizar_nfe(fiscal_config, session=SessaoFalsa(resposta))
     assert _estado(fiscal_config).ult_nsu == "000000000000042"
+
+
+def test_138_sem_avancar_o_nsu_para_e_espera(fiscal_config):
+    s = SessaoFalsa(_ret("138", 0, 5, (_doc(1, "resNFe_v1.01.xsd", "resNFe.xml"),)))
+    r = sincronizar_nfe(fiscal_config, session=s)  # 2a chamada estouraria a lista vazia
+    assert len(s.chamadas) == 1
+    assert r.proxima_consulta_em == AGORA + ESPERA_SEM_DOCUMENTOS

@@ -15,9 +15,11 @@ RBAC:
 """
 
 import logging
+import threading
 
 from django.conf import settings
 from django.core.files.storage import default_storage
+from django.db import connection
 from django.db.models import Q
 from django.http import HttpResponse
 from django.utils.dateparse import parse_date
@@ -80,6 +82,10 @@ from apps.fiscal.proprio.manifesto import sincronizar_empresas
 from apps.fiscal.services.ingestao import EstoqueJaGerado, NFeIngestaoService
 
 logger = logging.getLogger(__name__)
+
+# Sincronizações manuais em andamento: (schema do tenant, cnpj ou "") — evita threads empilhadas.
+_SINCRONIZANDO: set[tuple[str, str]] = set()
+_SINCRONIZANDO_LOCK = threading.Lock()
 
 
 class NFeEntradaViewSet(PermissionsByActionMixin, viewsets.ModelViewSet):
@@ -152,6 +158,13 @@ class NFeEntradaViewSet(PermissionsByActionMixin, viewsets.ModelViewSet):
         Idempotente: retorna erro se estoque já foi gerado (P10).
         """
         nfe = self.get_object()
+        if NotaRecebida.objects.filter(
+            nfe_entrada=nfe, situacao=NotaRecebida.Situacao.CANCELADA
+        ).exists():
+            return Response(
+                {"detail": "NF-e cancelada pelo emitente; não gera estoque."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         try:
             resultado = NFeIngestaoService.criar_registros_estoque(
                 str(nfe.pk), realizado_por_id=str(request.user.pk)
@@ -947,7 +960,7 @@ class NotaRecebidaViewSet(PermissionsByActionMixin, viewsets.ReadOnlyModelViewSe
         if busca := p.get("busca", "").strip():
             filtro = Q(emitente_nome__icontains=busca) | Q(numero=busca)
             if digitos := "".join(c for c in busca if c.isdigit()):
-                filtro |= Q(emitente_cnpj__contains=digitos)
+                filtro |= Q(emitente_cnpj__contains=digitos) | Q(chave__contains=digitos)
             qs = qs.filter(filtro)
         return qs
 
@@ -960,15 +973,38 @@ class NotaRecebidaViewSet(PermissionsByActionMixin, viewsets.ReadOnlyModelViewSe
 
     @extend_schema(
         request=SincronizarNotasRequestSerializer,
-        responses=ResultadoSincronizacaoSerializer(many=True),
+        responses={202: DetailResponseSerializer},
     )
     @action(detail=False, methods=["post"])
     def sincronizar(self, request: Request) -> Response:
-        """Consulta a Receita agora (síncrono; a tarefa horária é o caminho normal)."""
+        """Dispara a consulta à Receita em segundo plano (a tela relê o estado depois)."""
         dados = SincronizarNotasRequestSerializer(data=request.data)
         dados.is_valid(raise_exception=True)
-        resultados = sincronizar_empresas(dados.validated_data.get("empresa_cnpj"))
-        return Response(ResultadoSincronizacaoSerializer(resultados, many=True).data)
+        cnpj = dados.validated_data.get("empresa_cnpj")
+        schema = connection.schema_name
+        chave = (schema, cnpj or "")
+        with _SINCRONIZANDO_LOCK:
+            if chave in _SINCRONIZANDO:
+                return Response(
+                    {"detail": "Sincronização já em andamento."}, status=status.HTTP_202_ACCEPTED
+                )
+            _SINCRONIZANDO.add(chave)
+
+        def rodar() -> None:
+            from django_tenants.utils import schema_context
+
+            try:
+                with schema_context(schema):
+                    sincronizar_empresas(cnpj)
+            except Exception:  # noqa: BLE001 - thread solta: só registra
+                logger.exception("Sincronização manual de notas recebidas falhou")
+            finally:
+                with _SINCRONIZANDO_LOCK:
+                    _SINCRONIZANDO.discard(chave)
+                connection.close()
+
+        threading.Thread(target=rodar, daemon=True).start()
+        return Response({"detail": "Sincronização iniciada."}, status=status.HTTP_202_ACCEPTED)
 
     @extend_schema(
         request=ManifestarNotaRequestSerializer,

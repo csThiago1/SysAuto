@@ -5,6 +5,7 @@ O XML é de terceiros: lxml sem entidades e sem rede (XXE).
 """
 import base64
 import gzip
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -13,6 +14,9 @@ from typing import Literal
 from lxml import etree
 
 _PARSER = etree.XMLParser(resolve_entities=False, no_network=True, huge_tree=False)
+_CHAVE_NFE = re.compile(r"\d{44}")
+# TSChaveNFSe 1.02: o trecho de 4 posições antes do DV pode ter letras.
+_CHAVE_NFSE = re.compile(r"[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Z]{4}[0-9]")
 _SITUACAO_RES = {"1": "autorizada", "2": "denegada", "3": "cancelada"}
 _TIPO_POR_SCHEMA = (
     ("resNFe", "resNFe"),
@@ -179,9 +183,16 @@ def _item(det: etree._Element) -> ItemCompra:
     )
 
 
+def _chave_ok(chave: str, padrao: re.Pattern[str]) -> str:
+    if not padrao.fullmatch(chave):
+        raise DocumentoIlegivel("chave de acesso inválida")
+    return chave
+
+
 def ler_res_nfe(xml: bytes) -> DadosNFe:
     """Lê o resumo resNFe da distribuição."""
     r = _raiz(xml, "resNFe")
+    _chave_ok(_t(r, "chNFe"), _CHAVE_NFE)
     return DadosNFe(
         chave=_t(r, "chNFe"), completo=False, emitente_cnpj=_t(r, "CNPJ") or _t(r, "CPF"),
         emitente_nome=_t(r, "xNome"), emitente_ie=_t(r, "IE"), data_emissao=_dt(r, "dhEmi"),
@@ -199,7 +210,8 @@ def ler_proc_nfe(xml: bytes) -> DadosNFe:
     prot = _no(r, "protNFe/infProt")
     dest = _no(inf, "dest")
     return DadosNFe(
-        chave=_t(prot, "chNFe") or (inf.get("Id") or "")[3:], completo=True,
+        chave=_chave_ok(_t(prot, "chNFe") or (inf.get("Id") or "")[3:], _CHAVE_NFE),
+        completo=True,
         emitente_cnpj=_t(inf, "emit/CNPJ") or _t(inf, "emit/CPF"),
         emitente_nome=_t(inf, "emit/xNome"), emitente_ie=_t(inf, "emit/IE"),
         destinatario_cnpj=_t(dest, "CNPJ") or _t(dest, "CPF"),
@@ -235,7 +247,7 @@ def ler_nfse(xml: bytes) -> DadosNFSe:
         raise DocumentoIlegivel("infNFSe ausente")
     dps = _no(inf, "DPS/infDPS")
     return DadosNFSe(
-        chave=(inf.get("Id") or "")[3:], numero=_t(inf, "nNFSe"),
+        chave=_chave_ok((inf.get("Id") or "")[3:], _CHAVE_NFSE), numero=_t(inf, "nNFSe"),
         prestador_cnpj=_t(inf, "emit/CNPJ"), prestador_nome=_t(inf, "emit/xNome"),
         tomador_cnpj=_t(dps, "toma/CNPJ"), data_emissao=_dt(dps, "dhEmi") or _dt(inf, "dhProc"),
         valor_total=_d(dps, "valores/vServPrest/vServ") or _d(inf, "valores/vLiq"),

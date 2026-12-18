@@ -1,11 +1,12 @@
 """Persistência do manifesto: NF-e, eventos e entrada de compra a partir da distribuição."""
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from django.core.files.storage import default_storage
 
-from apps.fiscal.models import EventoNotaRecebida, NFeEntrada, NotaRecebida
+from apps.fiscal.models import EventoNotaRecebida, FiscalConfigModel, NFeEntrada, NotaRecebida
 from apps.fiscal.proprio.manifesto import registrar_documento_nfe
 
 AMOSTRAS = Path(__file__).parent / "amostras" / "recebidas"
@@ -20,6 +21,7 @@ def _xml(nome: str) -> bytes:
 
 @pytest.fixture(autouse=True)
 def storage_memoria(settings):
+    settings.FISCAL_ENTRADA_AUTOMATICA_DESDE = date(2026, 1, 1)
     settings.STORAGES = {
         **settings.STORAGES,
         "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
@@ -128,3 +130,60 @@ def test_empresa_nao_muda_na_atualizacao(tenant):
     registrar_documento_nfe(EMPRESA, AMB, "1", "resNFe", _xml("resNFe.xml"))
     registrar_documento_nfe("06637044000103", AMB, "2", "procNFe", _xml("procNFe_st.xml"))
     assert NotaRecebida.objects.get().empresa_cnpj == EMPRESA
+
+
+def test_cancelamento_antes_do_procnfe_nao_cria_entrada(tenant):
+    registrar_documento_nfe(
+        EMPRESA, AMB, "1", "procEvento", _xml("procEventoNFe_cancelamento.xml")
+    )
+    registrar_documento_nfe(EMPRESA, AMB, "2", "procNFe", _xml("procNFe_st.xml"))
+    nota = NotaRecebida.objects.get()
+    assert nota.situacao == "cancelada" and nota.xml_completo and nota.nfe_entrada is None
+    assert not NFeEntrada.objects.exists()
+
+
+def test_cancelamento_depois_marca_a_entrada(tenant):
+    registrar_documento_nfe(EMPRESA, AMB, "1", "procNFe", _xml("procNFe_st.xml"))
+    entrada = NFeEntrada.objects.get()
+    registrar_documento_nfe(
+        EMPRESA, AMB, "2", "procEvento", _xml("procEventoNFe_cancelamento.xml")
+    )
+    entrada.refresh_from_db()
+    assert "cancelada pelo emitente" in entrada.observacoes
+
+
+def test_cancelamento_antes_liga_entrada_existente_sem_marcar_estoque_gerado(tenant):
+    # entrada já com estoque: só log, nada de reverter
+    manual = NFeEntrada.objects.create(chave_acesso=CHAVE, estoque_gerado=True, status="estoque_gerado")
+    registrar_documento_nfe(
+        EMPRESA, AMB, "1", "procEvento", _xml("procEventoNFe_cancelamento.xml")
+    )
+    registrar_documento_nfe(EMPRESA, AMB, "2", "procNFe", _xml("procNFe_st.xml"))
+    manual.refresh_from_db()
+    assert manual.estoque_gerado and manual.observacoes == ""
+
+
+def test_liga_entrada_existente_por_emitente_numero_serie(tenant):
+    manual = NFeEntrada.objects.create(
+        chave_acesso="", numero="123", serie="1", emitente_cnpj="11111111000111"
+    )
+    registrar_documento_nfe(EMPRESA, AMB, "1", "procNFe", _xml("procNFe_st.xml"))
+    assert NFeEntrada.objects.count() == 1
+    assert NotaRecebida.objects.get().nfe_entrada == manual
+
+
+def test_nota_anterior_a_data_de_corte_nao_cria_entrada(tenant, settings):
+    settings.FISCAL_ENTRADA_AUTOMATICA_DESDE = date(2026, 12, 11)
+    registrar_documento_nfe(EMPRESA, AMB, "1", "procNFe", _xml("procNFe_st.xml"))
+    assert not NFeEntrada.objects.exists()
+    # entrada já existente continua sendo ligada
+    manual = NFeEntrada.objects.create(chave_acesso=CHAVE)
+    registrar_documento_nfe(EMPRESA, AMB, "2", "procNFe", _xml("procNFe_st.xml"))
+    assert NotaRecebida.objects.get().nfe_entrada == manual
+
+
+def test_destinatario_do_grupo_vira_a_empresa_da_nota(tenant):
+    FiscalConfigModel.objects.create(cnpj=EMPRESA, razao_social="DS Car", environment="producao")
+    registrar_documento_nfe("06637044000103", AMB, "1", "procNFe", _xml("procNFe_st.xml"))
+    nota = NotaRecebida.objects.get()
+    assert nota.empresa_cnpj == EMPRESA and nota.nfe_entrada is not None

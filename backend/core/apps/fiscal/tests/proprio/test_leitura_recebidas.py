@@ -106,3 +106,17 @@ def test_xxe_nao_resolve():
     except DocumentoIlegivel:
         return
     assert "root:" not in d.chave
+
+
+def test_chave_invalida_e_ilegivel():
+    ruim = _xml("resNFe.xml").replace(CHAVE.encode(), b"123")
+    with pytest.raises(DocumentoIlegivel):
+        ler_res_nfe(ruim)
+    ruim = _xml("procNFe_st.xml").replace(CHAVE.encode(), b"9" * 43)
+    with pytest.raises(DocumentoIlegivel):
+        ler_proc_nfe(ruim)
+
+
+def test_chave_nfse_invalida_e_ilegivel():
+    with pytest.raises(DocumentoIlegivel):
+        ler_nfse(_xml("nfse_tomador.xml").replace(b"NFS13026032", b"NFS1"))

@@ -3,6 +3,7 @@ Paddock Solutions — Django Settings Base
 """
 
 import os
+from datetime import date
 from pathlib import Path
 
 from celery.schedules import crontab
@@ -234,11 +235,14 @@ CELERY_TASK_ROUTES = {
     "apps.fiscal.*": {"queue": "fiscal"},
 }
 
+# Só NF-e emitidas a partir desta data viram entrada de compra automática (antes: lançadas à mão)
+FISCAL_ENTRADA_AUTOMATICA_DESDE = date(2026, 12, 18)
+
 CELERY_BEAT_SCHEDULE = {
     # Fiscal — notas emitidas contra os CNPJs do grupo (Distribuição DF-e + ADN)
     "fiscal-notas-recebidas": {
         "task": "apps.fiscal.tasks.sincronizar_notas_recebidas_todos_tenants",
-        "schedule": crontab(minute=20),  # de hora em hora, :20
+        "schedule": crontab(minute="*/15"),  # execuções fora da espera da Receita não chamam a SEFAZ
     },
     # Módulo Contábil — tarefas periódicas
     "accounting-update-overdue": {

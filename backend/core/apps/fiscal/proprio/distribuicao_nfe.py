@@ -225,8 +225,9 @@ def _consultar(
                 resultado.novos += 1
         ult = (_texto(ret, "ultNSU") or estado.ult_nsu).zfill(15)
         maximo = (_texto(ret, "maxNSU") or estado.max_nsu).zfill(15)
+        avancou = ult != estado.ult_nsu
         estado.ult_nsu, estado.max_nsu = ult, maximo
-        if int(ult) >= int(maximo):
+        if int(ult) >= int(maximo) or not avancou:  # sem avanço: não repete o mesmo NSU
             estado.proxima_consulta_em = agora + ESPERA_SEM_DOCUMENTOS
             return
 
