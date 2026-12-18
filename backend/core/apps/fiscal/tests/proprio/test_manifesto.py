@@ -11,7 +11,7 @@ from apps.fiscal.proprio.manifesto import registrar_documento_nfe
 AMOSTRAS = Path(__file__).parent / "amostras" / "recebidas"
 CHAVE = "13261211111111000111550010000001231000001230"
 EMPRESA = "12345678000195"
-AMB = "homologacao"
+AMB = "producao"  # só nota de produção vira entrada de compra
 
 
 def _xml(nome: str) -> bytes:
@@ -109,3 +109,22 @@ def test_ilegivel_e_desconhecido_sao_ignorados(tenant):
     assert registrar_documento_nfe(EMPRESA, AMB, "1", "resNFe", b"<lixo") is None
     assert registrar_documento_nfe(EMPRESA, AMB, "2", "desconhecido", b"<a/>") is None
     assert not NotaRecebida.objects.exists()
+
+
+def test_homologacao_nao_vira_entrada(tenant):
+    registrar_documento_nfe(EMPRESA, "homologacao", "1", "procNFe", _xml("procNFe_st.xml"))
+    assert NotaRecebida.objects.get().xml_completo
+    assert not NFeEntrada.objects.exists()
+
+
+def test_reentrega_nao_regrava_o_arquivo(tenant, monkeypatch):
+    registrar_documento_nfe(EMPRESA, AMB, "1", "procNFe", _xml("procNFe_st.xml"))
+    monkeypatch.setattr(default_storage, "delete", lambda *_: pytest.fail("regravou"))
+    registrar_documento_nfe(EMPRESA, AMB, "1", "procNFe", _xml("procNFe_st.xml"))
+    assert NotaRecebida.objects.get().xml_completo
+
+
+def test_empresa_nao_muda_na_atualizacao(tenant):
+    registrar_documento_nfe(EMPRESA, AMB, "1", "resNFe", _xml("resNFe.xml"))
+    registrar_documento_nfe("06637044000103", AMB, "2", "procNFe", _xml("procNFe_st.xml"))
+    assert NotaRecebida.objects.get().empresa_cnpj == EMPRESA

@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 import requests
+from django.core.files.storage import default_storage
 from django.db import OperationalError
 from django.db.models import QuerySet
 from lxml import etree
@@ -50,6 +51,10 @@ def _ret(
     ).encode()
 
 
+class _LockNotAvailable(Exception):
+    sqlstate = "55P03"
+
+
 class _Resp:
     def __init__(self, content: bytes) -> None:
         self.status_code, self.content = 200, content
@@ -58,14 +63,17 @@ class _Resp:
 class SessaoFalsa:
     """Devolve as respostas na ordem; ``erro`` é levantado em vez de responder."""
 
-    def __init__(self, *respostas: bytes, erro: Exception | None = None) -> None:
+    def __init__(self, *respostas: bytes | Exception, erro: Exception | None = None) -> None:
         self.respostas, self.erro, self.chamadas = list(respostas), erro, []
 
     def post(self, url, data=None, headers=None, timeout=None):
         self.chamadas.append((url, data))
         if self.erro:
             raise self.erro
-        return _Resp(self.respostas.pop(0))
+        resposta = self.respostas.pop(0)
+        if isinstance(resposta, Exception):
+            raise resposta
+        return _Resp(resposta)
 
     def ult_nsu_enviado(self, i: int) -> str:
         return etree.fromstring(self.chamadas[i][1]).xpath("//*[local-name()='ultNSU']")[0].text
@@ -140,11 +148,12 @@ def test_137_e_656_esperam_e_656_nao_zera_nsu(fiscal_config):
     assert e.proxima_consulta_em == AGORA + ESPERA_SEM_DOCUMENTOS
 
 
-def test_outro_cstat_nao_muda_espera(fiscal_config):
+def test_outro_cstat_tambem_espera(fiscal_config):
     sincronizar_nfe(fiscal_config, session=SessaoFalsa(_ret("589", 0, 0, motivo="NSU maior")))
     e = _estado(fiscal_config)
     assert e.ultimo_cstat == "589" and e.ultima_mensagem == "NSU maior"
-    assert e.proxima_consulta_em is None and e.ult_nsu == "000000000000000"
+    assert e.proxima_consulta_em == AGORA + ESPERA_SEM_DOCUMENTOS
+    assert e.ult_nsu == "000000000000000"
 
 
 def test_espera_nao_chama_receita(fiscal_config):
@@ -163,13 +172,27 @@ def test_lock_em_andamento(fiscal_config, monkeypatch):
 
     def ocupado(self, *a, **kw):
         if kw.get("nowait"):
-            raise OperationalError("could not obtain lock on row")
+            raise OperationalError("could not obtain lock on row") from _LockNotAvailable()
         return original(self, *a, **kw)
 
     monkeypatch.setattr(QuerySet, "select_for_update", ocupado)
     s = SessaoFalsa()
     r = sincronizar_nfe(fiscal_config, session=s)
     assert r.pulado and r.mensagem == "Sincronização em andamento." and s.chamadas == []
+
+
+def test_outro_operational_error_propaga_e_espera(fiscal_config, monkeypatch):
+    original = QuerySet.select_for_update
+
+    def quebrado(self, *a, **kw):
+        if kw.get("nowait"):
+            raise OperationalError("server closed the connection")
+        return original(self, *a, **kw)
+
+    monkeypatch.setattr(QuerySet, "select_for_update", quebrado)
+    with pytest.raises(OperationalError):
+        sincronizar_nfe(fiscal_config, session=SessaoFalsa())
+    assert _estado(fiscal_config).proxima_consulta_em == AGORA + ESPERA_SEM_DOCUMENTOS
 
 
 def test_falha_transporte_nao_mexe_estado(fiscal_config):
@@ -190,3 +213,50 @@ def test_doc_ilegivel_nao_aborta_pagina(fiscal_config):
     r = sincronizar_nfe(fiscal_config, session=s)
     assert r.novos == 1 and NotaRecebida.objects.count() == 1
     assert _estado(fiscal_config).ult_nsu == "000000000000002"
+
+
+def test_doc_que_falha_ao_gravar_nao_trava_o_cnpj(fiscal_config, monkeypatch):
+    original = distribuicao_nfe.registrar_documento_nfe
+
+    def registrar(cnpj, amb, nsu, tipo, xml):
+        if nsu == "000000000000002":
+            raise OSError("S3 fora do ar")
+        return original(cnpj, amb, nsu, tipo, xml)
+
+    monkeypatch.setattr(distribuicao_nfe, "registrar_documento_nfe", registrar)
+    s = SessaoFalsa(_ret("138", 3, 3, (
+        _doc(1, "resNFe_v1.01.xsd", "resNFe.xml", OUTRA_CHAVE),
+        _doc(2, "procNFe_v4.00.xsd", "procNFe_st.xml"),
+        _doc(3, "resEvento_v1.01.xsd", "resEvento_cancelamento.xml"),
+    )))
+    r = sincronizar_nfe(fiscal_config, session=s)
+    assert r.novos == 2
+    assert NotaRecebida.objects.get().chave == OUTRA_CHAVE
+    assert EventoNotaRecebida.objects.count() == 1
+    e = _estado(fiscal_config)
+    assert e.ult_nsu == "000000000000003"
+    assert e.proxima_consulta_em == AGORA + ESPERA_SEM_DOCUMENTOS
+    falha = f"fiscal-proprio/recebidas/falhas/homologacao/{fiscal_config.cnpj}-000000000000002.xml"
+    assert default_storage.open(falha).read() == (AMOSTRAS / "procNFe_st.xml").read_bytes()
+
+
+def test_erro_inesperado_grava_espera_e_relanca(fiscal_config):
+    s = SessaoFalsa(
+        _ret("138", 5, 9, (_doc(5, "resNFe_v1.01.xsd", "resNFe.xml"),)),
+        ValueError("inesperado"),
+    )
+    with pytest.raises(ValueError):
+        sincronizar_nfe(fiscal_config, session=s)
+    e = _estado(fiscal_config)
+    assert e.ult_nsu == "000000000000000" and not NotaRecebida.objects.exists()
+    assert e.proxima_consulta_em == AGORA + ESPERA_SEM_DOCUMENTOS
+
+
+def test_138_sem_ult_nsu_mantem_o_guardado(fiscal_config):
+    EstadoDistribuicao.objects.create(
+        cnpj=fiscal_config.cnpj, ambiente="homologacao", servico="nfe", ult_nsu="000000000000042",
+        max_nsu="000000000000042",
+    )
+    resposta = _ret("138", 0, 42).replace(b"<ultNSU>000000000000000</ultNSU>", b"")
+    sincronizar_nfe(fiscal_config, session=SessaoFalsa(resposta))
+    assert _estado(fiscal_config).ult_nsu == "000000000000042"

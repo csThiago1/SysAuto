@@ -27,7 +27,8 @@ EVENTO_CANCELAMENTO = "110111"
 CANCELADA = NotaRecebida.Situacao.CANCELADA
 
 
-def _guardar(caminho: str, xml: bytes) -> str:
+def guardar_xml(caminho: str, xml: bytes) -> str:
+    """Grava ``xml`` em ``caminho`` no ``default_storage`` (substitui se já existe)."""
     if default_storage.exists(caminho):
         default_storage.delete(caminho)
     return default_storage.save(caminho, ContentFile(xml))
@@ -75,7 +76,6 @@ def _registrar_nota(
         return nota  # resumo atrasado não rebaixa a nota completa
     campos = {
         "tipo": NotaRecebida.Tipo.NFE,
-        "empresa_cnpj": empresa_cnpj,
         "nsu": nsu,
         "emitente_cnpj": dados.emitente_cnpj[:14],
         "emitente_nome": dados.emitente_nome[:200],
@@ -91,11 +91,16 @@ def _registrar_nota(
         campos["situacao"] = dados.situacao or NotaRecebida.Situacao.AUTORIZADA
     if dados.completo:
         campos["xml_completo"] = True
-        campos["caminho_xml"] = _guardar(
-            f"fiscal-proprio/recebidas/{ambiente}/{dados.chave}-nfe.xml", xml
-        )
+        if nota is not None and nota.xml_completo and default_storage.exists(nota.caminho_xml):
+            campos["caminho_xml"] = nota.caminho_xml  # reentrega: não regrava o arquivo
+        else:
+            campos["caminho_xml"] = guardar_xml(
+                f"fiscal-proprio/recebidas/{ambiente}/{dados.chave}-nfe.xml", xml
+            )
     if nota is None:
-        nota = NotaRecebida.objects.create(chave=dados.chave, ambiente=ambiente, **campos)
+        nota = NotaRecebida.objects.create(
+            chave=dados.chave, ambiente=ambiente, empresa_cnpj=empresa_cnpj, **campos
+        )
         _aplicar_eventos_orfaos(nota)
     else:
         for nome, valor in campos.items():
@@ -135,7 +140,7 @@ def _registrar_evento(
         },
     )
     if xml_proc is not None and not evento.caminho_xml:
-        evento.caminho_xml = _guardar(
+        evento.caminho_xml = guardar_xml(
             f"fiscal-proprio/recebidas/{ambiente}/{ev.chave}-{ev.tp_evento}-{ev.n_seq}.xml",
             xml_proc,
         )
@@ -157,10 +162,15 @@ def _registrar_evento(
 def importar_entrada(nota: NotaRecebida, dados: DadosNFe) -> NFeEntrada | None:
     """Liga a NF-e de compra à entrada do estoque, criando a entrada se ainda não existe.
 
-    Só vale para nota de saída do emitente (``tpNF=1``) cujo destinatário é a empresa
-    do manifesto; nas demais não há entrada e devolve ``None``.
+    Só vale para nota de produção, de saída do emitente (``tpNF=1``) e cujo destinatário
+    é a empresa do manifesto; nas demais não há entrada e devolve ``None`` (nota de
+    homologação nunca entra em compras/estoque).
     """
-    if dados.tipo_operacao != "1" or dados.destinatario_cnpj != nota.empresa_cnpj:
+    if (
+        nota.ambiente != "producao"
+        or dados.tipo_operacao != "1"
+        or dados.destinatario_cnpj != nota.empresa_cnpj
+    ):
         return None
     entrada = nota.nfe_entrada or NFeEntrada.objects.filter(chave_acesso=nota.chave).first()
     if entrada is None:
