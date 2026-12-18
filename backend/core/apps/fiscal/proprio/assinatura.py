@@ -17,6 +17,8 @@ from apps.fiscal.proprio.certificado import CertificadoCarregado
 DS_NS = "http://www.w3.org/2000/09/xmldsig#"
 # Sefin recusa (E0714) a c14n inclusiva; aceita a exclusiva (homologação de 16/12/2026).
 C14N = "http://www.w3.org/2001/10/xml-exc-c14n#"
+C14N_INCLUSIVA = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315"
+NS_NFE = "http://www.portalfiscal.inf.br/nfe"
 ENVELOPED = "http://www.w3.org/2000/09/xmldsig#enveloped-signature"
 # A Sefin exige a declaração com aspas duplas (sem ela: E1229); fica fora do elemento assinado.
 DECLARACAO_XML = b'<?xml version="1.0" encoding="UTF-8"?>'
@@ -37,8 +39,8 @@ _ALGORITMOS = {
 }
 
 
-def _c14n(el: etree._Element) -> bytes:
-    return etree.tostring(el, method="c14n", exclusive=True, with_comments=False)
+def _c14n(el: etree._Element, exclusiva: bool = True) -> bytes:
+    return etree.tostring(el, method="c14n", exclusive=exclusiva, with_comments=False)
 
 
 def _sub(pai: etree._Element, nome: str, texto: str | None = None, **attrs: str):
@@ -53,6 +55,7 @@ def assinar(
     ref_id: str,
     cert: CertificadoCarregado,
     algoritmo: Literal["sha1", "sha256"] = "sha1",
+    c14n: Literal["exclusiva", "inclusiva"] = "exclusiva",
 ) -> bytes:
     """Assina o elemento com ``Id == ref_id`` e anexa a Signature como irmã dele.
 
@@ -61,6 +64,7 @@ def assinar(
         ref_id: Valor do atributo ``Id`` do elemento a assinar (ex.: ``infDPS``).
         cert: Certificado A1 carregado.
         algoritmo: ``"sha1"`` (padrão da NFS-e nacional) ou ``"sha256"``.
+        c14n: ``"exclusiva"`` (NFS-e) ou ``"inclusiva"`` (eventos da NF-e).
 
     Returns:
         XML assinado em UTF-8, sem reformatação, começando por ``DECLARACAO_XML``.
@@ -70,7 +74,11 @@ def assinar(
     """
     if algoritmo not in _ALGORITMOS:
         raise ValueError(f"Algoritmo de assinatura inválido: {algoritmo}")
+    if c14n not in ("exclusiva", "inclusiva"):
+        raise ValueError(f"C14N inválida: {c14n}")
     alg_digest, alg_sig, hash_fn, hash_cls = _ALGORITMOS[algoritmo]
+    excl = c14n == "exclusiva"
+    uri_c14n = C14N if excl else C14N_INCLUSIVA
 
     root = etree.fromstring(xml)
     alvos = root.xpath("//*[@Id=$i]", i=ref_id)
@@ -82,20 +90,20 @@ def assinar(
         raise ValueError("O elemento assinado não pode ser a raiz do documento.")
 
     # Digest do elemento sem Signature (enveloped): a Signature ainda não existe.
-    digest = base64.b64encode(hash_fn(_c14n(alvo)).digest()).decode()
+    digest = base64.b64encode(hash_fn(_c14n(alvo, excl)).digest()).decode()
 
     sig = etree.SubElement(pai, f"{{{DS_NS}}}Signature", nsmap={None: DS_NS})
     info = _sub(sig, "SignedInfo")
-    _sub(info, "CanonicalizationMethod", Algorithm=C14N)
+    _sub(info, "CanonicalizationMethod", Algorithm=uri_c14n)
     _sub(info, "SignatureMethod", Algorithm=alg_sig)
     ref = _sub(info, "Reference", URI=f"#{ref_id}")
     transforms = _sub(ref, "Transforms")
     _sub(transforms, "Transform", Algorithm=ENVELOPED)
-    _sub(transforms, "Transform", Algorithm=C14N)
+    _sub(transforms, "Transform", Algorithm=uri_c14n)
     _sub(ref, "DigestMethod", Algorithm=alg_digest)
     _sub(ref, "DigestValue", digest)
 
-    assinatura = cert.private_key.sign(_c14n(info), padding.PKCS1v15(), hash_cls())
+    assinatura = cert.private_key.sign(_c14n(info, excl), padding.PKCS1v15(), hash_cls())
     _sub(sig, "SignatureValue", base64.b64encode(assinatura).decode())
     key_info = _sub(sig, "KeyInfo")
     x509_data = _sub(key_info, "X509Data")

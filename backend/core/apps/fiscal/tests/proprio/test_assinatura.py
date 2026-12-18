@@ -102,3 +102,38 @@ def test_dps_assinada_valida_no_xsd_1_02(pfx_teste, payload_particular):
     xsd = _esquema(Dps.esquema)
     assert xsd.validate(etree.fromstring(out)), xsd.error_log
     _verificar(out, cert, hashes.SHA1, hashlib.sha1)
+
+
+C14N_INCL = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315"
+C14N_EXCL = "http://www.w3.org/2001/10/xml-exc-c14n#"
+XML_EVENTO = (
+    b'<evento xmlns="http://www.portalfiscal.inf.br/nfe" versao="1.00">'
+    b'<infEvento Id="ID1"><x>1</x></infEvento></evento>'
+)
+
+
+def test_c14n_inclusiva_marca_algoritmo(pfx_teste):
+    cert = carregar_pfx(*pfx_teste)
+    root = etree.fromstring(assinar(XML_EVENTO, "ID1", cert, c14n="inclusiva"))
+    info = root[-1].find(f"{{{DS}}}SignedInfo")
+    assert info.find(f"{{{DS}}}CanonicalizationMethod").get("Algorithm") == C14N_INCL
+    transforms = info.find(f"{{{DS}}}Reference/{{{DS}}}Transforms")
+    assert [t.get("Algorithm") for t in transforms] == [ENV, C14N_INCL]
+    # digest e assinatura conferem sobre o C14N inclusivo
+    alvo = root.find("{*}infEvento")
+    digest = base64.b64decode(info.find(f"{{{DS}}}Reference/{{{DS}}}DigestValue").text)
+    assert digest == hashlib.sha1(etree.tostring(alvo, method="c14n", exclusive=False)).digest()
+    valor = base64.b64decode(root[-1].find(f"{{{DS}}}SignatureValue").text)
+    cert.certificate.public_key().verify(
+        valor,
+        etree.tostring(info, method="c14n", exclusive=False),
+        padding.PKCS1v15(),
+        hashes.SHA1(),
+    )
+
+
+def test_padrao_continua_exclusivo(pfx_teste):
+    cert = carregar_pfx(*pfx_teste)
+    root = etree.fromstring(assinar(XML, "DPS1", cert))
+    info = root[-1].find(f"{{{DS}}}SignedInfo")
+    assert info.find(f"{{{DS}}}CanonicalizationMethod").get("Algorithm") == C14N_EXCL

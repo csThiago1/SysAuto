@@ -274,7 +274,7 @@ def test_certificado_vencido_nao_envia(
 @pytest.mark.django_db
 def test_close_apaga_pem(fiscal_config, certificado_ativo):
     em = NfseNacionalEmissor(fiscal_config)
-    caminhos = em._pem_paths
+    caminhos = list(em._mtls.session.cert)
     assert len(caminhos) == 2
     for c in caminhos:
         assert os.path.exists(c)
@@ -287,7 +287,7 @@ def test_close_apaga_pem(fiscal_config, certificado_ativo):
 @pytest.mark.django_db
 def test_exit_apaga_pem(fiscal_config, certificado_ativo):
     with NfseNacionalEmissor(fiscal_config) as em:
-        caminhos = em._pem_paths
+        caminhos = list(em._mtls.session.cert)
     assert not any(os.path.exists(c) for c in caminhos)
 
 

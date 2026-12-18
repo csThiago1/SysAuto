@@ -21,16 +21,13 @@ import base64
 import binascii
 import gzip
 import logging
-import os
 import re
-import tempfile
 import time
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Literal
 
 import requests
-from cryptography.hazmat.primitives import serialization
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from lxml import etree
@@ -44,6 +41,7 @@ from apps.fiscal.proprio.certificado import (
 )
 from apps.fiscal.proprio.danfse import gerar_danfse_pdf
 from apps.fiscal.proprio.dps import dps_id, montar_cancelamento, montar_dps
+from apps.fiscal.proprio.mtls import SessaoMtls
 
 logger = logging.getLogger(__name__)
 
@@ -203,7 +201,7 @@ class NfseNacionalEmissor:
                 f"O certificado ativo é do CNPJ {self._cert.cnpj}, "
                 f"não do emissor {config.cnpj}."
             )
-        self._pem_paths: list[str] = []
+        self._mtls: SessaoMtls | None = None
         if session is None:
             session = self._sessao_mtls()
         self._session = session
@@ -211,37 +209,17 @@ class NfseNacionalEmissor:
     # ── infraestrutura ──────────────────────────────────────────────────────────
 
     def _sessao_mtls(self) -> requests.Session:
-        cert_pem = self._cert.certificate.public_bytes(serialization.Encoding.PEM)
-        key_pem = self._cert.private_key.private_bytes(
-            serialization.Encoding.PEM,
-            serialization.PrivateFormat.TraditionalOpenSSL,
-            serialization.NoEncryption(),
-        )
-        try:
-            for conteudo in (cert_pem, key_pem):
-                with tempfile.NamedTemporaryFile(delete=False, suffix=".pem") as tmp:
-                    self._pem_paths.append(tmp.name)
-                    os.chmod(tmp.name, 0o600)
-                    tmp.write(conteudo)
-        except Exception:
-            self.close()
-            raise
-        sessao = requests.Session()
-        sessao.cert = (self._pem_paths[0], self._pem_paths[1])
-        sessao.verify = True
-        return sessao
+        self._mtls = SessaoMtls(self._cert)
+        return self._mtls.session
 
     def close(self) -> None:
         """Fecha a sessão e apaga os PEM temporários (idempotente)."""
         sessao, self._session = getattr(self, "_session", None), None
-        if sessao is not None:
+        mtls, self._mtls = getattr(self, "_mtls", None), None
+        if mtls is not None:
+            mtls.close()  # fecha a sessão e apaga os PEM
+        elif sessao is not None:
             sessao.close()
-        while self._pem_paths:
-            caminho = self._pem_paths.pop()
-            try:
-                os.remove(caminho)
-            except FileNotFoundError:
-                pass
 
     def __enter__(self) -> "NfseNacionalEmissor":
         return self
