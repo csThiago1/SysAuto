@@ -4,6 +4,7 @@ Depois de 137, de ``ultNSU >= maxNSU`` ou de 656, o CNPJ/ambiente só volta a co
 depois de ``ESPERA_SEM_DOCUMENTOS``; 656 nunca mexe no ``ultNSU`` guardado.
 """
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -53,6 +54,11 @@ class ResultadoSincronizacao:
     pulado: bool
 
 
+Consulta = Callable[
+    [EstadoDistribuicao, requests.Session, ResultadoSincronizacao, datetime], None
+]
+
+
 def _filho(el: etree._Element, nome: str) -> etree._Element | None:
     return next(
         (c for c in el if isinstance(c.tag, str) and etree.QName(c).localname == nome), None
@@ -75,6 +81,16 @@ def _pedido(cnpj: str, ambiente: str, ult_nsu: str) -> bytes:
 def sincronizar_nfe(
     config: FiscalConfigModel, session: requests.Session | None = None
 ) -> ResultadoSincronizacao:
+    """Baixa da Receita as NF-e e eventos do CNPJ do emissor (ver ``sincronizar_servico``)."""
+    return sincronizar_servico(config, session, "nfe", _consultar)
+
+
+def sincronizar_servico(
+    config: FiscalConfigModel,
+    session: requests.Session | None,
+    servico: str,
+    consultar: Consulta,
+) -> ResultadoSincronizacao:
     """Baixa da Receita as NF-e e eventos do CNPJ do emissor e grava no manifesto.
 
     A linha de ``EstadoDistribuicao`` fica travada (``nowait``) durante toda a execução:
@@ -90,11 +106,11 @@ def sincronizar_nfe(
             (``proxima_consulta_em``), para não repetir a consulta antes da hora.
     """
     cnpj, ambiente = config.cnpj, config.environment
-    chave_estado = {"cnpj": cnpj, "ambiente": ambiente, "servico": "nfe"}
+    chave_estado = {"cnpj": cnpj, "ambiente": ambiente, "servico": servico}
     EstadoDistribuicao.objects.get_or_create(**chave_estado)
     agora = timezone.now()
     try:
-        return _sincronizar(config, session, chave_estado, agora)
+        return _sincronizar(config, session, chave_estado, agora, consultar)
     except CertificadoInvalido:
         raise  # a Receita não foi chamada: nada a esperar
     except Exception:
@@ -104,7 +120,7 @@ def sincronizar_nfe(
                 proxima_consulta_em=agora + ESPERA_SEM_DOCUMENTOS
             )
         except Exception as exc:  # noqa: BLE001 - melhor esforço, o erro original sobe
-            logger.error("Distribuição NF-e: espera não gravada (%s)", type(exc).__name__)
+            logger.error("Distribuição: espera não gravada (%s)", type(exc).__name__)
         raise
 
 
@@ -119,8 +135,9 @@ def _sincronizar(
     session: requests.Session | None,
     chave_estado: dict[str, str],
     agora: datetime,
+    consultar: Consulta,
 ) -> ResultadoSincronizacao:
-    resultado = ResultadoSincronizacao(config.cnpj, "nfe", 0, "", "", None, False)
+    resultado = ResultadoSincronizacao(config.cnpj, chave_estado["servico"], 0, "", "", None, False)
     with transaction.atomic():
         try:
             with transaction.atomic():  # savepoint: o erro do nowait não aborta a transação
@@ -139,7 +156,7 @@ def _sincronizar(
             return resultado
         mtls = SessaoMtls(certificado_do_emissor(config)) if session is None else None
         try:
-            _consultar(estado, mtls.session if mtls else session, resultado, agora)
+            consultar(estado, mtls.session if mtls else session, resultado, agora)
         except FalhaTransporte as exc:
             resultado.mensagem = str(exc)
         finally:

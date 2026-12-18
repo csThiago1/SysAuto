@@ -14,9 +14,13 @@ from apps.fiscal.models import (
 )
 from apps.fiscal.proprio.leitura_recebidas import (
     DadosEvento,
+    DadosEventoNFSe,
     DadosNFe,
+    DadosNFSe,
     DocumentoIlegivel,
     ler_evento_nfe,
+    ler_evento_nfse,
+    ler_nfse,
     ler_proc_nfe,
     ler_res_nfe,
 )
@@ -61,6 +65,106 @@ def registrar_documento_nfe(
         return None
     logger.info("Distribuição NF-e: documento de tipo desconhecido ignorado (NSU %s)", nsu)
     return None
+
+
+_SITUACAO_EVENTO_NFSE = {
+    "cancelamento": ("101101", NotaRecebida.Situacao.CANCELADA),
+    "substituicao": ("105102", NotaRecebida.Situacao.SUBSTITUIDA),
+}
+
+
+@transaction.atomic
+def registrar_documento_nfse(
+    empresa_cnpj: str, ambiente: str, nsu: str, tipo_documento: str, xml: bytes
+) -> NotaRecebida | EventoNotaRecebida | None:
+    """Grava uma NFS-e em que o grupo é tomador, ou o evento de uma nota já registrada.
+
+    Args:
+        empresa_cnpj: CNPJ do grupo que consultou.
+        ambiente: ``homologacao`` ou ``producao``.
+        nsu: NSU do ADN (rastreio).
+        tipo_documento: ``NFSE`` ou ``EVENTO``.
+        xml: XML já descompactado.
+
+    Returns:
+        A nota ou o evento gravado; ``None`` quando não é de tomador nosso, é evento de
+        nota fora do manifesto, tipo desconhecido ou XML ilegível.
+    """
+    try:
+        if tipo_documento == "NFSE":
+            return _registrar_nfse(empresa_cnpj, ambiente, nsu, ler_nfse(xml), xml)
+        if tipo_documento == "EVENTO":
+            return _registrar_evento_nfse(ambiente, ler_evento_nfse(xml), xml)
+    except DocumentoIlegivel:
+        logger.warning("Distribuição NFS-e: documento ilegível ignorado (NSU %s)", nsu)
+        return None
+    logger.info("Distribuição NFS-e: tipo desconhecido ignorado (NSU %s)", nsu)
+    return None
+
+
+def _registrar_nfse(
+    empresa_cnpj: str, ambiente: str, nsu: str, dados: DadosNFSe, xml: bytes
+) -> NotaRecebida | None:
+    if dados.tomador_cnpj != empresa_cnpj:
+        return None  # a consulta é por CNPJ base: também traz notas em que somos prestador
+    nota = (
+        NotaRecebida.objects.select_for_update()
+        .filter(chave=dados.chave, ambiente=ambiente)
+        .first()
+    )
+    campos = {
+        "tipo": NotaRecebida.Tipo.NFSE,
+        "nsu": nsu,
+        "emitente_cnpj": dados.prestador_cnpj[:14],
+        "emitente_nome": dados.prestador_nome[:200],
+        "numero": dados.numero[:20],
+        "data_emissao": dados.data_emissao,
+        "valor_total": dados.valor_total,
+        "xml_completo": True,
+        "caminho_xml": guardar_xml(
+            f"fiscal-proprio/recebidas/{ambiente}/{dados.chave}-nfse.xml", xml
+        ),
+    }
+    if nota is None:
+        nota = NotaRecebida.objects.create(
+            chave=dados.chave, ambiente=ambiente, empresa_cnpj=empresa_cnpj, **campos
+        )
+        return nota
+    for nome, valor in campos.items():
+        setattr(nota, nome, valor)  # situação fica: reentrega não "desfaz" cancelamento
+    nota.save()
+    return nota
+
+
+def _registrar_evento_nfse(
+    ambiente: str, ev: DadosEventoNFSe, xml: bytes
+) -> EventoNotaRecebida | None:
+    if ev.tipo not in _SITUACAO_EVENTO_NFSE:
+        return None
+    nota = (
+        NotaRecebida.objects.select_for_update()
+        .filter(chave=ev.chave, ambiente=ambiente, tipo=NotaRecebida.Tipo.NFSE)
+        .first()
+    )
+    if nota is None:
+        return None  # nota de prestador (ou ainda desconhecida): fora do manifesto
+    tp_evento, situacao = _SITUACAO_EVENTO_NFSE[ev.tipo]
+    evento, criado = EventoNotaRecebida.objects.get_or_create(
+        chave=ev.chave,
+        ambiente=ambiente,
+        tp_evento=tp_evento,
+        n_seq=1,
+        defaults={"nota": nota, "dh_evento": ev.dh_evento, "origem": "distribuicao"},
+    )
+    if criado:
+        evento.caminho_xml = guardar_xml(
+            f"fiscal-proprio/recebidas/{ambiente}/{ev.chave}-{tp_evento}-1.xml", xml
+        )
+        evento.save(update_fields=["caminho_xml", "updated_at"])
+    if nota.situacao != situacao:
+        nota.situacao = situacao
+        nota.save(update_fields=["situacao", "updated_at"])
+    return evento
 
 
 @transaction.atomic
