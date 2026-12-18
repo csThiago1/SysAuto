@@ -88,6 +88,7 @@ def regravar_danfse(doc: "FiscalDocument", situacao: Situacao) -> None:
             pdf = gerar_danfse_pdf(f.read(), situacao=situacao)
         if default_storage.exists(caminho):
             default_storage.delete(caminho)
+            doc.caminho_pdf = ""  # se o save falhar, não aponta para arquivo apagado
         doc.caminho_pdf = default_storage.save(caminho, ContentFile(pdf))
     except Exception as exc:  # noqa: BLE001 - PDF não pode desfazer evento já registrado
         logger.warning("Falha ao regerar o DANFSe %s: %s", situacao, type(exc).__name__)
