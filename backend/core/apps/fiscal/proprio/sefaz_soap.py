@@ -88,9 +88,8 @@ def chamar_soap(
     if raiz.xpath("//*[local-name()='Fault']"):
         raise FalhaTransporte("A SEFAZ recusou a requisição (SOAP Fault).")
     filhos = raiz.xpath(
-        "//*[local-name()='Body']/*/*[contains(local-name(), 'Result') "
-        "or local-name()='nfeResultMsg'][1]/*[1] | "
-        "//*[local-name()='nfeResultMsg'][1]/*[1]"
+        "(//*[local-name()='Body']//*[contains(local-name(), 'Result') "
+        "or local-name()='nfeResultMsg'])[1]/*[1]"
     )
     if not filhos:
         raise FalhaTransporte("Resposta ilegível da SEFAZ.")

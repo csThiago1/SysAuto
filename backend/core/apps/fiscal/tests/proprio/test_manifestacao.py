@@ -266,3 +266,15 @@ def test_falha_de_transporte_marca_todas(fiscal_config, certificado_ativo):
     notas = [_nota(fiscal_config), _nota(fiscal_config, chave=CHAVE2)]
     r = manifestar(fiscal_config, notas, "ciencia", usuario=None, session=Quebrada())
     assert [x.ok for x in r] == [False, False] and "tente de novo" in r[0].mensagem
+
+
+def test_ciencia_com_retorno_real_do_an_573(fiscal_config, certificado_ativo):
+    from pathlib import Path
+
+    chave = "13261210362513000104550010000000011123456789"  # chave da amostra real
+    nota = _nota(fiscal_config, chave=chave)
+    real = (Path(__file__).parent / "amostras" / "soap_an_recepcao_evento_573.xml").read_bytes()
+    r = manifestar(fiscal_config, [nota], "ciencia", usuario=None, session=SessaoFalsa(real))
+    assert r[0].ok and r[0].cstat == "573"
+    nota.refresh_from_db()
+    assert nota.manifestacao == "ciencia"

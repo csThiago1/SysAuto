@@ -92,3 +92,15 @@ def test_ciencia_chave_cria_nota_e_imprime_cstat(
 def test_ciencia_chave_invalida(tenant, fiscal_config):
     with pytest.raises(CommandError, match="44 dígitos"):
         _roda(tenant, ciencia_chave="123")
+
+
+@pytest.mark.django_db
+def test_ciencia_de_nota_ja_manifestada_vira_command_error(
+    tenant, fiscal_config, sessao_falsa
+):
+    NotaRecebida.objects.create(
+        tipo="nfe", ambiente="homologacao", empresa_cnpj=CNPJ, chave=CHAVE,
+        situacao="autorizada", manifestacao="ciencia",
+    )
+    with pytest.raises(CommandError, match="já tem manifestação"):
+        _roda(tenant, ciencia_chave=CHAVE)

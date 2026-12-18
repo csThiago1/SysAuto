@@ -25,7 +25,8 @@ class Command(BaseCommand):
         parser.add_argument("--cnpj", required=True, help="CNPJ do emissor (14 dígitos).")
         parser.add_argument("--schema", default="tenant_dscar", help="Schema do tenant.")
         parser.add_argument("--so-nfse", action="store_true", help="Só a NFS-e (ADN).")
-        parser.add_argument("--ciencia-chave", help="Manda a ciência desta chave de NF-e.")
+        parser.add_argument("--ciencia-chave", help="Manda a ciência desta chave de NF-e (cria uma NotaRecebida mínima "
+            "em homologação se não existir).")
 
     def handle(self, *args: Any, **opts: Any) -> None:
         chave = opts.get("ciencia_chave")
@@ -80,19 +81,25 @@ class Command(BaseCommand):
 
     def _ciencia(self, config: Any, chave: str) -> None:
         from apps.fiscal.models import NotaRecebida
-        from apps.fiscal.proprio.certificado import certificado_do_emissor
-        from apps.fiscal.proprio.manifestacao import manifestar
+        from apps.fiscal.proprio.certificado import CertificadoInvalido, certificado_do_emissor
+        from apps.fiscal.proprio.manifestacao import ManifestacaoRecusada, manifestar
         from apps.fiscal.proprio.mtls import SessaoMtls
+        from apps.fiscal.proprio.sefaz_soap import FalhaTransporte
 
         nota, _ = NotaRecebida.objects.get_or_create(
             chave=chave, empresa_cnpj=config.cnpj, ambiente=config.environment,
             defaults={"tipo": NotaRecebida.Tipo.NFE},
         )
-        mtls = SessaoMtls(certificado_do_emissor(config))
         try:
-            resultados = manifestar(config, [nota], "ciencia", usuario=None, session=mtls.session)
-        finally:
-            mtls.close()
+            mtls = SessaoMtls(certificado_do_emissor(config))
+            try:
+                resultados = manifestar(
+                    config, [nota], "ciencia", usuario=None, session=mtls.session
+                )
+            finally:
+                mtls.close()
+        except (ManifestacaoRecusada, CertificadoInvalido, FalhaTransporte) as e:
+            raise CommandError(str(e)) from None
         for r in resultados:
             self.stdout.write(
                 f"ciencia {r.chave[:6]}...{r.chave[-4:]}: ok={r.ok} cStat={r.cstat} | {r.mensagem}"

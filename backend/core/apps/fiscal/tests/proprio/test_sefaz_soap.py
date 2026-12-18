@@ -1,5 +1,6 @@
 """Testes do transporte SOAP/mTLS da NF-e (sem rede)."""
 import os
+from pathlib import Path
 import stat
 
 import pytest
@@ -119,3 +120,37 @@ def test_sessao_mtls_apaga_pem(pfx_teste):
         assert m.session.verify is True
     assert not any(os.path.exists(c) for c in caminhos)
     m.close()  # idempotente
+
+
+AMOSTRA_AN = Path(__file__).parent / "amostras" / "soap_an_recepcao_evento_573.xml"
+
+
+def _ret_de(corpo: bytes):
+    s = SessaoFalsa(RespostaFalsa(200, corpo))
+    return chamar_soap(s, "https://x/ws", "op", WSDL, DIST.encode(), envolver_em=None)
+
+
+def test_retorno_real_do_an_com_result_direto_no_body():
+    el = _ret_de(AMOSTRA_AN.read_bytes())
+    ns = {"n": NS}
+    assert etree.QName(el).localname == "retEnvEvento"
+    assert el.xpath("n:cStat", namespaces=ns)[0].text == "128"
+    assert el.xpath("n:retEvento/n:infEvento/n:cStat", namespaces=ns)[0].text == "573"
+
+
+def test_retorno_distdfe_continua_lendo():
+    el = _ret_de(_soap(
+        f'<nfeDistDFeInteresseResponse xmlns="{WSDL}"><nfeDistDFeInteresseResult>'
+        f"{RET}</nfeDistDFeInteresseResult></nfeDistDFeInteresseResponse>"
+    ))
+    assert etree.QName(el).localname == "retDistDFeInt"
+
+
+def test_retorno_nfe_result_msg_continua_lendo():
+    el = _ret_de(_soap(f'<nfeResultMsg xmlns="{WSDL}">{RET}</nfeResultMsg>'))
+    assert etree.QName(el).localname == "retDistDFeInt"
+
+
+def test_body_sem_ret_e_falha():
+    with pytest.raises(FalhaTransporte, match="ilegível"):
+        _ret_de(_soap(f'<outraCoisa xmlns="{WSDL}"/>'))
