@@ -91,7 +91,7 @@ def sincronizar_servico(
     servico: str,
     consultar: Consulta,
 ) -> ResultadoSincronizacao:
-    """Baixa da Receita as NF-e e eventos do CNPJ do emissor e grava no manifesto.
+    """Baixa da Receita os documentos do CNPJ do emissor e grava no manifesto.
 
     A linha de ``EstadoDistribuicao`` fica travada (``nowait``) durante toda a execução:
     uma segunda sincronização simultânea do mesmo CNPJ volta como pulada.
@@ -99,6 +99,8 @@ def sincronizar_servico(
     Args:
         config: Emissor (CNPJ e ambiente).
         session: Sessão mTLS; sem ela, abre uma com o A1 do emissor e fecha no fim.
+        servico: ``nfe`` ou ``nfse``: chave do ``EstadoDistribuicao``.
+        consultar: Função que pagina a consulta, grava os documentos e atualiza o estado.
 
     Raises:
         CertificadoInvalido: sem A1 ativo e válido (só quando ``session`` é None).
@@ -137,7 +139,9 @@ def _sincronizar(
     agora: datetime,
     consultar: Consulta,
 ) -> ResultadoSincronizacao:
-    resultado = ResultadoSincronizacao(config.cnpj, chave_estado["servico"], 0, "", "", None, False)
+    resultado = ResultadoSincronizacao(
+        config.cnpj, chave_estado["servico"], 0, "", "", None, False
+    )
     with transaction.atomic():
         try:
             with transaction.atomic():  # savepoint: o erro do nowait não aborta a transação
@@ -234,5 +238,5 @@ def _guardar_falha(estado: EstadoDistribuicao, nsu: str, xml: bytes) -> None:
         guardar_xml(caminho, xml)
     except Exception as exc:  # noqa: BLE001 - melhor esforço
         logger.error(
-            "Distribuição NF-e: XML do NSU %s não guardado (%s)", nsu, type(exc).__name__
+            "Distribuição: XML do NSU %s não guardado (%s)", nsu, type(exc).__name__
         )

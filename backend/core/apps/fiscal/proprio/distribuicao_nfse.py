@@ -70,9 +70,19 @@ def _pagina(session: requests.Session, estado: EstadoDistribuicao) -> dict[str, 
         corpo = r.json()
     except ValueError:
         raise FalhaTransporte("Resposta ilegível do ADN.") from None
-    if not isinstance(corpo, dict):
-        raise FalhaTransporte("Resposta ilegível do ADN.")
+    if not isinstance(corpo, dict) or not (
+        _sem_documentos(corpo) or "LoteDFe" in corpo or corpo.get("Erros")
+    ):
+        # 404 de gateway ou `{}`: sem o sinal do ADN não é "nenhum documento"
+        raise FalhaTransporte("Resposta ilegível do ADN; tente de novo.")
     return corpo
+
+
+def _sem_documentos(corpo: dict[str, Any]) -> bool:
+    erros = [e for e in corpo.get("Erros") or [] if isinstance(e, dict)]
+    return corpo.get("StatusProcessamento") == SEM_DOCUMENTOS or any(
+        e.get("Codigo") == CODIGO_SEM_DOCUMENTO for e in erros
+    )
 
 
 def _consultar(
@@ -85,10 +95,11 @@ def _consultar(
     for _ in range(MAX_PAGINAS):
         corpo = _pagina(session, estado)
         erros = [e for e in corpo.get("Erros") or [] if isinstance(e, dict)]
-        status = str(corpo.get("StatusProcessamento") or "")
-        resultado.cstat = status[:10]
-        estado.ultimo_cstat = status[:10]
+        sem_docs = _sem_documentos(corpo)
+        cstat = CODIGO_SEM_DOCUMENTO if sem_docs else "200"
+        resultado.cstat = estado.ultimo_cstat = cstat
         if erros and not all(e.get("Codigo") == CODIGO_SEM_DOCUMENTO for e in erros):
+            estado.proxima_consulta_em = agora + ESPERA_SEM_DOCUMENTOS
             texto = _mascarar("; ".join(str(e.get("Descricao") or e.get("Codigo")) for e in erros))
             resultado.mensagem = estado.ultima_mensagem = texto[:255]
             logger.warning("ADN devolveu erro na distribuição (%s)", estado.ambiente)

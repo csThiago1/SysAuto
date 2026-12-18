@@ -140,7 +140,7 @@ def test_nenhum_documento_espera(fiscal_config):
     e = _estado(fiscal_config)
     assert e.ult_nsu == "000000000000007"
     assert e.proxima_consulta_em == AGORA + ESPERA_SEM_DOCUMENTOS == r.proxima_consulta_em
-    assert "E2220" not in r.mensagem and "Nenhum documento localizado" not in r.mensagem
+    assert e.ultimo_cstat == "E2220" and "E2220" not in r.mensagem and "Nenhum documento localizado" not in r.mensagem
     # dentro da espera não chama o ADN
     s = SessaoFalsa()
     assert sincronizar_nfse(fiscal_config, session=s).pulado and not s.chamadas
@@ -160,7 +160,16 @@ def test_erro_do_adn_mascara_e_nao_mexe_nsu(fiscal_config):
     resp = _Resp(200, {"Erros": [{"Codigo": "E1", "Descricao": "CNPJ 12345678000195 inválido"}]})
     r = sincronizar_nfse(fiscal_config, session=SessaoFalsa(resp))
     assert "12345678000195" not in r.mensagem and "***" in r.mensagem
-    assert _estado(fiscal_config).ult_nsu == "000000000000000"
+    e = _estado(fiscal_config)
+    assert e.ult_nsu == "000000000000000" and e.proxima_consulta_em == AGORA + ESPERA_SEM_DOCUMENTOS
+
+
+@pytest.mark.parametrize("resposta", [lambda: _Resp(404, {}), lambda: _Resp(200, {})])
+def test_resposta_sem_sinal_nao_e_nenhum_documento(fiscal_config, resposta):
+    r = sincronizar_nfse(fiscal_config, session=SessaoFalsa(resposta()))
+    e = _estado(fiscal_config)
+    assert e.proxima_consulta_em is None and r.novos == 0
+    assert "tente de novo" in r.mensagem and "Nenhum documento" not in r.mensagem
 
 
 def test_doc_que_falha_ao_gravar_nao_trava(fiscal_config, monkeypatch):
