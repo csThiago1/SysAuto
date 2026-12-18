@@ -3,6 +3,7 @@
 Monta a ``NFe``, assina o ``infNFe`` (XMLDSig RSA-SHA1, C14N inclusiva) e embrulha no
 ``enviNFe`` (``indSinc=1``), validado no XSD oficial antes de qualquer envio à SEFAZ-AM.
 """
+import copy
 import hashlib
 import logging
 import secrets
@@ -19,7 +20,7 @@ from apps.fiscal.exceptions import FiscalValidationError
 from apps.fiscal.proprio.assinatura import NS_NFE, assinar
 from apps.fiscal.proprio.certificado import CertificadoCarregado
 from apps.fiscal.proprio.nfse_nacional import _mascarar
-from apps.fiscal.proprio.sefaz_am import XSD_ENVI_NFE
+from apps.fiscal.proprio.sefaz_am import XSD_ENVI_NFE, XSD_PROC_NFE
 from apps.fiscal.proprio.sefaz_soap import validar_xsd
 
 logger = logging.getLogger(__name__)
@@ -399,13 +400,24 @@ def montar_nfe_proc(nfe_assinada: bytes, prot_nfe: "etree._Element | bytes") -> 
         prot_nfe: elemento ``protNFe`` (ou seus bytes) devolvido pela SEFAZ.
 
     Returns:
-        XML UTF-8 do ``nfeProc`` versão 4.00.
+        XML UTF-8 do ``nfeProc`` versão 4.00, já validado no XSD.
+
+    Raises:
+        NfeXmlInvalido: o XSD recusou o resultado (não guardar).
     """
     corpo = nfe_assinada.split(b"?>", 1)[1] if nfe_assinada.startswith(b"<?xml") else nfe_assinada
-    if not isinstance(prot_nfe, bytes):
-        prot_nfe = etree.tostring(prot_nfe, encoding="UTF-8")
-    prot = prot_nfe.split(b"?>", 1)[1] if prot_nfe.startswith(b"<?xml") else prot_nfe
-    return (
+    if isinstance(prot_nfe, bytes):
+        prot_nfe = etree.fromstring(prot_nfe)
+    # cópia sem os namespaces herdados do envelope SOAP (soap12 etc.): fiel ao protNFe da SEFAZ
+    prot_nfe = copy.deepcopy(prot_nfe)
+    etree.cleanup_namespaces(prot_nfe, top_nsmap={None: NS_NFE})
+    prot = etree.tostring(prot_nfe, encoding="UTF-8")
+    proc = (
         f'<nfeProc versao="4.00" xmlns="{NS_NFE}">'.encode() + corpo.strip() + prot.strip()
         + b"</nfeProc>"
     )
+    erros = validar_xsd(proc, XSD_PROC_NFE)
+    if erros:
+        logger.error("XSD recusou o nfeProc (%d erro(s))", len(erros))
+        raise NfeXmlInvalido(f"nfeProc inválido: {_mascarar(erros[0])}")
+    return proc

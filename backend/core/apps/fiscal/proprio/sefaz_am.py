@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 _AQUI = Path(__file__).parent
 _NFE_XSD = _AQUI / "esquemas" / "nfe_v4_00"
 XSD_ENVI_NFE = _NFE_XSD / "enviNFe_v4.00.xsd"
+XSD_PROC_NFE = _NFE_XSD / "procNFe_v4.00.xsd"
 XSD_CONS_SIT = _NFE_XSD / "consSitNFe_v4.00.xsd"
 XSD_INUT = _NFE_XSD / "inutNFe_v4.00.xsd"
 XSD_CONS_STATUS = _NFE_XSD / "consStatServ_v4.00.xsd"

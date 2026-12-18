@@ -10,7 +10,13 @@ from apps.fiscal.models import FiscalDocument
 from apps.fiscal.proprio.danfce import gerar_danfce_pdf
 from apps.fiscal.proprio.danfe import gerar_danfe_pdf, regravar_danfe
 from apps.fiscal.proprio.dacce import gerar_dacce_pdf
-from apps.fiscal.proprio.nfe_xml import assinar_nfe, montar_nfe, montar_nfe_proc
+from apps.fiscal.proprio.nfe_xml import (
+    NfeXmlInvalido,
+    assinar_nfe,
+    montar_nfe,
+    montar_nfe_proc,
+)
+from apps.fiscal.proprio.sefaz_soap import chamar_soap
 from apps.fiscal.services.nfce_builder import NfceBuilder, NfceItem
 from apps.fiscal.tests.proprio.test_danfse import _texto
 from apps.fiscal.tests.proprio.test_nfe_xml import (  # noqa: F401
@@ -28,14 +34,17 @@ NFE = "http://www.portalfiscal.inf.br/nfe"
 
 
 def _proc(nfe_assinada: bytes, chave: str, tp_amb: str = "2") -> bytes:
-    prot = (
+    return montar_nfe_proc(nfe_assinada, _prot(chave, tp_amb).encode())
+
+
+def _prot(chave: str, tp_amb: str = "2") -> str:
+    return (
         f'<protNFe versao="4.00" xmlns="{NFE}"><infProt><tpAmb>{tp_amb}</tpAmb>'
         f"<verAplic>TESTE</verAplic><chNFe>{chave}</chNFe>"
         "<dhRecbto>2026-12-18T10:31:00-04:00</dhRecbto><nProt>113260000000001</nProt>"
         "<digVal>AAAAAAAAAAAAAAAAAAAAAAAAAAA=</digVal><cStat>100</cStat>"
         "<xMotivo>Autorizado o uso da NF-e</xMotivo></infProt></protNFe>"
     )
-    return montar_nfe_proc(nfe_assinada, prot.encode())
 
 
 @pytest.fixture
@@ -121,4 +130,55 @@ def test_amostras_para_inspecao(proc55, proc65, config_nfe) -> None:
         ("danfe55.pdf", gerar_danfe_pdf(proc55)), ("danfce65.pdf", gerar_danfce_pdf(proc65)),
         ("dacce.pdf", gerar_dacce_pdf(proc55, _evento(chave, config_nfe.cnpj))),
     ):
-        open(os.path.join(pasta, nome), "wb").write(pdf)
+        with open(os.path.join(pasta, nome), "wb") as f:
+            f.write(pdf)
+
+
+class _Resp:
+    status_code = 200
+
+    def __init__(self, content: bytes) -> None:
+        self.content = content
+
+
+class _Sessao:
+    def __init__(self, content: bytes) -> None:
+        self.resp = _Resp(content)
+
+    def post(self, *a, **k):  # noqa: ANN002, ANN003
+        return self.resp
+
+
+@pytest.mark.django_db
+def test_proc_sem_namespace_do_envelope_e_valido_no_xsd(config_nfe, pfx_teste) -> None:
+    payload = _payload_nfe(config_nfe, _pessoa(), [_item("Parachoque", "1", "150.00")])
+    dados = _dados("55", config_nfe)
+    nfe = assinar_nfe(montar_nfe(payload, dados, config_nfe), carregar_pfx(*pfx_teste))
+    wsdl = "http://www.portalfiscal.inf.br/nfe/wsdl/NFeAutorizacao4"
+    ret = (
+        '<soap12:Envelope xmlns:soap12="http://www.w3.org/2003/05/soap-envelope"><soap12:Body>'
+        f'<nfeResultMsg xmlns="{wsdl}"><retEnviNFe xmlns="{NFE}" versao="4.00"><tpAmb>2</tpAmb>'
+        "<verAplic>TESTE</verAplic><cStat>104</cStat><xMotivo>Lote processado</xMotivo>"
+        "<cUF>13</cUF><dhRecbto>2026-12-18T10:31:00-04:00</dhRecbto>"
+        f"{_prot(dados.chave)}</retEnviNFe></nfeResultMsg></soap12:Body></soap12:Envelope>"
+    ).encode()
+    el = chamar_soap(_Sessao(ret), "https://x", "nfeAutorizacaoLote", wsdl, b"<a/>",
+                     envolver_em=None)
+    prot = el.find(f"{{{NFE}}}protNFe")
+    assert "soap" in etree.tostring(prot).decode()  # prova que a origem herda o namespace
+    proc = montar_nfe_proc(nfe, prot)
+    assert b"soap" not in proc
+    raiz = etree.fromstring(proc)
+    assert raiz.findtext(".//n:infProt/n:cStat", namespaces=NS) == "100"
+    assert raiz.findtext(".//n:infProt/n:nProt", namespaces=NS) == "113260000000001"
+    assert gerar_danfe_pdf(proc).startswith(b"%PDF")
+
+
+@pytest.mark.django_db
+def test_proc_invalido_no_xsd_levanta(config_nfe, pfx_teste) -> None:
+    payload = _payload_nfe(config_nfe, _pessoa(), [_item("Parachoque", "1", "150.00")])
+    dados = _dados("55", config_nfe)
+    nfe = assinar_nfe(montar_nfe(payload, dados, config_nfe), carregar_pfx(*pfx_teste))
+    ruim = _prot(dados.chave).replace("<nProt>113260000000001</nProt>", "<nProt>12</nProt>")
+    with pytest.raises(NfeXmlInvalido):
+        montar_nfe_proc(nfe, ruim.encode())
