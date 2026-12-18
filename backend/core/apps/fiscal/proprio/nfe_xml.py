@@ -1,0 +1,375 @@
+"""XML da NF-e (55) e NFC-e (65) 4.00 a partir do dicionário flat dos builders.
+
+Monta a ``NFe``, assina o ``infNFe`` (XMLDSig RSA-SHA1, C14N inclusiva) e embrulha no
+``enviNFe`` (``indSinc=1``), validado no XSD oficial antes de qualquer envio à SEFAZ-AM.
+"""
+import hashlib
+import logging
+import secrets
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from lxml import etree
+
+from apps.fiscal.exceptions import FiscalValidationError
+from apps.fiscal.proprio.assinatura import NS_NFE, assinar
+from apps.fiscal.proprio.certificado import CertificadoCarregado
+from apps.fiscal.proprio.nfse_nacional import _mascarar
+from apps.fiscal.proprio.sefaz_am import XSD_ENVI_NFE
+from apps.fiscal.proprio.sefaz_soap import validar_xsd
+
+logger = logging.getLogger(__name__)
+
+C_UF_AM = "13"
+C_MUN_MANAUS = "1302603"
+VER_PROC = "paddock-erp"
+NOME_HOMOLOGACAO = "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL"
+PRODUTO_HOMOLOGACAO = "NOTA FISCAL EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL"
+# Consulta da NFC-e (QR Code e urlChave) do portal da SEFAZ-AM, tabela de URLs por UF do ENCAT.
+# a confirmar na homologação real (cStat 395/464 = URL errada)
+URL_QRCODE_NFCE = {
+    "homologacao": "https://sistemas.sefaz.am.gov.br/nfceweb-hom/consultarNFCe.jsp",
+    "producao": "https://sistemas.sefaz.am.gov.br/nfceweb/consultarNFCe.jsp",
+}
+URL_CHAVE_NFCE = {
+    "homologacao": "www.sefaz.am.gov.br/nfce/consulta",
+    "producao": "www.sefaz.am.gov.br/nfce/consulta",
+}
+_MANAUS = ZoneInfo("America/Manaus")
+_PRESENCA_SEM_INTERMEDIADOR = {"1", "2", "3", "4", "9"}
+_PAG_CARTAO = {"03", "04"}
+_ICMS_TOT = (
+    "vBC", "vICMS", "vICMSDeson", "vFCP", "vBCST", "vST", "vFCPST", "vFCPSTRet", "vProd",
+    "vFrete", "vSeg", "vDesc", "vII", "vIPI", "vIPIDevol", "vPIS", "vCOFINS", "vOutro",
+)
+
+
+class NfeXmlInvalido(FiscalValidationError):
+    """XML da NF-e/NFC-e recusado antes do envio; a mensagem já está pronta para o usuário."""
+
+
+@dataclass(frozen=True)
+class DadosEmissao:
+    """Numeração e contexto de uma emissão (gravados antes do primeiro envio)."""
+
+    modelo: str  # "55" (NF-e) ou "65" (NFC-e)
+    serie: str
+    numero: int
+    chave: str
+    cnf: str
+    ambiente: str  # "homologacao" ou "producao"
+    emissao: datetime
+    tp_emis: str = "1"
+
+
+def gerar_chave(
+    cuf: str,
+    emissao: datetime,
+    cnpj: str,
+    modelo: str,
+    serie: str,
+    numero: int,
+    tp_emis: str,
+    cnf: str,
+) -> str:
+    """Chave de acesso de 44 posições com o DV (módulo 11, pesos 2..9; resto 0 ou 1 → 0).
+
+    Raises:
+        ValueError: Se as partes não somarem 43 posições.
+    """
+    base = f"{cuf}{emissao:%y%m}{cnpj}{modelo}{int(serie):03d}{numero:09d}{tp_emis}{cnf}"
+    if len(base) != 43:
+        raise ValueError("Dados inválidos para a chave de acesso.")
+    # ord - 48 vale para dígito e para o CNPJ alfanumérico
+    soma = sum((ord(c) - 48) * (2 + i % 8) for i, c in enumerate(reversed(base)))
+    resto = soma % 11
+    return base + str(0 if resto < 2 else 11 - resto)
+
+
+def novo_cnf(numero: int) -> str:
+    """Código numérico aleatório de 8 dígitos, diferente do ``nNF`` e sem sequência óbvia."""
+    proibidos = {str(numero).zfill(8), "12345678", "87654321"}
+    while True:
+        cnf = f"{secrets.randbelow(10**8):08d}"
+        if cnf not in proibidos and len(set(cnf)) > 1:
+            return cnf
+
+
+def qrcode_nfce(
+    chave: str, ambiente: str, url_qrcode: str, csc_id: str = "", csc: str = ""
+) -> str:
+    """URL do QR Code da NFC-e on-line.
+
+    Versão 3 (NT 2025.001, sem CSC) por padrão; versão 2 com hash quando ``csc_id`` e
+    ``csc`` vierem (se a UF recusar a v3 com cStat 407).
+    """
+    tp_amb = "1" if ambiente == "producao" else "2"
+    if not (csc_id and csc):
+        return f"{url_qrcode}?p={chave}|3|{tp_amb}"
+    base = f"{chave}|2|{tp_amb}|{int(csc_id)}"  # idCSC sem zeros à esquerda
+    return f"{url_qrcode}?p={base}|{hashlib.sha1((base + csc).encode()).hexdigest().upper()}"
+
+
+def _el(pai: etree._Element, nome: str, texto: str | None = None, **attrs: str):
+    el = etree.SubElement(pai, f"{{{NS_NFE}}}{nome}", **attrs)
+    if texto is not None:
+        el.text = texto
+    return el
+
+
+def _filhos(pai: etree._Element, pares: list[tuple[str, str | None]]) -> None:
+    """Cria os filhos na ordem do leiaute, pulando os opcionais vazios (``None``)."""
+    for nome, valor in pares:
+        if valor is not None:
+            _el(pai, nome, valor)
+
+
+def _d(valor: Any) -> Decimal:
+    return Decimal(str(valor or 0))
+
+
+def _v(valor: Any) -> str:
+    return str(_d(valor).quantize(Decimal("0.01"), ROUND_HALF_UP))
+
+
+def _var(valor: Any, maximo: int) -> str:
+    """Decimal com 2 a ``maximo`` casas (qCom, vUnCom), sem perder precisão do builder."""
+    d = _d(valor)
+    casas = min(maximo, max(2, -d.normalize().as_tuple().exponent))
+    return str(d.quantize(Decimal(1).scaleb(-casas), ROUND_HALF_UP))
+
+
+def _txt(valor: Any, maximo: int) -> str:
+    return str(valor or "").strip()[:maximo]
+
+
+def _digitos(valor: Any) -> str:
+    return "".join(c for c in str(valor or "") if c.isdigit())
+
+
+def _ide(inf, payload: dict, dados: DadosEmissao, tp_amb: str, nfce: bool) -> None:
+    ind_pres = str(payload.get("presenca_comprador") or "1")
+    _filhos(_el(inf, "ide"), [
+        ("cUF", C_UF_AM),
+        ("cNF", dados.cnf),
+        ("natOp", _txt(payload.get("natureza_operacao"), 60)),
+        ("mod", dados.modelo),
+        ("serie", str(int(dados.serie))),
+        ("nNF", str(dados.numero)),
+        ("dhEmi", dados.emissao.astimezone(_MANAUS).replace(microsecond=0).isoformat()),
+        ("tpNF", str(payload.get("tipo_documento") or "1")),
+        ("idDest", str(payload.get("local_destino") or "1")),
+        ("cMunFG", C_MUN_MANAUS),
+        ("tpImp", "4" if nfce else "1"),
+        ("tpEmis", dados.tp_emis),
+        ("cDV", dados.chave[-1]),
+        ("tpAmb", tp_amb),
+        ("finNFe", str(payload.get("finalidade_emissao") or "1")),
+        ("indFinal", str(payload.get("consumidor_final") or "1")),
+        ("indPres", ind_pres),
+        ("indIntermed", "0" if ind_pres in _PRESENCA_SEM_INTERMEDIADOR else None),
+        ("procEmi", "0"),
+        ("verProc", VER_PROC),
+    ])
+
+
+def _emit(inf, config) -> None:  # noqa: ANN001
+    emit = _el(inf, "emit")
+    _filhos(emit, [
+        ("CNPJ", config.cnpj),
+        ("xNome", _txt(config.razao_social, 60)),  # razão social exata do cadastro
+        ("xFant", _txt(config.nome_fantasia, 60) or None),
+    ])
+    _filhos(_el(emit, "enderEmit"), [
+        ("xLgr", _txt(config.nfe_logradouro, 60)),
+        ("nro", _txt(config.nfe_numero, 60) or "S/N"),
+        ("xBairro", _txt(config.nfe_bairro, 60)),
+        ("cMun", C_MUN_MANAUS),
+        ("xMun", _txt(config.nfe_municipio, 60) or "Manaus"),
+        ("UF", "AM"),
+        ("CEP", _digitos(config.nfe_cep)),
+        ("cPais", "1058"),
+        ("xPais", "BRASIL"),
+    ])
+    _filhos(emit, [
+        ("IE", _digitos(config.inscricao_estadual)),
+        ("CRT", str(config.regime_tributario)),
+    ])
+
+
+def _dest(inf, payload: dict, hom: bool, nfce: bool) -> None:
+    cpf = _digitos(payload.get("cpf_destinatario"))
+    cnpj = _digitos(payload.get("cnpj_destinatario"))
+    if not (cpf or cnpj):
+        if nfce:
+            return  # NFC-e sem identificação do consumidor
+        raise NfeXmlInvalido("NF-e sem CPF/CNPJ do destinatário.")
+    dest = _el(inf, "dest")
+    nome = NOME_HOMOLOGACAO if hom else _txt(payload.get("nome_destinatario"), 60)
+    _filhos(dest, [("CPF" if cpf else "CNPJ", cpf or cnpj), ("xNome", nome or None)])
+    if payload.get("logradouro_destinatario"):
+        cmun = _digitos(payload.get("codigo_municipio_destinatario"))
+        if not cmun:
+            raise NfeXmlInvalido("Endereço do destinatário sem código IBGE do município.")
+        _filhos(_el(dest, "enderDest"), [
+            ("xLgr", _txt(payload["logradouro_destinatario"], 60)),
+            ("nro", _txt(payload.get("numero_destinatario"), 60) or "S/N"),
+            ("xCpl", _txt(payload.get("complemento_destinatario"), 60) or None),
+            ("xBairro", _txt(payload.get("bairro_destinatario"), 60)),
+            ("cMun", cmun),
+            ("xMun", _txt(payload.get("municipio_destinatario"), 60)),
+            ("UF", _txt(payload.get("uf_destinatario"), 2)),
+            ("CEP", _digitos(payload.get("cep_destinatario")) or None),
+            ("cPais", "1058"),
+            ("xPais", "BRASIL"),
+        ])
+    _filhos(dest, [
+        ("indIEDest", str(payload.get("indicador_inscricao_estadual_destinatario") or "9")),
+        ("IE", _digitos(payload.get("inscricao_estadual_destinatario")) or None),
+        ("email", _txt(payload.get("email_destinatario"), 60) or None),
+    ])
+
+
+def _dets(inf, payload: dict, simples: bool, prod_hom: bool) -> defaultdict:
+    """Monta os ``det`` e devolve os totais somados dos itens."""
+    tot: defaultdict = defaultdict(Decimal)
+    for i, item in enumerate(payload["items"], start=1):
+        det = _el(inf, "det", nItem=str(i))
+        v_prod, v_desc = _d(item["valor_bruto"]), _d(item.get("valor_desconto"))
+        _filhos(_el(det, "prod"), [
+            ("cProd", _txt(item.get("codigo_produto") or i, 60)),
+            ("cEAN", "SEM GTIN"),
+            ("xProd", PRODUTO_HOMOLOGACAO if prod_hom and i == 1
+             else _txt(item["descricao"], 120)),
+            ("NCM", item["codigo_ncm"]),
+            ("CFOP", item["cfop"]),
+            ("uCom", _txt(item["unidade_comercial"], 6)),
+            ("qCom", _var(item["quantidade_comercial"], 4)),
+            ("vUnCom", _var(item["valor_unitario_comercial"], 10)),
+            ("vProd", _v(v_prod)),
+            ("cEANTrib", "SEM GTIN"),
+            ("uTrib", _txt(item["unidade_tributavel"], 6)),
+            ("qTrib", _var(item["quantidade_tributavel"], 4)),
+            ("vUnTrib", _var(item["valor_unitario_tributavel"], 10)),
+            ("vDesc", _v(v_desc) if v_desc else None),
+            ("indTot", "1"),
+        ])
+        tot["vProd"] += v_prod
+        tot["vDesc"] += v_desc
+        imposto = _el(det, "imposto")
+        icms = _el(imposto, "ICMS")
+        if simples:
+            _filhos(_el(icms, "ICMSSN102"), [
+                ("orig", item["icms_origem"]), ("CSOSN", item["icms_situacao_tributaria"]),
+            ])
+        else:
+            v_bc, v_icms = _d(item["icms_base_calculo"]), _d(item["icms_valor"])
+            _filhos(_el(icms, "ICMS00"), [
+                ("orig", item["icms_origem"]),
+                ("CST", item["icms_situacao_tributaria"]),
+                ("modBC", item["icms_modalidade_base_calculo"]),
+                ("vBC", _v(v_bc)),
+                ("pICMS", _v(item["icms_aliquota"])),
+                ("vICMS", _v(v_icms)),
+            ])
+            tot["vBC"] += v_bc
+            tot["vICMS"] += v_icms
+        for tributo in ("PIS", "COFINS"):
+            k = tributo.lower()
+            cst = item[f"{k}_situacao_tributaria"]
+            grupo = _el(imposto, tributo)
+            if cst in ("01", "02"):
+                valor = _d(item[f"{k}_valor"])
+                _filhos(_el(grupo, f"{tributo}Aliq"), [
+                    ("CST", cst),
+                    ("vBC", _v(item[f"{k}_base_calculo"])),
+                    (f"p{tributo}", _v(item[f"{k}_aliquota_porcentual"])),
+                    (f"v{tributo}", _v(valor)),
+                ])
+                tot[f"v{tributo}"] += valor
+            else:
+                _el(_el(grupo, f"{tributo}NT"), "CST", cst)
+    return tot
+
+
+def montar_nfe(payload: dict, dados: DadosEmissao, config) -> bytes:  # noqa: ANN001
+    """Monta a ``NFe`` (sem assinatura) a partir do dicionário do ``NFeBuilder``/``NfceBuilder``.
+
+    Args:
+        payload: Dicionário flat do builder.
+        dados: Modelo, série, número, chave, cNF, ambiente e data de emissão.
+        config: ``FiscalConfigModel`` do emissor (razão social, IE, endereço, CRT, CSC).
+
+    Returns:
+        XML UTF-8 sem declaração; na NFC-e já traz o ``infNFeSupl`` (QR Code).
+
+    Raises:
+        NfeXmlInvalido: Destinatário incompleto.
+    """
+    nfce = dados.modelo == "65"
+    hom = dados.ambiente != "producao"
+    raiz = etree.Element(f"{{{NS_NFE}}}NFe", nsmap={None: NS_NFE})
+    inf = _el(raiz, "infNFe", versao="4.00", Id=f"NFe{dados.chave}")
+    _ide(inf, payload, dados, "2" if hom else "1", nfce)
+    _emit(inf, config)
+    _dest(inf, payload, hom, nfce)
+    tot = _dets(inf, payload, str(config.regime_tributario) == "1", nfce and hom)
+    v_nf = tot["vProd"] - tot["vDesc"]
+    icms_tot = _el(_el(inf, "total"), "ICMSTot")
+    _filhos(icms_tot, [(nome, _v(tot[nome])) for nome in _ICMS_TOT] + [("vNF", _v(v_nf))])
+    _el(_el(inf, "transp"), "modFrete", str(payload.get("modalidade_frete") or "9"))
+    # shortcut: um detPag só, vPag = vNF (os builders geram uma forma); várias -> somar aqui
+    t_pag = str(payload["formas_pagamento"][0]["forma_pagamento"])
+    det_pag = _el(_el(inf, "pag"), "detPag")
+    _filhos(det_pag, [
+        ("indPag", "0" if nfce else None),
+        ("tPag", t_pag),
+        ("xPag", "Outros" if t_pag == "99" else None),
+        ("vPag", _v(v_nf)),
+    ])
+    if t_pag in _PAG_CARTAO:
+        _el(_el(det_pag, "card"), "tpIntegra", "2")  # 2 = pagamento não integrado ao sistema
+    if payload.get("informacoes_adicionais_contribuinte"):
+        inf_cpl = _txt(payload["informacoes_adicionais_contribuinte"], 5000)
+        _el(_el(inf, "infAdic"), "infCpl", inf_cpl)
+    if nfce:
+        supl = _el(raiz, "infNFeSupl")
+        # sem CSC no cadastro → QR Code v3; com CSC → v2 (UF que ainda recusa a v3)
+        _el(supl, "qrCode", qrcode_nfce(
+            dados.chave, dados.ambiente, URL_QRCODE_NFCE[dados.ambiente],
+            config.csc_id, config.csc,
+        ))
+        _el(supl, "urlChave", URL_CHAVE_NFCE[dados.ambiente])
+    return etree.tostring(raiz, encoding="UTF-8", xml_declaration=False)
+
+
+def assinar_nfe(xml: bytes, cert: CertificadoCarregado) -> bytes:
+    """Assina o ``infNFe`` (RSA-SHA1, C14N inclusiva); a Signature fica por último na ``NFe``."""
+    inf = etree.fromstring(xml).find(f"{{{NS_NFE}}}infNFe")
+    if inf is None:
+        raise ValueError("XML sem infNFe.")
+    return assinar(xml, inf.get("Id"), cert, "sha1", "inclusiva")
+
+
+def lote_envi(nfe_assinada: bytes, id_lote: str) -> bytes:
+    """Embrulha a NFe assinada no ``enviNFe`` síncrono e valida no XSD oficial.
+
+    A NFe entra byte a byte (sem reserializar), para não mexer no que foi assinado.
+
+    Raises:
+        NfeXmlInvalido: O XSD recusou o lote (nada deve ser enviado).
+    """
+    corpo = nfe_assinada.split(b"?>", 1)[1] if nfe_assinada.startswith(b"<?xml") else nfe_assinada
+    lote = (
+        f'<enviNFe xmlns="{NS_NFE}" versao="4.00">'
+        f"<idLote>{id_lote}</idLote><indSinc>1</indSinc>"
+    ).encode() + corpo + b"</enviNFe>"
+    erros = validar_xsd(lote, XSD_ENVI_NFE)
+    if erros:
+        logger.error("XSD recusou a NF-e (%d erro(s))", len(erros))
+        raise NfeXmlInvalido(f"NF-e inválida: {_mascarar(erros[0])}")
+    return lote

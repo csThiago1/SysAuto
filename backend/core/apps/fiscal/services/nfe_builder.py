@@ -261,10 +261,9 @@ class NFeBuilder:
             )
 
         # Indicador IE: PJ com IE → contribuinte; demais → não contribuinte
-        tem_ie = PersonDocument.objects.filter(
-            person=person, doc_type="IE"
-        ).exists()
-        indicador_ie = _IE_CONTRIBUINTE if (doc.doc_type == "CNPJ" and tem_ie) else _IE_NAO_CONTRIBUINTE
+        ie = PersonDocument.objects.filter(person=person, doc_type="IE").first()
+        contribuinte = doc.doc_type == "CNPJ" and ie is not None
+        indicador_ie = _IE_CONTRIBUINTE if contribuinte else _IE_NAO_CONTRIBUINTE
 
         dest: dict = {
             "nome": person.full_name,
@@ -272,10 +271,13 @@ class NFeBuilder:
             "numero": addr.number or "S/N",
             "bairro": addr.neighborhood or "",
             "municipio": addr.city or "",
+            "codigo_municipio": addr.municipio_ibge or "",  # cMun do XML próprio
             "uf": addr.state or "",
             "cep": (addr.zip_code or "").replace("-", ""),
             "indicador_ie_destinatario": indicador_ie,
         }
+        if indicador_ie == _IE_CONTRIBUINTE:
+            dest["inscricao_estadual"] = ie.value  # IE obrigatória com indIEDest 1
         if addr.complement:
             dest["complemento"] = addr.complement
 
