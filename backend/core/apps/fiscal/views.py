@@ -158,8 +158,11 @@ class NFeEntradaViewSet(PermissionsByActionMixin, viewsets.ModelViewSet):
         Idempotente: retorna erro se estoque já foi gerado (P10).
         """
         nfe = self.get_object()
+        # pela chave também: nota cancelada antes de chegar o XML não fica ligada à entrada
+        ligada = Q(nfe_entrada=nfe) | (Q(chave=nfe.chave_acesso) if nfe.chave_acesso else Q())
         if NotaRecebida.objects.filter(
-            nfe_entrada=nfe, situacao=NotaRecebida.Situacao.CANCELADA
+            ligada,
+            situacao__in=(NotaRecebida.Situacao.CANCELADA, NotaRecebida.Situacao.DENEGADA),
         ).exists():
             return Response(
                 {"detail": "NF-e cancelada pelo emitente; não gera estoque."},

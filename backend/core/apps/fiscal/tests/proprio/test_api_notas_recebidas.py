@@ -259,6 +259,19 @@ def test_gerar_estoque_de_entrada_cancelada_e_recusado(fiscal_config, manager_cl
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("situacao", ["cancelada", "denegada"])
+def test_gerar_estoque_de_entrada_manual_com_nota_cancelada_nao_ligada(
+    fiscal_config, manager_client, situacao
+):
+    from apps.fiscal.models import NFeEntrada
+
+    entrada = NFeEntrada.objects.create(chave_acesso=CHAVE, numero="123")
+    _nota(fiscal_config, situacao=situacao)  # cancelada antes do XML: sem ligação
+    r = manager_client.post(f"/api/v1/fiscal/nfe-entrada/{entrada.pk}/gerar-estoque/", {}, format="json")
+    assert r.status_code == 400
+
+
+@pytest.mark.django_db
 def test_entrada_duplicada_por_chave_e_recusada(fiscal_config, manager_client):
     from apps.fiscal.models import NFeEntrada
 
