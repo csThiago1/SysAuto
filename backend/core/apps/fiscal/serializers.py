@@ -11,7 +11,15 @@ from datetime import timedelta
 from django.utils import timezone
 from rest_framework import serializers
 
-from apps.fiscal.models import CertificadoDigital, FiscalDocument, NFeEntrada, NFeEntradaItem
+from apps.fiscal.models import (
+    CertificadoDigital,
+    EstadoDistribuicao,
+    EventoNotaRecebida,
+    FiscalDocument,
+    NFeEntrada,
+    NFeEntradaItem,
+    NotaRecebida,
+)
 
 
 class NFeEntradaItemSerializer(serializers.ModelSerializer):
@@ -429,21 +437,72 @@ class NfeInutilizacaoResponseSerializer(serializers.Serializer):
     created_at = serializers.DateTimeField()
 
 
-class NfeRecebidaSyncRequestSerializer(serializers.Serializer):
-    """Body de POST /fiscal/nfe-recebidas/sync/ — aguarda o download próprio da Receita."""
+class EventoNotaRecebidaSerializer(serializers.ModelSerializer):
+    """Evento (ciência, cancelamento...) de uma nota recebida."""
 
-    days = serializers.IntegerField(
-        required=False, default=30, help_text="Dias atrás pra buscar"
+    class Meta:
+        model = EventoNotaRecebida
+        fields = ["tp_evento", "descricao", "dh_evento", "protocolo"]
+        read_only_fields = fields
+
+
+class NotaRecebidaSerializer(serializers.ModelSerializer):
+    """Nota emitida contra um CNPJ do grupo (somente leitura)."""
+
+    manifestacao_label = serializers.CharField(source="get_manifestacao_display", read_only=True)
+    prazo_manifestacao = serializers.DateField(read_only=True)
+    nfe_entrada_id = serializers.UUIDField(read_only=True, allow_null=True)
+    eventos = EventoNotaRecebidaSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = NotaRecebida
+        fields = [
+            "id", "tipo", "ambiente", "empresa_cnpj", "chave", "numero", "serie",
+            "emitente_cnpj", "emitente_nome", "data_emissao", "data_autorizacao",
+            "valor_total", "situacao", "manifestacao", "manifestacao_label",
+            "manifestacao_em", "manifestacao_justificativa", "prazo_manifestacao",
+            "xml_completo", "nfe_entrada_id", "eventos",
+        ]
+        read_only_fields = fields
+
+
+class EstadoDistribuicaoSerializer(serializers.ModelSerializer):
+    """Controle de consulta (ultNSU e espera) por CNPJ/serviço."""
+
+    class Meta:
+        model = EstadoDistribuicao
+        fields = [
+            "cnpj", "servico", "ambiente", "ultima_consulta_em", "proxima_consulta_em",
+            "ultimo_cstat", "ultima_mensagem",
+        ]
+        read_only_fields = fields
+
+
+class SincronizarNotasRequestSerializer(serializers.Serializer):
+    """Body de POST /fiscal/notas-recebidas/sincronizar/."""
+
+    empresa_cnpj = serializers.RegexField(r"^\d{14}$", required=False)
+
+
+class ResultadoSincronizacaoSerializer(serializers.Serializer):
+    """Um ``ResultadoSincronizacao`` (dataclass) serializado."""
+
+    cnpj = serializers.CharField()
+    servico = serializers.CharField()
+    novos = serializers.IntegerField()
+    cstat = serializers.CharField(allow_blank=True)
+    mensagem = serializers.CharField(allow_blank=True)
+    proxima_consulta_em = serializers.DateTimeField(allow_null=True)
+    pulado = serializers.BooleanField()
+
+
+class ManifestarNotaRequestSerializer(serializers.Serializer):
+    """Body de POST /fiscal/notas-recebidas/{id}/manifestar/."""
+
+    evento = serializers.ChoiceField(
+        choices=["ciencia", "confirmacao", "desconhecimento", "nao_realizada"]
     )
-
-
-class NfeRecebidaManifestRequestSerializer(serializers.Serializer):
-    """Body de POST /fiscal/nfe-recebidas/{chave}/manifesto/."""
-
-    tipo_evento = serializers.ChoiceField(
-        choices=["confirmacao", "ciencia", "desconhecimento", "nao_realizada"],
-    )
-    justificativa = serializers.CharField(required=False)
+    justificativa = serializers.CharField(required=False, allow_blank=True, max_length=255)
 
 
 class ResumoFiscalResponseSerializer(serializers.Serializer):

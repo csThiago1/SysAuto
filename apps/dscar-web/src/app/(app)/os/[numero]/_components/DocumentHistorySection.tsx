@@ -51,7 +51,8 @@ export function DocumentHistorySection({ order }: Props) {
     (acc, doc) => {
       const key = doc.document_type
       if (!acc[key]) acc[key] = []
-      acc[key].push(doc)
+      // api.d.ts já traz tipos novos (checklist_*) que @paddock/types ainda não tem
+      acc[key].push(doc as DocumentGeneration)
       return acc
     },
     {},

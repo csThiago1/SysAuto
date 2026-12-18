@@ -101,3 +101,36 @@ def poll_fiscal_document(self, document_id: str, tenant_schema: str) -> dict:  #
         )
         return {"document_id": document_id, "status": doc.status}
 
+
+
+@shared_task(bind=True, max_retries=1)
+def sincronizar_notas_recebidas(self, tenant_schema: str) -> int:  # type: ignore[no-untyped-def]
+    """Baixa NF-e/NFS-e emitidas contra os CNPJs do grupo (e dá ciência automática).
+
+    Args:
+        tenant_schema: Schema do tenant (ex: "tenant_dscar").
+
+    Returns:
+        Quantidade de notas novas.
+    """
+    from django_tenants.utils import schema_context
+
+    from apps.fiscal.proprio.manifesto import sincronizar_empresas
+
+    with schema_context(tenant_schema):
+        resultados = sincronizar_empresas()
+    novos = sum(r.novos for r in resultados)
+    logger.info("[Fiscal] notas recebidas (%s): %d novas", tenant_schema, novos)
+    return novos
+
+
+@shared_task(bind=True, max_retries=1)
+def sincronizar_notas_recebidas_todos_tenants(self) -> None:  # type: ignore[no-untyped-def]
+    """Enfileira ``sincronizar_notas_recebidas`` por tenant (ponto de entrada do beat)."""
+    from apps.tenants.models import Company
+
+    schemas = Company.objects.filter(schema_name__startswith="tenant_").values_list(
+        "schema_name", flat=True
+    )
+    for schema in schemas:
+        sincronizar_notas_recebidas.delay(schema)

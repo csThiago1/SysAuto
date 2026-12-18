@@ -235,6 +235,11 @@ CELERY_TASK_ROUTES = {
 }
 
 CELERY_BEAT_SCHEDULE = {
+    # Fiscal — notas emitidas contra os CNPJs do grupo (Distribuição DF-e + ADN)
+    "fiscal-notas-recebidas": {
+        "task": "apps.fiscal.tasks.sincronizar_notas_recebidas_todos_tenants",
+        "schedule": crontab(minute=20),  # de hora em hora, :20
+    },
     # Módulo Contábil — tarefas periódicas
     "accounting-update-overdue": {
         "task": "apps.accounting.tasks.update_overdue_entries",

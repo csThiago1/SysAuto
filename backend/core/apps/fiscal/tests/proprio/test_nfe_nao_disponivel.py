@@ -1,4 +1,4 @@
-"""Sem emissor de terceiros: NF-e/NFC-e/recebidas respondem 400 sem chamada externa; faturamento segue."""
+"""Sem emissor de terceiros: NF-e/NFC-e respondem 400 sem chamada externa; faturamento segue."""
 from decimal import Decimal
 from typing import Any
 
@@ -10,7 +10,6 @@ from apps.fiscal.tests.proprio.test_provedor import _autorizada, _fixa_2026
 
 MSG_NFE = "Emissão de NF-e própria ainda não disponível."
 MSG_NFCE = "Emissão de NFC-e própria ainda não disponível."
-MSG_RECEBIDAS = "Download de NF-e recebidas pela Receita ainda não disponível."
 
 
 @pytest.fixture(autouse=True)
@@ -45,17 +44,8 @@ def test_nfe_manual_e_nfce_400(fiscal_config, admin_client):
 
 
 @pytest.mark.django_db
-def test_nfe_recebidas_e_inutilizacao_400(fiscal_config, admin_client):
+def test_inutilizacao_400(fiscal_config, admin_client):
     base = "/api/v1/fiscal/"
-    for url, metodo in [
-        ("nfe-recebidas/", "get"),
-        ("nfe-recebidas/sync/", "post"),
-        ("nfe-recebidas/" + "1" * 44 + "/manifesto/", "post"),
-        ("nfe-recebidas/" + "1" * 44 + "/file/xml/", "get"),
-    ]:
-        r = getattr(admin_client, metodo)(base + url)
-        assert r.status_code == 400, url
-        assert r.json() == {"detail": MSG_RECEBIDAS}, url
     r = admin_client.post(
         base + "nfe/inutilizacao/",
         {"serie": 1, "numero_inicial": 1, "numero_final": 2, "justificativa": "x" * 20},

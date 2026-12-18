@@ -1,6 +1,8 @@
 """Persistência do manifesto: NF-e e eventos recebidos pela Distribuição DF-e."""
 import logging
+from typing import TYPE_CHECKING
 
+from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import transaction
@@ -8,6 +10,7 @@ from django.utils import timezone
 
 from apps.fiscal.models import (
     EventoNotaRecebida,
+    FiscalConfigModel,
     NFeEntrada,
     NFeEntradaItem,
     NotaRecebida,
@@ -24,6 +27,9 @@ from apps.fiscal.proprio.leitura_recebidas import (
     ler_proc_nfe,
     ler_res_nfe,
 )
+
+if TYPE_CHECKING:
+    from apps.fiscal.proprio.distribuicao_nfe import ResultadoSincronizacao
 
 logger = logging.getLogger(__name__)
 
@@ -335,3 +341,48 @@ def importar_entrada(nota: NotaRecebida, dados: DadosNFe) -> NFeEntrada | None:
         nota.nfe_entrada = entrada
         nota.save(update_fields=["nfe_entrada", "updated_at"])
     return entrada
+
+
+def sincronizar_empresas(cnpj: str | None = None) -> list["ResultadoSincronizacao"]:
+    """Sincroniza NF-e (com ciência automática) e NFS-e de cada empresa com certificado.
+
+    Uma sessão mTLS por empresa, aberta e fechada aqui. Empresa sem certificado válido (ou
+    com falha inesperada) vira um resultado ``pulado`` com a mensagem e a seguinte segue.
+
+    Args:
+        cnpj: Só esta empresa; ``None`` = todas as ativas.
+    """
+    # Import tardio: estes módulos importam este (ciclo).
+    from apps.fiscal.proprio.certificado import CertificadoInvalido, certificado_do_emissor
+    from apps.fiscal.proprio.distribuicao_nfe import ResultadoSincronizacao, sincronizar_nfe
+    from apps.fiscal.proprio.distribuicao_nfse import sincronizar_nfse
+    from apps.fiscal.proprio.manifestacao import ciencia_automatica
+    from apps.fiscal.proprio.mtls import SessaoMtls
+
+    configs = FiscalConfigModel.objects.filter(is_active=True).order_by("cnpj")
+    if cnpj:
+        configs = configs.filter(cnpj=cnpj)
+    resultados: list[ResultadoSincronizacao] = []
+    for config in configs:
+        mtls = None
+        try:
+            mtls = SessaoMtls(certificado_do_emissor(config))
+            resultados.append(sincronizar_nfe(config, mtls.session))
+            if getattr(settings, "FISCAL_CIENCIA_AUTOMATICA", True):
+                ciencia_automatica(config, mtls.session)
+            resultados.append(sincronizar_nfse(config, mtls.session))
+        except CertificadoInvalido as exc:
+            resultados.append(
+                ResultadoSincronizacao(config.cnpj, "nfe", 0, "", str(exc), None, True)
+            )
+        except Exception as exc:  # noqa: BLE001 - uma empresa não derruba as outras
+            logger.error("Sincronização de notas recebidas falhou: %s", type(exc).__name__)
+            resultados.append(
+                ResultadoSincronizacao(
+                    config.cnpj, "nfe", 0, "", "Falha ao sincronizar; tente de novo.", None, True
+                )
+            )
+        finally:
+            if mtls is not None:
+                mtls.close()
+    return resultados

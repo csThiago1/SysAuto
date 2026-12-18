@@ -12,19 +12,17 @@ from apps.fiscal.views import (
     NfeEmitView,
     NfeInutilizacaoListView,
     NfeInutilizacaoView,
-    NfeRecebidaFileProxyView,
-    NfeRecebidaListView,
-    NfeRecebidaManifestView,
-    NfeRecebidaSyncView,
     NfseEmitManualView,
     NfseEmitView,
     NfseSubstituirView,
+    NotaRecebidaViewSet,
     ResumoFiscalView,
 )
 
 router = SimpleRouter()
 router.register(r"nfe-entrada", NFeEntradaViewSet, basename="nfe-entrada")
 router.register(r"certificados", CertificadoDigitalViewSet, basename="certificado")
+router.register(r"notas-recebidas", NotaRecebidaViewSet, basename="nota-recebida")
 router.register(r"documents", FiscalDocumentViewSet, basename="fiscal-document")
 
 urlpatterns = [
@@ -38,12 +36,6 @@ urlpatterns = [
     path("nfe/emit-manual/", NfeEmitManualView.as_view(), name="nfe-emit-manual"),
     # NFC-e: Cupom Fiscal Eletrônico (Modelo 65)
     path("nfce/emit/", NfceEmitView.as_view(), name="nfce-emit"),
-    # NF-e recebidas (manifestação de destinatário + download XML/DANFE)
-    path("nfe-recebidas/", NfeRecebidaListView.as_view(), name="nfe-recebidas-list"),
-    path("nfe-recebidas/sync/", NfeRecebidaSyncView.as_view(), name="nfe-recebidas-sync"),
-    path("nfe-recebidas/<str:chave>/manifesto/", NfeRecebidaManifestView.as_view(), name="nfe-recebidas-manifesto"),
-    # S4-T4: proxy XML/DANFE para NF-e recebidas
-    path("nfe-recebidas/<str:chave>/file/<str:file_type>/", NfeRecebidaFileProxyView.as_view(), name="nfe-recebida-file-proxy"),
     # PDF/XML do documento (storage)
     path("documents/<str:pk>/file/<str:file_type>/", FiscalFileProxyView.as_view(), name="fiscal-file-proxy"),
     # S3-T3: Inutilização de numeração NF-e

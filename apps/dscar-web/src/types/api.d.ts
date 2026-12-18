@@ -836,6 +836,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts-payable/documents/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Totais dos cartoes da lista, somados no banco sobre todos os titulos ativos.
+         *
+         *     GET /accounts-payable/documents/summary/
+         *
+         *     Args:
+         *         request: Request autenticado.
+         *
+         *     Returns:
+         *         Response com total_open, total_overdue, settled_this_month e due_today.
+         */
+        get: operations["accounts_payable_documents_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts-payable/suppliers/": {
         parameters: {
             query?: never;
@@ -899,18 +926,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * @description Gestao de titulos a receber.
-         *
-         *     list          GET  /accounts-receivable/documents/              → ReceivableDocumentListSerializer
-         *     retrieve      GET  /accounts-receivable/documents/{id}/         → ReceivableDocumentSerializer
-         *     create        POST /accounts-receivable/documents/              → CreateReceivableDocumentSerializer
-         *     update        PUT  /accounts-receivable/documents/{id}/         → 405 se status != 'open'
-         *     partial_update PATCH /accounts-receivable/documents/{id}/       → 405 se status != 'open'
-         *     destroy       DELETE /accounts-receivable/documents/{id}/       → 405 (usar cancel)
-         *     receive       POST /accounts-receivable/documents/{id}/receive/ → RecordReceiptSerializer
-         *     cancel        POST /accounts-receivable/documents/{id}/cancel/  → {"reason": "..."}
-         */
+        /** @description Lista paginada com número da OS, placa, veículo e seguradora (uma consulta por página). */
         get: operations["accounts_receivable_documents_list"];
         put?: never;
         /**
@@ -947,16 +963,31 @@ export interface paths {
          *     destroy       DELETE /accounts-receivable/documents/{id}/       → 405 (usar cancel)
          *     receive       POST /accounts-receivable/documents/{id}/receive/ → RecordReceiptSerializer
          *     cancel        POST /accounts-receivable/documents/{id}/cancel/  → {"reason": "..."}
+         *     receive-batch POST /accounts-receivable/documents/receive-batch/ → RecordReceiptBatchSerializer
+         *     reverse       POST /accounts-receivable/documents/{id}/receipts/{receipt_id}/reverse/
          */
         get: operations["accounts_receivable_documents_retrieve"];
-        /** @description Edicao permitida apenas para titulos em aberto. */
+        /** @description Edição só com saldo a receber (aberto, parcial ou vencido); PATCH passa por aqui. */
         put: operations["accounts_receivable_documents_update"];
         post?: never;
         /** @description DELETE desabilitado — use a acao cancel. */
         delete: operations["accounts_receivable_documents_destroy"];
         options?: never;
         head?: never;
-        /** @description Edicao parcial permitida apenas para titulos em aberto. */
+        /**
+         * @description Gestao de titulos a receber.
+         *
+         *     list          GET  /accounts-receivable/documents/              → ReceivableDocumentListSerializer
+         *     retrieve      GET  /accounts-receivable/documents/{id}/         → ReceivableDocumentSerializer
+         *     create        POST /accounts-receivable/documents/              → CreateReceivableDocumentSerializer
+         *     update        PUT  /accounts-receivable/documents/{id}/         → 405 se status != 'open'
+         *     partial_update PATCH /accounts-receivable/documents/{id}/       → 405 se status != 'open'
+         *     destroy       DELETE /accounts-receivable/documents/{id}/       → 405 (usar cancel)
+         *     receive       POST /accounts-receivable/documents/{id}/receive/ → RecordReceiptSerializer
+         *     cancel        POST /accounts-receivable/documents/{id}/cancel/  → {"reason": "..."}
+         *     receive-batch POST /accounts-receivable/documents/receive-batch/ → RecordReceiptBatchSerializer
+         *     reverse       POST /accounts-receivable/documents/{id}/receipts/{receipt_id}/reverse/
+         */
         patch: operations["accounts_receivable_documents_partial_update"];
         trace?: never;
     };
@@ -983,6 +1014,36 @@ export interface paths {
          *         Response com ReceivableDocumentSerializer do titulo cancelado.
          */
         post: operations["accounts_receivable_documents_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts-receivable/documents/{id}/receipts/{receipt_id}/reverse/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Estorna uma baixa do titulo (a baixa fica inativa, nunca apagada).
+         *
+         *     POST /accounts-receivable/documents/{id}/receipts/{receipt_id}/reverse/
+         *     Body: { "reason": "..." }
+         *
+         *     Args:
+         *         request: Request com o motivo do estorno.
+         *         pk: UUID do titulo a receber.
+         *         receipt_id: UUID da baixa, que precisa ser desse titulo.
+         *
+         *     Returns:
+         *         Response com ReceivableDocumentSerializer do titulo recalculado.
+         */
+        post: operations["accounts_receivable_documents_receipts_reverse_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1046,6 +1107,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts-receivable/documents/receive-batch/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Baixa varios titulos pelo saldo, numa transacao so (ou todos ou nenhum).
+         *
+         *     POST /accounts-receivable/documents/receive-batch/
+         *     Body: { document_ids, receipt_date, payment_method, bank_account, notes }
+         *
+         *     Args:
+         *         request: Request com os ids dos titulos e os dados comuns da baixa.
+         *
+         *     Returns:
+         *         Response com count, total, without_journal_entry e os recebimentos.
+         */
+        post: operations["accounts_receivable_documents_receive_batch_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts-receivable/documents/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Totais dos cartoes da lista, somados no banco sobre todos os titulos ativos.
+         *
+         *     GET /accounts-receivable/documents/summary/
+         *
+         *     Args:
+         *         request: Request autenticado.
+         *
+         *     Returns:
+         *         Response com total_open, total_overdue, settled_this_month e due_today.
+         */
+        get: operations["accounts_receivable_documents_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/dev-token/": {
         parameters: {
             query?: never;
@@ -1086,6 +1202,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/invites/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET pendentes · POST {role} → {id, token, role, expires_at}. O token só aparece aqui. */
+        get: operations["auth_invites_retrieve"];
+        put?: never;
+        /** @description GET pendentes · POST {role} → {id, token, role, expires_at}. O token só aparece aqui. */
+        post: operations["auth_invites_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/invites/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description DELETE → revoga (soft: marca revoked_at). */
+        delete: operations["auth_invites_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/invites/token/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET público: diz se o convite vale e para qual papel. */
+        get: operations["auth_invites_token_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/invites/token/{token}/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST público multipart: full_name, email, cpf, phone, password, cnh (opcional). */
+        post: operations["auth_invites_token_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login/": {
         parameters: {
             query?: never;
@@ -1097,6 +1282,23 @@ export interface paths {
         put?: never;
         /** @description Valida credenciais e retorna JWT par access/refresh. */
         post: operations["auth_login_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Revoga o refresh informado (idempotente). */
+        post: operations["auth_logout_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2034,6 +2236,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fiscal/certificados/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Lista os certificados ativos (sem segredos). */
+        get: operations["fiscal_certificados_list"];
+        put?: never;
+        /** @description Recebe o .pfx e a senha, valida e grava como o certificado ativo da empresa. */
+        post: operations["fiscal_certificados_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fiscal/documents/": {
         parameters: {
             query?: never;
@@ -2265,50 +2485,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fiscal/nfe-recebidas/{chave}/manifesto/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * @description Manifesta (ciência/confirmação/desconhecimento) de NF-e recebida.
-         *
-         *     POST /fiscal/nfe-recebidas/{chave}/manifesto/
-         *     Body: { "tipo_evento": "ciencia_operacao" | "confirmacao_operacao" | "desconhecimento_operacao" }
-         *     RBAC: MANAGER+
-         */
-        post: operations["fiscal_nfe_recebidas_manifesto_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/fiscal/nfe-recebidas/sync/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * @description POST /fiscal/nfe-recebidas/sync/
-         *     Busca NF-e recebidas na Focus e importa novas para o banco local.
-         *     RBAC: MANAGER+
-         */
-        post: operations["fiscal_nfe_recebidas_sync_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/fiscal/nfe/emit/": {
         parameters: {
             query?: never;
@@ -2457,6 +2633,99 @@ export interface paths {
          *     RBAC: ADMIN+
          */
         post: operations["fiscal_nfse_substituir_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fiscal/notas-recebidas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Notas emitidas contra os CNPJs do grupo: lista, estado, sincronização, manifestação.
+         *
+         *     Leitura (lista, estado, xml, pdf): CONSULTANT+. Sincronizar e manifestar: MANAGER+.
+         */
+        get: operations["fiscal_notas_recebidas_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fiscal/notas-recebidas/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Notas emitidas contra os CNPJs do grupo: lista, estado, sincronização, manifestação.
+         *
+         *     Leitura (lista, estado, xml, pdf): CONSULTANT+. Sincronizar e manifestar: MANAGER+.
+         */
+        get: operations["fiscal_notas_recebidas_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fiscal/notas-recebidas/{id}/manifestar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Manifestação do destinatário (sempre em nome do usuário logado). */
+        post: operations["fiscal_notas_recebidas_manifestar_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fiscal/notas-recebidas/estado/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Controle de consulta da Receita por CNPJ/serviço. */
+        get: operations["fiscal_notas_recebidas_estado_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fiscal/notas-recebidas/sincronizar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Consulta a Receita agora (síncrono; a tarefa horária é o caminho normal). */
+        post: operations["fiscal_notas_recebidas_sincronizar_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5277,12 +5546,18 @@ export interface paths {
         /**
          * @deprecated
          * @description Endpoint deprecated — fornecedores agora em /api/v1/persons/?role=SUPPLIER.
+         *
+         *     Sem o PermissionsByActionMixin: ele ignorava permission_classes=[] e respondia 403 no lugar
+         *     do 410 que o schema documenta.
          */
         get: operations["pricing_catalog_fornecedores_list"];
         put?: never;
         /**
          * @deprecated
          * @description Endpoint deprecated — fornecedores agora em /api/v1/persons/?role=SUPPLIER.
+         *
+         *     Sem o PermissionsByActionMixin: ele ignorava permission_classes=[] e respondia 403 no lugar
+         *     do 410 que o schema documenta.
          */
         post: operations["pricing_catalog_fornecedores_create"];
         delete?: never;
@@ -5301,17 +5576,26 @@ export interface paths {
         /**
          * @deprecated
          * @description Endpoint deprecated — fornecedores agora em /api/v1/persons/?role=SUPPLIER.
+         *
+         *     Sem o PermissionsByActionMixin: ele ignorava permission_classes=[] e respondia 403 no lugar
+         *     do 410 que o schema documenta.
          */
         get: operations["pricing_catalog_fornecedores_retrieve"];
         /**
          * @deprecated
          * @description Endpoint deprecated — fornecedores agora em /api/v1/persons/?role=SUPPLIER.
+         *
+         *     Sem o PermissionsByActionMixin: ele ignorava permission_classes=[] e respondia 403 no lugar
+         *     do 410 que o schema documenta.
          */
         put: operations["pricing_catalog_fornecedores_update"];
         post?: never;
         /**
          * @deprecated
          * @description Endpoint deprecated — fornecedores agora em /api/v1/persons/?role=SUPPLIER.
+         *
+         *     Sem o PermissionsByActionMixin: ele ignorava permission_classes=[] e respondia 403 no lugar
+         *     do 410 que o schema documenta.
          */
         delete: operations["pricing_catalog_fornecedores_destroy"];
         options?: never;
@@ -5319,6 +5603,9 @@ export interface paths {
         /**
          * @deprecated
          * @description Endpoint deprecated — fornecedores agora em /api/v1/persons/?role=SUPPLIER.
+         *
+         *     Sem o PermissionsByActionMixin: ele ignorava permission_classes=[] e respondia 403 no lugar
+         *     do 410 que o schema documenta.
          */
         patch: operations["pricing_catalog_fornecedores_partial_update"];
         trace?: never;
@@ -6590,6 +6877,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/checklist-confirm/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_checklist_confirm_retrieve"];
+        put?: never;
+        post: operations["public_checklist_confirm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/checklist-confirm/{token}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Serve o PDF pelo token: vence, é usado ou reaberto junto com o link. */
+        get: operations["public_checklist_confirm_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchasing/aprovacoes/": {
         parameters: {
             query?: never;
@@ -7265,6 +7585,23 @@ export interface paths {
         put?: never;
         /** @description POST /orcamentos/{id}/recusar/ — marca como recusado (MANAGER+). */
         post: operations["quotes_orcamentos_recusar_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/realtime/ticket/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Emite o ticket do usuário logado, preso ao tenant da requisição. */
+        get: operations["realtime_ticket_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8110,6 +8447,247 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/service-orders/{service_order_pk}/belongings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base: escopo pela OS da URL, leitura os.view, escrita os.edit. */
+        get: operations["service_orders_belongings_list"];
+        put?: never;
+        /** @description Base: escopo pela OS da URL, leitura os.view, escrita os.edit. */
+        post: operations["service_orders_belongings_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-orders/{service_order_pk}/belongings/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Base: escopo pela OS da URL, leitura os.view, escrita os.edit. */
+        patch: operations["service_orders_belongings_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/service-orders/{service_order_pk}/belongings/{id}/return/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base: escopo pela OS da URL, leitura os.view, escrita os.edit. */
+        post: operations["service_orders_belongings_return_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-orders/{service_order_pk}/checklist-damages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base: escopo pela OS da URL, leitura os.view, escrita os.edit. */
+        get: operations["service_orders_checklist_damages_list"];
+        put?: never;
+        /** @description Base: escopo pela OS da URL, leitura os.view, escrita os.edit. */
+        post: operations["service_orders_checklist_damages_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-orders/{service_order_pk}/checklist-damages/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Base: escopo pela OS da URL, leitura os.view, escrita os.edit. */
+        patch: operations["service_orders_checklist_damages_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/service-orders/{service_order_pk}/checklist-damages/{id}/deactivate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base: escopo pela OS da URL, leitura os.view, escrita os.edit. */
+        post: operations["service_orders_checklist_damages_deactivate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-orders/{service_order_pk}/checklist/{checklist_type}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base: `checklist_type` da URL só aceita `entrada`; leitura os.view, escrita os.edit. */
+        get: operations["service_orders_checklist_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Base: `checklist_type` da URL só aceita `entrada`; leitura os.view, escrita os.edit. */
+        patch: operations["service_orders_checklist_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/service-orders/{service_order_pk}/checklist/{checklist_type}/finalize/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base: `checklist_type` da URL só aceita `entrada`; leitura os.view, escrita os.edit. */
+        post: operations["service_orders_checklist_finalize_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-orders/{service_order_pk}/checklist/{checklist_type}/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Checklists finalizados de outras OS da mesma placa, mais recentes primeiro. */
+        get: operations["service_orders_checklist_history_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-orders/{service_order_pk}/checklist/{checklist_type}/reopen/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base: `checklist_type` da URL só aceita `entrada`; leitura os.view, escrita os.edit. */
+        post: operations["service_orders_checklist_reopen_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-orders/{service_order_pk}/checklist/{checklist_type}/send-remote/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gera o link de aceite remoto → `{url, whatsapp_url}`. */
+        post: operations["service_orders_checklist_send_remote_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-orders/{service_order_pk}/checklist/{checklist_type}/sign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Assinatura presencial (iPad). */
+        post: operations["service_orders_checklist_sign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-orders/{service_order_pk}/checklist/budget-match/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Refaz o cruzamento com o orçamento → `{inside, outside, unmapped}`. */
+        post: operations["service_orders_checklist_budget_match_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-orders/{service_order_pk}/checklist/budget-match/report/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description PDF do cruzamento, separado do checklist assinado (que nunca muda) → `{pdf_url}`. */
+        post: operations["service_orders_checklist_budget_match_report_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/service-orders/{service_order_pk}/payments/": {
         parameters: {
             query?: never;
@@ -8162,6 +8740,24 @@ export interface paths {
         get: operations["service_orders_calendar_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-orders/checklist/panel-rules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Dicionário de peças. POST: upsert manual por pattern e recruza a OS informada. */
+        get: operations["service_orders_checklist_panel_rules_retrieve"];
+        put?: never;
+        /** @description Dicionário de peças. POST: upsert manual por pattern e recruza a OS informada. */
+        post: operations["service_orders_checklist_panel_rules_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8955,9 +9551,12 @@ export interface components {
          *     * `labor_updated` - Serviço Editado
          *     * `invoice_issued` - NF Emitida
          *     * `document_generated` - Documento Gerado
+         *     * `checklist_finalized` - Checklist Finalizado
+         *     * `checklist_reopened` - Checklist Reaberto
+         *     * `checklist_signed` - Checklist Assinado
          * @enum {string}
          */
-        ActivityTypeEnum: "created" | "status_changed" | "updated" | "customer_updated" | "vehicle_updated" | "schedule_updated" | "insurer_updated" | "reminder" | "file_upload" | "file_deleted" | "note_added" | "budget_snapshot" | "cilia_import" | "delivery" | "part_added" | "part_removed" | "part_updated" | "labor_added" | "labor_removed" | "labor_updated" | "invoice_issued" | "document_generated";
+        ActivityTypeEnum: "created" | "status_changed" | "updated" | "customer_updated" | "vehicle_updated" | "schedule_updated" | "insurer_updated" | "reminder" | "file_upload" | "file_deleted" | "note_added" | "budget_snapshot" | "cilia_import" | "delivery" | "part_added" | "part_removed" | "part_updated" | "labor_added" | "labor_removed" | "labor_updated" | "invoice_issued" | "document_generated" | "checklist_finalized" | "checklist_reopened" | "checklist_signed";
         /**
          * @description * `PRINCIPAL` - Principal
          *     * `COBRANCA` - Cobrança
@@ -9287,6 +9886,12 @@ export interface components {
          * @enum {string}
          */
         AllowanceTypeEnum: "food" | "meal" | "transport" | "fuel" | "health" | "dental" | "other";
+        /**
+         * @description * `homologacao` - Homologação
+         *     * `producao` - Produção
+         * @enum {string}
+         */
+        AmbienteEnum: "homologacao" | "producao";
         /** @description Serializer para leitura de apontamentos. */
         Apontamento: {
             /** Format: uuid */
@@ -9649,11 +10254,17 @@ export interface components {
         /** @description Documentação OpenAPI — issue do preflight de faturamento. */
         BillingValidationIssue: {
             code: string;
-            severity: components["schemas"]["SeverityEnum"];
+            severity: components["schemas"]["BillingValidationIssueSeverityEnum"];
             message: string;
             person_id: number;
             parts: components["schemas"]["BillingValidationPart"][];
         };
+        /**
+         * @description * `error` - error
+         *     * `warning` - warning
+         * @enum {string}
+         */
+        BillingValidationIssueSeverityEnum: "error" | "warning";
         /** @description Documentação OpenAPI — peça com NCM inválido no preflight. */
         BillingValidationPart: {
             part_id: string;
@@ -9765,6 +10376,13 @@ export interface components {
          * @enum {string}
          */
         BucketEnum: "IMPACTO" | "SEM_COBERTURA" | "SOB_ANALISE";
+        /**
+         * @description * `no_orcamento` - No orçamento
+         *     * `fora_do_orcamento` - Fora do orçamento
+         *     * `sem_orcamento` - Sem orçamento
+         * @enum {string}
+         */
+        BudgetMatchEnum: "no_orcamento" | "fora_do_orcamento" | "sem_orcamento";
         BudgetRead: {
             readonly id: number;
             number: string;
@@ -10631,6 +11249,14 @@ export interface components {
             is_active?: boolean;
         };
         /**
+         * @description * `services` - Serviços
+         *     * `parts` - Peças
+         *     * `deductible` - Franquia
+         *     * `full` - Total da OS
+         * @enum {string}
+         */
+        Category0baEnum: "services" | "parts" | "deductible" | "full";
+        /**
          * @description * `funilaria` - Funilaria / Chapeação
          *     * `pintura` - Pintura
          *     * `mecanica` - Mecânica
@@ -10643,6 +11269,19 @@ export interface components {
          * @enum {string}
          */
         Category48eEnum: "funilaria" | "pintura" | "mecanica" | "eletrica" | "estetica" | "alinhamento" | "revisao" | "lavagem" | "outros";
+        /** @description Saída do certificado A1: nunca inclui ``pfx`` nem ``senha``. */
+        CertificadoDigital: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly empresa_id: string;
+            readonly titular_cnpj: string;
+            readonly titular_nome: string;
+            /** Format: date-time */
+            readonly valido_de: string;
+            /** Format: date-time */
+            readonly valido_ate: string;
+        };
         /**
          * @description * `task` - Tarefa interna
          *     * `whatsapp` - WhatsApp
@@ -10801,6 +11440,43 @@ export interface components {
             /** @description Retorna filhos da conta de forma recursiva. */
             readonly children: unknown[];
         };
+        /** @description Dano do checklist. Fotos entram por `photo_ids` ou `photo_client_uuids`. */
+        ChecklistDamage: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly number: number;
+            panel_key: components["schemas"]["PanelKeyEnum"];
+            damage_type: components["schemas"]["DamageTypeEnum"];
+            severity: components["schemas"]["ChecklistDamageSeverityEnum"];
+            relation: components["schemas"]["RelationEnum"];
+            /** @description Ponto no modelo 3D */
+            point: unknown;
+            notes: string;
+            readonly photos: components["schemas"]["_PhotoRef"][];
+            readonly budget_match: components["schemas"]["BudgetMatchEnum"];
+            readonly matched_budget_items: unknown;
+            client_uuid: string | null;
+        };
+        /** @description Dano do checklist. Fotos entram por `photo_ids` ou `photo_client_uuids`. */
+        ChecklistDamageRequest: {
+            panel_key: components["schemas"]["PanelKeyEnum"];
+            damage_type: components["schemas"]["DamageTypeEnum"];
+            severity: components["schemas"]["ChecklistDamageSeverityEnum"];
+            relation?: components["schemas"]["RelationEnum"];
+            /** @description Ponto no modelo 3D */
+            point?: unknown;
+            notes?: string;
+            photo_ids?: string[];
+            photo_client_uuids?: string[];
+            client_uuid?: string | null;
+        };
+        /**
+         * @description * `leve` - Leve
+         *     * `moderada` - Moderada
+         *     * `grave` - Grave
+         * @enum {string}
+         */
+        ChecklistDamageSeverityEnum: "leve" | "moderada" | "grave";
         /** @description Serializer para leitura e escrita de itens de checklist. */
         ChecklistItem: {
             /** Format: uuid */
@@ -11174,6 +11850,8 @@ export interface components {
         };
         /** @description Serializer de escrita para criacao de titulo a pagar. */
         CreatePayableDocument: {
+            /** Format: uuid */
+            empresa_id: string | null;
             supplier_id: number;
             description: string;
             /** Format: decimal */
@@ -11203,6 +11881,8 @@ export interface components {
         CreatePayableDocumentOriginEnum: "MAN" | "FOLHA" | "NFE_E" | "AUTO";
         /** @description Serializer de escrita para criacao de titulo a pagar. */
         CreatePayableDocumentRequest: {
+            /** Format: uuid */
+            empresa_id?: string | null;
             supplier_id: number;
             description: string;
             /** Format: decimal */
@@ -11224,6 +11904,8 @@ export interface components {
         };
         /** @description Serializer de escrita para criacao de titulo a receber. */
         CreateReceivableDocument: {
+            /** Format: uuid */
+            empresa_id: string | null;
             /** Format: uuid */
             customer_id: string;
             customer_name: string;
@@ -11256,6 +11938,8 @@ export interface components {
         CreateReceivableDocumentOriginEnum: "MAN" | "OS" | "NFE" | "NFCE" | "NFSE";
         /** @description Serializer de escrita para criacao de titulo a receber. */
         CreateReceivableDocumentRequest: {
+            /** Format: uuid */
+            empresa_id?: string | null;
             /** Format: uuid */
             customer_id: string;
             customer_name: string;
@@ -11330,6 +12014,26 @@ export interface components {
             motivo?: string;
             is_active?: boolean;
         };
+        /** @description Pertence do cliente. Foto entra por `photo_id` ou `photo_client_uuid`. */
+        CustomerBelonging: {
+            /** Format: uuid */
+            readonly id: string;
+            description: string;
+            readonly photo: components["schemas"]["_PhotoRef"] | null;
+            /** Format: date-time */
+            readonly returned_at: string | null;
+            /** Format: uuid */
+            readonly returned_by: string;
+            client_uuid: string | null;
+        };
+        /** @description Pertence do cliente. Foto entra por `photo_id` ou `photo_client_uuid`. */
+        CustomerBelongingRequest: {
+            description: string;
+            /** Format: uuid */
+            photo_id?: string | null;
+            photo_client_uuid?: string | null;
+            client_uuid?: string | null;
+        };
         /**
          * @description Snapshot resumido do perfil de cliente do usuário.
          *     Retornado apenas quando o GlobalUser tem UnifiedCustomer vinculado.
@@ -11338,8 +12042,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
-            /** @description Retorna telefone mascarado: (**) *****-XXXX. */
-            readonly phone_masked: string;
+            phone: string;
             /** @description Retorna CPF mascarado: ***.***.***-XX. */
             readonly cpf_masked: string;
         };
@@ -11349,6 +12052,17 @@ export interface components {
          * @enum {string}
          */
         CustomerTypeEnum: "insurer" | "private";
+        /**
+         * @description * `amassado` - Amassado
+         *     * `risco` - Risco
+         *     * `trinca` - Trinca
+         *     * `quebra` - Quebra
+         *     * `corrosao` - Corrosão
+         *     * `pintura` - Pintura
+         *     * `faltando` - Faltando
+         * @enum {string}
+         */
+        DamageTypeEnum: "amassado" | "risco" | "trinca" | "quebra" | "corrosao" | "pintura" | "faltando";
         /** @description Serializer para dashboard de compras. */
         DashboardCompras: {
             solicitados: number;
@@ -11606,7 +12320,7 @@ export interface components {
         DocumentGeneration: {
             /** Format: uuid */
             readonly id: string;
-            readonly document_type: components["schemas"]["DocumentType5c8Enum"];
+            readonly document_type: components["schemas"]["DocumentType0f8Enum"];
             readonly document_type_display: string;
             readonly version: number;
             /** Format: uuid */
@@ -11628,13 +12342,24 @@ export interface components {
         DocumentSnapshot: {
             /** Format: uuid */
             readonly id: string;
-            readonly document_type: components["schemas"]["DocumentType5c8Enum"];
+            readonly document_type: components["schemas"]["DocumentType0f8Enum"];
             readonly version: number;
             /** @description Dados completos no momento da geração. Permite regerar PDF idêntico. */
             readonly data_snapshot: unknown;
             /** Format: date-time */
             readonly created_at: string;
         };
+        /**
+         * @description * `os_report` - Ordem de Serviço
+         *     * `os_cliente` - OS com valores (cliente)
+         *     * `warranty` - Termo de Garantia
+         *     * `settlement` - Termo de Quitação
+         *     * `receipt` - Recibo de Pagamento
+         *     * `checklist_entrada` - Checklist de Entrada
+         *     * `checklist_cruzamento` - Cruzamento Checklist x Orçamento
+         * @enum {string}
+         */
+        DocumentType0f8Enum: "os_report" | "os_cliente" | "warranty" | "settlement" | "receipt" | "checklist_entrada" | "checklist_cruzamento";
         /**
          * @description * `BUDGET_APPROVAL` - Aprovação de Orçamento
          *     * `OS_OPEN` - Recepção do Veículo
@@ -11645,14 +12370,6 @@ export interface components {
          * @enum {string}
          */
         DocumentType4feEnum: "BUDGET_APPROVAL" | "OS_OPEN" | "OS_DELIVERY" | "COMPLEMENT_APPROVAL" | "INSURANCE_ACCEPTANCE" | "VISTORIA_ENTRADA";
-        /**
-         * @description * `os_report` - Ordem de Serviço
-         *     * `warranty` - Termo de Garantia
-         *     * `settlement` - Termo de Quitação
-         *     * `receipt` - Recibo de Pagamento
-         * @enum {string}
-         */
-        DocumentType5c8Enum: "os_report" | "warranty" | "settlement" | "receipt";
         /**
          * @description * `nfe` - NF-e (produto B2B)
          *     * `nfce` - NFC-e (consumidor)
@@ -12334,6 +13051,16 @@ export interface components {
             razao_social: string;
             /** Inscrição estadual */
             inscricao_estadual: string;
+            /**
+             * Padrão para seguradora
+             * @description CNPJ sugerido ao faturar para a seguradora (sinistro).
+             */
+            padrao_seguradora: boolean;
+            /**
+             * Padrão para particular
+             * @description CNPJ sugerido ao faturar para o cliente (franquia, serviço particular).
+             */
+            padrao_particular: boolean;
             is_active: boolean;
             /** Format: date-time */
             readonly created_at: string;
@@ -12346,6 +13073,16 @@ export interface components {
             razao_social: string;
             /** Inscrição estadual */
             inscricao_estadual?: string;
+            /**
+             * Padrão para seguradora
+             * @description CNPJ sugerido ao faturar para a seguradora (sinistro).
+             */
+            padrao_seguradora?: boolean;
+            /**
+             * Padrão para particular
+             * @description CNPJ sugerido ao faturar para o cliente (franquia, serviço particular).
+             */
+            padrao_particular?: boolean;
             is_active?: boolean;
         };
         EnquadramentoFaltante: {
@@ -12477,6 +13214,18 @@ export interface components {
          * @enum {string}
          */
         EnvironmentEnum: "homologacao" | "producao";
+        /** @description Controle de consulta (ultNSU e espera) por CNPJ/serviço. */
+        EstadoDistribuicao: {
+            readonly cnpj: string;
+            readonly servico: components["schemas"]["ServicoEnum"];
+            readonly ambiente: components["schemas"]["AmbienteEnum"];
+            /** Format: date-time */
+            readonly ultima_consulta_em: string | null;
+            /** Format: date-time */
+            readonly proxima_consulta_em: string | null;
+            readonly ultimo_cstat: string;
+            readonly ultima_mensagem: string;
+        };
         /**
          * @description * `STATUS_CHANGE` - Mudança de status
          *     * `AUTO_TRANSITION` - Transição automática
@@ -12501,6 +13250,22 @@ export interface components {
          * @enum {string}
          */
         EventTypeEnum: "STATUS_CHANGE" | "AUTO_TRANSITION" | "VERSION_CREATED" | "VERSION_APPROVED" | "VERSION_REJECTED" | "ITEM_ADDED" | "ITEM_REMOVED" | "ITEM_EDITED" | "IMPORT_RECEIVED" | "PARECER_ADDED" | "PHOTO_UPLOADED" | "PHOTO_REMOVED" | "PAYMENT_RECORDED" | "FISCAL_ISSUED" | "SIGNATURE_CAPTURED" | "BUDGET_LINKED" | "COMPLEMENT_ADDED" | "OVERRIDE_REQUESTED" | "OVERRIDE_APPROVED" | "OVERRIDE_REJECTED";
+        /**
+         * @description * `ciencia` - ciencia
+         *     * `confirmacao` - confirmacao
+         *     * `desconhecimento` - desconhecimento
+         *     * `nao_realizada` - nao_realizada
+         * @enum {string}
+         */
+        EventoEnum: "ciencia" | "confirmacao" | "desconhecimento" | "nao_realizada";
+        /** @description Evento (ciência, cancelamento...) de uma nota recebida. */
+        EventoNotaRecebida: {
+            readonly tp_evento: string;
+            readonly descricao: string;
+            /** Format: date-time */
+            readonly dh_evento: string | null;
+            readonly protocolo: string;
+        };
         /**
          * @description Serializer compacto para perito (Person + role=EXPERT).
          *
@@ -12699,7 +13464,7 @@ export interface components {
             readonly id: string;
             readonly document_type: components["schemas"]["DocumentType721Enum"];
             readonly status: components["schemas"]["Status371Enum"];
-            /** @description Ref de idempotência enviada à Focus. */
+            /** @description Ref de idempotência da emissão. */
             readonly ref: string | null;
             /** Format: uuid */
             readonly service_order: string | null;
@@ -12733,7 +13498,7 @@ export interface components {
             readonly id: string;
             readonly document_type: components["schemas"]["DocumentType721Enum"];
             readonly status: components["schemas"]["Status371Enum"];
-            /** @description Ref de idempotência enviada à Focus. */
+            /** @description Ref de idempotência da emissão. */
             readonly ref: string | null;
             readonly environment: components["schemas"]["EnvironmentEnum"];
             /** Format: uuid */
@@ -13061,8 +13826,17 @@ export interface components {
          * @enum {string}
          */
         GenderEnum: "M" | "F" | "N";
+        /**
+         * @description * `os_report` - Ordem de Serviço
+         *     * `os_cliente` - OS com valores (cliente)
+         *     * `warranty` - Termo de Garantia
+         *     * `settlement` - Termo de Quitação
+         *     * `receipt` - Recibo de Pagamento
+         * @enum {string}
+         */
+        GenerateDocumentDocumentTypeEnum: "os_report" | "os_cliente" | "warranty" | "settlement" | "receipt";
         GenerateDocumentRequest: {
-            document_type: components["schemas"]["DocumentType5c8Enum"];
+            document_type: components["schemas"]["GenerateDocumentDocumentTypeEnum"];
             /** Format: uuid */
             receivable_id?: string | null;
             data: unknown;
@@ -14266,6 +15040,20 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        /**
+         * @description * `sem` - Sem manifestação
+         *     * `ciencia` - Ciência da operação
+         *     * `confirmada` - Operação confirmada
+         *     * `desconhecida` - Operação desconhecida
+         *     * `nao_realizada` - Operação não realizada
+         * @enum {string}
+         */
+        ManifestacaoEnum: "sem" | "ciencia" | "confirmada" | "desconhecida" | "nao_realizada";
+        /** @description Body de POST /fiscal/notas-recebidas/{id}/manifestar/. */
+        ManifestarNotaRequestRequest: {
+            evento: components["schemas"]["EventoEnum"];
+            justificativa?: string;
+        };
         /** @description Item individual de uma NFS-e manual. */
         ManualItemInputRequest: {
             descricao: string;
@@ -14840,19 +15628,6 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
-        /** @description Body de POST /fiscal/nfe-recebidas/{chave}/manifesto/. */
-        NfeRecebidaManifestRequestRequest: {
-            tipo_evento: components["schemas"]["TipoEventoEnum"];
-            justificativa?: string;
-        };
-        /** @description Body de POST /fiscal/nfe-recebidas/sync/ — força sync com Focus. */
-        NfeRecebidaSyncRequestRequest: {
-            /**
-             * @description Dias atrás pra buscar
-             * @default 30
-             */
-            days?: number;
-        };
         /** @description Body de POST /fiscal/nfse/emit/ — emite NFS-e a partir de uma OS. */
         NfseEmitRequestRequest: {
             /** Format: uuid */
@@ -14898,6 +15673,37 @@ export interface components {
             profundidade_cm?: number | null;
             ordem?: number;
             is_active?: boolean;
+        };
+        /** @description Nota emitida contra um CNPJ do grupo (somente leitura). */
+        NotaRecebida: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly tipo: components["schemas"]["TipoDcdEnum"];
+            readonly ambiente: components["schemas"]["AmbienteEnum"];
+            readonly empresa_cnpj: string;
+            readonly chave: string;
+            readonly numero: string;
+            readonly serie: string;
+            readonly emitente_cnpj: string;
+            readonly emitente_nome: string;
+            /** Format: date-time */
+            readonly data_emissao: string | null;
+            /** Format: date-time */
+            readonly data_autorizacao: string | null;
+            /** Format: decimal */
+            readonly valor_total: string;
+            readonly situacao: components["schemas"]["SituacaoEnum"];
+            readonly manifestacao: components["schemas"]["ManifestacaoEnum"];
+            readonly manifestacao_label: string;
+            /** Format: date-time */
+            readonly manifestacao_em: string | null;
+            readonly manifestacao_justificativa: string;
+            /** Format: date */
+            readonly prazo_manifestacao: string;
+            readonly xml_completo: boolean;
+            /** Format: uuid */
+            readonly nfe_entrada_id: string | null;
+            readonly eventos: components["schemas"]["EventoNotaRecebida"][];
         };
         NotificationPreference: {
             os_status_changes: boolean;
@@ -15804,6 +16610,21 @@ export interface components {
             previous: string | null;
             results: components["schemas"]["CategoriaTamanho"][];
         };
+        PaginatedCertificadoDigitalList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous: string | null;
+            results: components["schemas"]["CertificadoDigital"][];
+        };
         PaginatedChartOfAccountListList: {
             /** @example 123 */
             count: number;
@@ -15818,6 +16639,21 @@ export interface components {
              */
             previous: string | null;
             results: components["schemas"]["ChartOfAccountList"][];
+        };
+        PaginatedChecklistDamageList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous: string | null;
+            results: components["schemas"]["ChecklistDamage"][];
         };
         PaginatedChecklistItemList: {
             /** @example 123 */
@@ -15908,6 +16744,21 @@ export interface components {
              */
             previous: string | null;
             results: components["schemas"]["CustoHoraFallback"][];
+        };
+        PaginatedCustomerBelongingList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous: string | null;
+            results: components["schemas"]["CustomerBelonging"][];
         };
         PaginatedDeductionList: {
             /** @example 123 */
@@ -16329,6 +17180,21 @@ export interface components {
             previous: string | null;
             results: components["schemas"]["Nivel"][];
         };
+        PaginatedNotaRecebidaList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous: string | null;
+            results: components["schemas"]["NotaRecebida"][];
+        };
         PaginatedOrcamentoListList: {
             /** @example 123 */
             count: number;
@@ -16643,6 +17509,21 @@ export interface components {
              */
             previous: string | null;
             results: components["schemas"]["RespostaCotacao"][];
+        };
+        PaginatedResultadoSincronizacaoList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous: string | null;
+            results: components["schemas"]["ResultadoSincronizacao"][];
         };
         PaginatedRoleList: {
             /** @example 123 */
@@ -17094,6 +17975,42 @@ export interface components {
             previous: string | null;
             results: components["schemas"]["WorkSchedule"][];
         };
+        /**
+         * @description * `parachoque_diant` - Para-choque dianteiro
+         *     * `parachoque_tras` - Para-choque traseiro
+         *     * `capo` - Capô
+         *     * `teto` - Teto
+         *     * `tampa_tras` - Tampa traseira
+         *     * `cacamba` - Caçamba
+         *     * `paralama_diant_e` - Para-lama dianteiro esquerdo
+         *     * `paralama_diant_d` - Para-lama dianteiro direito
+         *     * `lateral_tras_e` - Lateral traseira esquerda
+         *     * `lateral_tras_d` - Lateral traseira direita
+         *     * `porta_diant_e` - Porta dianteira esquerda
+         *     * `porta_diant_d` - Porta dianteira direita
+         *     * `porta_tras_e` - Porta traseira esquerda
+         *     * `porta_tras_d` - Porta traseira direita
+         *     * `porta_lateral_corredica` - Porta lateral corrediça
+         *     * `retrovisor_e` - Retrovisor esquerdo
+         *     * `retrovisor_d` - Retrovisor direito
+         *     * `soleira_e` - Soleira esquerda
+         *     * `soleira_d` - Soleira direita
+         *     * `coluna_a_e` - Coluna A esquerda
+         *     * `coluna_a_d` - Coluna A direita
+         *     * `parabrisa` - Para-brisa
+         *     * `vidro_tras` - Vidro traseiro
+         *     * `farol_e` - Farol esquerdo
+         *     * `farol_d` - Farol direito
+         *     * `lanterna_e` - Lanterna esquerda
+         *     * `lanterna_d` - Lanterna direita
+         *     * `grade` - Grade
+         *     * `roda_diant_e` - Roda dianteira esquerda
+         *     * `roda_diant_d` - Roda dianteira direita
+         *     * `roda_tras_e` - Roda traseira esquerda
+         *     * `roda_tras_d` - Roda traseira direita
+         * @enum {string}
+         */
+        PanelKeyEnum: "parachoque_diant" | "parachoque_tras" | "capo" | "teto" | "tampa_tras" | "cacamba" | "paralama_diant_e" | "paralama_diant_d" | "lateral_tras_e" | "lateral_tras_d" | "porta_diant_e" | "porta_diant_d" | "porta_tras_e" | "porta_tras_d" | "porta_lateral_corredica" | "retrovisor_e" | "retrovisor_d" | "soleira_e" | "soleira_d" | "coluna_a_e" | "coluna_a_d" | "parabrisa" | "vidro_tras" | "farol_e" | "farol_d" | "lanterna_e" | "lanterna_d" | "grade" | "roda_diant_e" | "roda_diant_d" | "roda_tras_e" | "roda_tras_d";
         /** @description Serializer para ParametroCustoHora — encargos sobre salário bruto. */
         ParametroCustoHora: {
             /** Format: uuid */
@@ -17765,6 +18682,19 @@ export interface components {
             /** Aceita centro de custo */
             accepts_cost_center?: boolean;
         };
+        /** @description Dano do checklist. Fotos entram por `photo_ids` ou `photo_client_uuids`. */
+        PatchedChecklistDamageRequest: {
+            panel_key?: components["schemas"]["PanelKeyEnum"];
+            damage_type?: components["schemas"]["DamageTypeEnum"];
+            severity?: components["schemas"]["ChecklistDamageSeverityEnum"];
+            relation?: components["schemas"]["RelationEnum"];
+            /** @description Ponto no modelo 3D */
+            point?: unknown;
+            notes?: string;
+            photo_ids?: string[];
+            photo_client_uuids?: string[];
+            client_uuid?: string | null;
+        };
         /** @description Serializer para listagem de contagens. */
         PatchedContagemInventarioRequest: {
             tipo?: components["schemas"]["Tipo046Enum"];
@@ -17821,6 +18751,14 @@ export interface components {
             /** @description Razão para uso do fallback (ex: 'aguardando integração RH'). */
             motivo?: string;
             is_active?: boolean;
+        };
+        /** @description Pertence do cliente. Foto entra por `photo_id` ou `photo_client_uuid`. */
+        PatchedCustomerBelongingRequest: {
+            description?: string;
+            /** Format: uuid */
+            photo_id?: string | null;
+            photo_client_uuid?: string | null;
+            client_uuid?: string | null;
         };
         /** @description Serializer de detalhe — todos os campos para create/retrieve/update. */
         PatchedDespesaRecorrenteRequest: {
@@ -17944,6 +18882,16 @@ export interface components {
             razao_social?: string;
             /** Inscrição estadual */
             inscricao_estadual?: string;
+            /**
+             * Padrão para seguradora
+             * @description CNPJ sugerido ao faturar para a seguradora (sinistro).
+             */
+            padrao_seguradora?: boolean;
+            /**
+             * Padrão para particular
+             * @description CNPJ sugerido ao faturar para o cliente (franquia, serviço particular).
+             */
+            padrao_particular?: boolean;
             is_active?: boolean;
         };
         PatchedEnquadramentoVeiculoRequest: {
@@ -18576,13 +19524,6 @@ export interface components {
         };
         /** @description Serializer completo de titulo a receber — inclui recebimentos. */
         PatchedReceivableDocumentRequest: {
-            /**
-             * ID do cliente
-             * Format: uuid
-             */
-            customer_id?: string;
-            /** Nome do cliente */
-            customer_name?: string;
             /** Descricao */
             description?: string;
             /** No Documento */
@@ -18607,13 +19548,6 @@ export interface components {
              * Format: date
              */
             competence_date?: string;
-            /** Origem */
-            origin?: components["schemas"]["Origin1f1Enum"];
-            /**
-             * ID da OS
-             * Format: uuid
-             */
-            service_order_id?: string | null;
             /**
              * Centro de Custo
              * Format: uuid
@@ -18621,9 +19555,6 @@ export interface components {
             cost_center?: string | null;
             /** Observacoes */
             notes?: string;
-            /** Motivo do cancelamento */
-            cancel_reason?: string;
-            is_active?: boolean;
         };
         /** @description Input para registro de quantidade contada em um item. */
         PatchedRegistrarItemInputRequest: {
@@ -18909,7 +19840,7 @@ export interface components {
             invoice_issued?: boolean;
             /**
              * Nº NF externa
-             * @description Número da NF emitida fora do sistema (uso temporário enquanto Focus não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
+             * @description Número da NF emitida fora do sistema (uso temporário enquanto a emissão própria de NF-e não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
              */
             external_invoice_number?: string;
             /**
@@ -19122,7 +20053,7 @@ export interface components {
             total_seguradora_oficial?: string | null;
             /**
              * Nº NF externa
-             * @description Número da NF emitida fora do sistema (uso temporário enquanto Focus não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
+             * @description Número da NF emitida fora do sistema (uso temporário enquanto a emissão própria de NF-e não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
              */
             external_invoice_number?: string;
             /**
@@ -19307,6 +20238,12 @@ export interface components {
             origin: components["schemas"]["Origin627Enum"];
             readonly origin_display: string;
             /**
+             * Empresa (CNPJ)
+             * Format: uuid
+             */
+            readonly empresa: string | null;
+            readonly empresa_nome: string;
+            /**
              * Centro de Custo
              * Format: uuid
              */
@@ -19348,6 +20285,8 @@ export interface components {
             readonly supplier_name: string;
             /** Descricao */
             readonly description: string;
+            /** No Documento */
+            readonly document_number: string;
             /**
              * Vencimento
              * Format: date
@@ -19370,6 +20309,12 @@ export interface components {
             /** Origem */
             readonly origin: components["schemas"]["Origin627Enum"];
             readonly origin_display: string;
+            /**
+             * Empresa (CNPJ)
+             * Format: uuid
+             */
+            readonly empresa: string | null;
+            readonly empresa_nome: string;
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -19480,6 +20425,12 @@ export interface components {
          * @enum {string}
          */
         PayerEnum: "insurer" | "customer";
+        /**
+         * @description * `insurer` - Seguradora
+         *     * `customer` - Cliente
+         * @enum {string}
+         */
+        PayerTypeEnum: "insurer" | "customer";
         Payment: {
             readonly id: number;
             /** Format: uuid */
@@ -19969,20 +20920,13 @@ export interface components {
             /** Principal */
             is_primary?: boolean;
         };
-        /**
-         * @description Contato mascarado — padrão para todos os usuários.
-         *
-         *     O campo value retorna valor mascarado.
-         *     Para acesso plain, usar PersonContactPlainSerializer (fiscal_admin).
-         */
+        /** @description Contato em texto claro (telefone e e-mail aparecem inteiros). */
         PersonContact: {
             readonly id: number;
             /** Tipo */
             readonly contact_type: components["schemas"]["ContactTypeEnum"];
             /** Valor */
             readonly value: string;
-            /** @description Retorna contato mascarado. */
-            readonly value_masked: string;
             /** Rótulo */
             readonly label: string;
             /** Principal */
@@ -20004,7 +20948,7 @@ export interface components {
             /** Tipo */
             contact_type: components["schemas"]["ContactTypeEnum"];
             /** Valor */
-            value: string;
+            value?: string;
             /** Rótulo */
             label?: string;
             /** Principal */
@@ -20500,9 +21444,9 @@ export interface components {
              * ID do cliente
              * Format: uuid
              */
-            customer_id: string;
+            readonly customer_id: string;
             /** Nome do cliente */
-            customer_name: string;
+            readonly customer_name: string;
             /** Descricao */
             description: string;
             /** No Documento */
@@ -20537,13 +21481,23 @@ export interface components {
             readonly status: components["schemas"]["StatusFb6Enum"];
             readonly status_display: string;
             /** Origem */
-            origin: components["schemas"]["Origin1f1Enum"];
+            readonly origin: components["schemas"]["Origin1f1Enum"];
             readonly origin_display: string;
             /**
              * ID da OS
              * Format: uuid
              */
-            service_order_id: string | null;
+            readonly service_order_id: string | null;
+            /** Tipo de pagador */
+            readonly payer_type: components["schemas"]["PayerTypeEnum"];
+            /** Categoria */
+            readonly category: components["schemas"]["Category0baEnum"];
+            /**
+             * Empresa (CNPJ)
+             * Format: uuid
+             */
+            readonly empresa: string | null;
+            readonly empresa_nome: string;
             /**
              * Centro de Custo
              * Format: uuid
@@ -20564,9 +21518,9 @@ export interface components {
             /** @description Retorna nome do usuario que cancelou, se houver. */
             readonly cancelled_by_name: string | null;
             /** Motivo do cancelamento */
-            cancel_reason: string;
+            readonly cancel_reason: string;
             readonly receipts: components["schemas"]["ReceivableReceipt"][];
-            is_active: boolean;
+            readonly is_active: boolean;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
@@ -20580,11 +21534,18 @@ export interface components {
             readonly customer_name: string;
             /** Descricao */
             readonly description: string;
+            /** No Documento */
+            readonly document_number: string;
             /**
              * Vencimento
              * Format: date
              */
             readonly due_date: string;
+            /**
+             * Competencia
+             * Format: date
+             */
+            readonly competence_date: string;
             /**
              * Valor
              * Format: decimal
@@ -20602,18 +21563,30 @@ export interface components {
             /** Origem */
             readonly origin: components["schemas"]["Origin1f1Enum"];
             readonly origin_display: string;
+            /**
+             * ID da OS
+             * Format: uuid
+             */
+            readonly service_order_id: string | null;
+            /** Tipo de pagador */
+            readonly payer_type: components["schemas"]["PayerTypeEnum"];
+            /** Categoria */
+            readonly category: components["schemas"]["Category0baEnum"];
+            /**
+             * Empresa (CNPJ)
+             * Format: uuid
+             */
+            readonly empresa: string | null;
+            readonly empresa_nome: string;
+            readonly os_number: number | null;
+            readonly plate: string;
+            readonly vehicle: string;
+            readonly insurer_name: string;
             /** Format: date-time */
             readonly created_at: string;
         };
         /** @description Serializer completo de titulo a receber — inclui recebimentos. */
         ReceivableDocumentRequest: {
-            /**
-             * ID do cliente
-             * Format: uuid
-             */
-            customer_id: string;
-            /** Nome do cliente */
-            customer_name: string;
             /** Descricao */
             description: string;
             /** No Documento */
@@ -20638,13 +21611,6 @@ export interface components {
              * Format: date
              */
             competence_date: string;
-            /** Origem */
-            origin?: components["schemas"]["Origin1f1Enum"];
-            /**
-             * ID da OS
-             * Format: uuid
-             */
-            service_order_id?: string | null;
             /**
              * Centro de Custo
              * Format: uuid
@@ -20652,9 +21618,6 @@ export interface components {
             cost_center?: string | null;
             /** Observacoes */
             notes?: string;
-            /** Motivo do cancelamento */
-            cancel_reason?: string;
-            is_active?: boolean;
         };
         /** @description Serializer de leitura de ReceivableReceipt. */
         ReceivableReceipt: {
@@ -20682,14 +21645,18 @@ export interface components {
              * Format: uuid
              */
             readonly journal_entry_id: string | null;
+            readonly is_active: boolean;
+            /**
+             * Estornado em
+             * Format: date-time
+             */
+            readonly reversed_at: string | null;
+            /** @description Retorna nome do usuario que estornou a baixa, se houver. */
+            readonly reversed_by_name: string | null;
+            /** Motivo do estorno */
+            readonly reverse_reason: string;
             /** Format: date-time */
             readonly created_at: string;
-            /** false = baixa estornada */
-            readonly is_active: boolean;
-            /** Format: date-time */
-            readonly reversed_at: string | null;
-            readonly reversed_by_name: string | null;
-            readonly reverse_reason: string;
         };
         /** @description Serializer de leitura de ReceivableReceipt. */
         ReceivableReceiptRequest: {
@@ -20778,6 +21745,13 @@ export interface components {
         RejeicaoInputRequest: {
             motivo: string;
         };
+        /**
+         * @description * `sinistro` - Sinistro
+         *     * `pre_existente` - Pré-existente
+         *     * `nao_sei` - Não sei
+         * @enum {string}
+         */
+        RelationEnum: "sinistro" | "pre_existente" | "nao_sei";
         /** @description Body de POST /auth/reset-password/. */
         ResetPasswordRequestRequest: {
             /** @description Token raw enviado por email */
@@ -20825,6 +21799,17 @@ export interface components {
             condicao_pagamento_obj?: string | null;
             observacoes?: string;
             selecionada?: boolean;
+        };
+        /** @description Um ``ResultadoSincronizacao`` (dataclass) serializado. */
+        ResultadoSincronizacao: {
+            cnpj: string;
+            servico: string;
+            novos: number;
+            cstat: string;
+            mensagem: string;
+            /** Format: date-time */
+            proxima_consulta_em: string | null;
+            pulado: boolean;
         };
         /** @description Resposta de /fiscal/resumo/{year}/{month}/. */
         ResumoFiscalResponse: {
@@ -21354,7 +22339,7 @@ export interface components {
             readonly nfse_number: string;
             /**
              * Nº NF externa
-             * @description Número da NF emitida fora do sistema (uso temporário enquanto Focus não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
+             * @description Número da NF emitida fora do sistema (uso temporário enquanto a emissão própria de NF-e não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
              */
             external_invoice_number: string;
             /**
@@ -21532,7 +22517,7 @@ export interface components {
             total_seguradora_oficial?: string | null;
             /**
              * Nº NF externa
-             * @description Número da NF emitida fora do sistema (uso temporário enquanto Focus não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
+             * @description Número da NF emitida fora do sistema (uso temporário enquanto a emissão própria de NF-e não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
              */
             external_invoice_number?: string;
             /**
@@ -21820,7 +22805,7 @@ export interface components {
             invoice_issued: boolean;
             /**
              * Nº NF externa
-             * @description Número da NF emitida fora do sistema (uso temporário enquanto Focus não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
+             * @description Número da NF emitida fora do sistema (uso temporário enquanto a emissão própria de NF-e não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
              */
             external_invoice_number: string;
             /**
@@ -22066,7 +23051,7 @@ export interface components {
             invoice_issued?: boolean;
             /**
              * Nº NF externa
-             * @description Número da NF emitida fora do sistema (uso temporário enquanto Focus não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
+             * @description Número da NF emitida fora do sistema (uso temporário enquanto a emissão própria de NF-e não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
              */
             external_invoice_number?: string;
             /**
@@ -22211,6 +23196,7 @@ export interface components {
             /** Tipo de OS */
             os_type: (components["schemas"]["OsTypeEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
             readonly os_type_display: string;
+            readonly customer_person_id: number;
             /** Nome do cliente */
             customer_name: string;
             /** Placa */
@@ -22705,7 +23691,7 @@ export interface components {
             readonly invoice_issued: boolean;
             /**
              * Nº NF externa
-             * @description Número da NF emitida fora do sistema (uso temporário enquanto Focus não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
+             * @description Número da NF emitida fora do sistema (uso temporário enquanto a emissão própria de NF-e não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
              */
             external_invoice_number: string;
             /**
@@ -22898,7 +23884,7 @@ export interface components {
             total_seguradora_oficial?: string | null;
             /**
              * Nº NF externa
-             * @description Número da NF emitida fora do sistema (uso temporário enquanto Focus não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
+             * @description Número da NF emitida fora do sistema (uso temporário enquanto a emissão própria de NF-e não está disponível). Quando preenchido junto com external_invoice_date, a OS é considerada faturada para fins de fechamento.
              */
             external_invoice_number?: string;
             /**
@@ -23243,11 +24229,11 @@ export interface components {
             is_active?: boolean;
         };
         /**
-         * @description * `error` - error
-         *     * `warning` - warning
+         * @description * `nfe` - NF-e
+         *     * `nfse` - NFS-e
          * @enum {string}
          */
-        SeverityEnum: "error" | "warning";
+        ServicoEnum: "nfe" | "nfse";
         /** @description Variante com o PNG base64 completo (pra renderizar no frontend). */
         SignatureDetail: {
             readonly id: number;
@@ -23313,6 +24299,18 @@ export interface components {
          * @enum {string}
          */
         SimularItemTipoEnum: "servico" | "peca";
+        /** @description Body de POST /fiscal/notas-recebidas/sincronizar/. */
+        SincronizarNotasRequestRequest: {
+            empresa_cnpj?: string;
+        };
+        /**
+         * @description * `autorizada` - Autorizada
+         *     * `denegada` - Denegada
+         *     * `cancelada` - Cancelada
+         *     * `substituida` - Substituída
+         * @enum {string}
+         */
+        SituacaoEnum: "autorizada" | "denegada" | "cancelada" | "substituida";
         /** @description CONSULTANT+ — apenas preço final e contexto. */
         SnapshotMin: {
             /** Format: uuid */
@@ -23686,13 +24684,11 @@ export interface components {
          */
         Tipo7faEnum: "aluguel" | "energia" | "agua" | "internet" | "software" | "folha_admin" | "contabilidade" | "marketing" | "depreciacao" | "seguro" | "limpeza" | "outros";
         /**
-         * @description * `confirmacao` - confirmacao
-         *     * `ciencia` - ciencia
-         *     * `desconhecimento` - desconhecimento
-         *     * `nao_realizada` - nao_realizada
+         * @description * `nfe` - NF-e
+         *     * `nfse` - NFS-e
          * @enum {string}
          */
-        TipoEventoEnum: "confirmacao" | "ciencia" | "desconhecimento" | "nao_realizada";
+        TipoDcdEnum: "nfe" | "nfse";
         /**
          * @description * `servico` - Serviço
          *     * `peca` - Peça
@@ -23791,9 +24787,10 @@ export interface components {
         };
         /**
          * @description * `delivered` - OS entregue
+         *     * `pre_existing_damage` - Dano fora do orçamento
          * @enum {string}
          */
-        TriggerEventEnum: "delivered";
+        TriggerEventEnum: "delivered" | "pre_existing_damage";
         /** @description Lista pública — sem valor_nf para roles abaixo de MANAGER. */
         UnidadeFisicaList: {
             /** Format: uuid */
@@ -23908,7 +24905,6 @@ export interface components {
             readonly cpf_masked: string | null;
             /** Telefone */
             phone: string;
-            readonly phone_masked: string | null;
             /**
              * E-mail
              * Format: email
@@ -23950,7 +24946,7 @@ export interface components {
         };
         /**
          * @description Serializer compacto para listagem de clientes.
-         *     CPF e telefone são expostos apenas mascarados — LGPD Art. 46.
+         *     CPF exposto apenas mascarado — LGPD Art. 46. Telefone inteiro.
          *     Usado no dropdown de busca da Nova OS.
          */
         UnifiedCustomerList: {
@@ -23959,7 +24955,8 @@ export interface components {
             /** Nome */
             readonly name: string;
             readonly cpf_masked: string | null;
-            readonly phone_masked: string | null;
+            /** Telefone */
+            readonly phone: string;
             readonly lgpd_consent_version: string;
             /** Format: date-time */
             readonly lgpd_consent_date: string | null;
@@ -24571,6 +25568,13 @@ export interface components {
         _MyPermissionsResponse: {
             role: string;
             permissions: string[];
+        };
+        /** @description Foto como `{id, url}` — reaproveita o get_url do storage. */
+        _PhotoRef: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Retorna URL publica/presignada via default_storage (S3 em prod, absoluta em dev). */
+            readonly url: string | null;
         };
         _ProximaDataResponse: {
             /** Format: date */
@@ -25645,6 +26649,7 @@ export interface operations {
             query?: {
                 due_date_gte?: string;
                 due_date_lte?: string;
+                empresa?: string;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 origin?: string;
@@ -25655,7 +26660,7 @@ export interface operations {
                 /** @description A search term. */
                 search?: string;
                 status?: string;
-                supplier?: string;
+                supplier?: number;
             };
             header?: never;
             path?: never;
@@ -25878,6 +26883,27 @@ export interface operations {
             };
         };
     };
+    accounts_payable_documents_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     accounts_payable_suppliers_list: {
         parameters: {
             query?: {
@@ -26083,9 +27109,13 @@ export interface operations {
     accounts_receivable_documents_list: {
         parameters: {
             query?: {
+                category?: string;
+                competence_date_gte?: string;
+                competence_date_lte?: string;
                 customer_id?: string;
                 due_date_gte?: string;
                 due_date_lte?: string;
+                empresa?: string;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 origin?: string;
@@ -26093,6 +27123,7 @@ export interface operations {
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                payer_type?: string;
                 /** @description A search term. */
                 search?: string;
                 status?: string;
@@ -26265,6 +27296,35 @@ export interface operations {
             };
         };
     };
+    accounts_receivable_documents_receipts_reverse_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this Titulo a Receber. */
+                id: string;
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceivableDocumentRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReceivableDocumentRequest"];
+                "multipart/form-data": components["schemas"]["ReceivableDocumentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivableDocument"];
+                };
+            };
+        };
+    };
     accounts_receivable_documents_receive_create: {
         parameters: {
             query?: never;
@@ -26314,6 +27374,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReceivableDocument"];
+                };
+            };
+        };
+    };
+    accounts_receivable_documents_receive_batch_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceivableDocumentRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReceivableDocumentRequest"];
+                "multipart/form-data": components["schemas"]["ReceivableDocumentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivableDocument"];
+                };
+            };
+        };
+    };
+    accounts_receivable_documents_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -26368,6 +27474,102 @@ export interface operations {
             };
         };
     };
+    auth_invites_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_invites_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_invites_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_invites_token_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_invites_token_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     auth_login_create: {
         parameters: {
             query?: never;
@@ -26390,6 +27592,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TokenPair"];
                 };
+            };
+        };
+    };
+    auth_logout_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -28415,6 +29635,53 @@ export interface operations {
             };
         };
     };
+    fiscal_certificados_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCertificadoDigitalList"];
+                };
+            };
+        };
+    };
+    fiscal_certificados_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificadoDigital"];
+                };
+            };
+        };
+    };
     fiscal_documents_list: {
         parameters: {
             query?: {
@@ -28792,58 +30059,6 @@ export interface operations {
             };
         };
     };
-    fiscal_nfe_recebidas_manifesto_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                chave: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NfeRecebidaManifestRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["NfeRecebidaManifestRequestRequest"];
-                "multipart/form-data": components["schemas"]["NfeRecebidaManifestRequestRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailResponse"];
-                };
-            };
-        };
-    };
-    fiscal_nfe_recebidas_sync_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["NfeRecebidaSyncRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["NfeRecebidaSyncRequestRequest"];
-                "multipart/form-data": components["schemas"]["NfeRecebidaSyncRequestRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailResponse"];
-                };
-            };
-        };
-    };
     fiscal_nfe_emit_create: {
         parameters: {
             query?: never;
@@ -29057,6 +30272,158 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DetailResponse"];
+                };
+            };
+        };
+    };
+    fiscal_notas_recebidas_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedNotaRecebidaList"];
+                };
+            };
+        };
+    };
+    fiscal_notas_recebidas_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this nota recebida. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaRecebida"];
+                };
+            };
+        };
+    };
+    fiscal_notas_recebidas_manifestar_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this nota recebida. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManifestarNotaRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ManifestarNotaRequestRequest"];
+                "multipart/form-data": components["schemas"]["ManifestarNotaRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaRecebida"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailResponse"];
+                };
+            };
+        };
+    };
+    fiscal_notas_recebidas_estado_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstadoDistribuicao"][];
+                };
+            };
+        };
+    };
+    fiscal_notas_recebidas_sincronizar_create: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SincronizarNotasRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SincronizarNotasRequestRequest"];
+                "multipart/form-data": components["schemas"]["SincronizarNotasRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResultadoSincronizacaoList"];
                 };
             };
         };
@@ -29294,8 +30661,11 @@ export interface operations {
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
-                /** @description * `delivered` - OS entregue */
-                trigger_event?: "delivered";
+                /**
+                 * @description * `delivered` - OS entregue
+                 *     * `pre_existing_damage` - Dano fora do orçamento
+                 */
+                trigger_event?: "delivered" | "pre_existing_damage";
             };
             header?: never;
             path?: never;
@@ -38327,6 +39697,66 @@ export interface operations {
             };
         };
     };
+    public_checklist_confirm_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    public_checklist_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    public_checklist_confirm_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     purchasing_aprovacoes_list: {
         parameters: {
             query?: {
@@ -39782,6 +41212,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Orcamento"];
                 };
+            };
+        };
+    };
+    realtime_ticket_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -41292,6 +42740,419 @@ export interface operations {
             };
         };
     };
+    service_orders_belongings_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCustomerBelongingList"];
+                };
+            };
+        };
+    };
+    service_orders_belongings_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerBelongingRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CustomerBelongingRequest"];
+                "multipart/form-data": components["schemas"]["CustomerBelongingRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerBelonging"];
+                };
+            };
+        };
+    };
+    service_orders_belongings_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCustomerBelongingRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedCustomerBelongingRequest"];
+                "multipart/form-data": components["schemas"]["PatchedCustomerBelongingRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerBelonging"];
+                };
+            };
+        };
+    };
+    service_orders_belongings_return_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerBelongingRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CustomerBelongingRequest"];
+                "multipart/form-data": components["schemas"]["CustomerBelongingRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerBelonging"];
+                };
+            };
+        };
+    };
+    service_orders_checklist_damages_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedChecklistDamageList"];
+                };
+            };
+        };
+    };
+    service_orders_checklist_damages_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistDamageRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistDamageRequest"];
+                "multipart/form-data": components["schemas"]["ChecklistDamageRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistDamage"];
+                };
+            };
+        };
+    };
+    service_orders_checklist_damages_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedChecklistDamageRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedChecklistDamageRequest"];
+                "multipart/form-data": components["schemas"]["PatchedChecklistDamageRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistDamage"];
+                };
+            };
+        };
+    };
+    service_orders_checklist_damages_deactivate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistDamageRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistDamageRequest"];
+                "multipart/form-data": components["schemas"]["ChecklistDamageRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistDamage"];
+                };
+            };
+        };
+    };
+    service_orders_checklist_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checklist_type: string;
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    service_orders_checklist_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checklist_type: string;
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    service_orders_checklist_finalize_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checklist_type: string;
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    service_orders_checklist_history_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checklist_type: string;
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    service_orders_checklist_reopen_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checklist_type: string;
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    service_orders_checklist_send_remote_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checklist_type: string;
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    service_orders_checklist_sign_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checklist_type: string;
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    service_orders_checklist_budget_match_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    service_orders_checklist_budget_match_report_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_order_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     service_orders_payments_list: {
         parameters: {
             query?: {
@@ -41404,6 +43265,42 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["_Detail"];
                 };
+            };
+        };
+    };
+    service_orders_checklist_panel_rules_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    service_orders_checklist_panel_rules_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

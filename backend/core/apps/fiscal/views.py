@@ -17,6 +17,10 @@ RBAC:
 import logging
 
 from django.conf import settings
+from django.core.files.storage import default_storage
+from django.db.models import Q
+from django.http import HttpResponse
+from django.utils.dateparse import parse_date
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -32,13 +36,24 @@ from apps.authentication.permissions import (
     IsManagerOrAbove,
     PermissionsByActionMixin,
 )
-from apps.fiscal.models import CertificadoDigital, FiscalDocument, FiscalEvent, NFeEntrada, NFeEntradaItem
+from apps.fiscal.models import (
+    CertificadoDigital,
+    EstadoDistribuicao,
+    FiscalConfigModel,
+    FiscalDocument,
+    FiscalEvent,
+    NFeEntrada,
+    NFeEntradaItem,
+    NotaRecebida,
+)
 from apps.fiscal.serializers import (
     CertificadoDigitalSerializer,
     CertificadoUploadSerializer,
     DetailResponseSerializer,
     FiscalDocumentListSerializer,
     FiscalDocumentSerializer,
+    EstadoDistribuicaoSerializer,
+    ManifestarNotaRequestSerializer,
     ManualNfeInputSerializer,
     ManualNfseInputSerializer,
     NFeEntradaCreateSerializer,
@@ -50,14 +65,18 @@ from apps.fiscal.serializers import (
     NfeEmitRequestSerializer,
     NfeInutilizacaoRequestSerializer,
     NfeInutilizacaoResponseSerializer,
-    NfeRecebidaManifestRequestSerializer,
-    NfeRecebidaSyncRequestSerializer,
     NfseEmitRequestSerializer,
     NfseSubstituirRequestSerializer,
+    NotaRecebidaSerializer,
+    ResultadoSincronizacaoSerializer,
+    SincronizarNotasRequestSerializer,
     ResumoFiscalResponseSerializer,
 )
 from apps.fiscal.proprio.certificado import CertificadoInvalido, salvar_certificado
-from apps.fiscal.proprio.danfse import regravar_danfse
+from apps.fiscal.proprio.danfe import gerar_danfe_pdf
+from apps.fiscal.proprio.danfse import gerar_danfse_pdf, regravar_danfse
+from apps.fiscal.proprio.manifestacao import ManifestacaoRecusada, manifestar
+from apps.fiscal.proprio.manifesto import sincronizar_empresas
 from apps.fiscal.services.ingestao import EstoqueJaGerado, NFeIngestaoService
 
 logger = logging.getLogger(__name__)
@@ -716,76 +735,6 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(result, status=status.HTTP_200_OK)
 
 
-_MSG_RECEBIDAS = "Download de NF-e recebidas pela Receita ainda não disponível."
-
-
-def _recebidas_indisponivel() -> Response:
-    """400 padrão das NF-e recebidas: o download direto da Receita ainda não existe."""
-    return Response({"detail": _MSG_RECEBIDAS}, status=status.HTTP_400_BAD_REQUEST)
-
-
-class NfeRecebidaFileProxyView(APIView):
-    """XML/DANFE de NF-e recebida: aguarda o download próprio da Receita (400).
-
-    GET /fiscal/nfe-recebidas/{chave}/file/xml/
-    GET /fiscal/nfe-recebidas/{chave}/file/danfe/
-    RBAC: CONSULTANT+
-    """
-
-    permission_classes = [IsAuthenticated, IsConsultantOrAbove]
-
-    @extend_schema(exclude=True)
-    def get(self, request: Request, chave: str, file_type: str) -> Response:
-        return _recebidas_indisponivel()
-
-
-class NfeRecebidaListView(APIView):
-    """Lista de NF-e recebidas: aguarda o download próprio da Receita (400).
-
-    GET  /fiscal/nfe-recebidas/?pagina=1
-    RBAC: CONSULTANT+
-    """
-
-    permission_classes = [IsAuthenticated, IsConsultantOrAbove]
-
-    @extend_schema(exclude=True)
-    def get(self, request: Request) -> Response:
-        return _recebidas_indisponivel()
-
-
-class NfeRecebidaSyncView(APIView):
-    """POST /fiscal/nfe-recebidas/sync/: aguarda o download próprio da Receita (400).
-
-    RBAC: MANAGER+
-    """
-
-    permission_classes = [IsAuthenticated, IsManagerOrAbove]
-
-    @extend_schema(
-        request=NfeRecebidaSyncRequestSerializer,
-        responses={400: DetailResponseSerializer},
-    )
-    def post(self, request: Request) -> Response:
-        return _recebidas_indisponivel()
-
-
-class NfeRecebidaManifestView(APIView):
-    """Manifestação de NF-e recebida: aguarda o download próprio da Receita (400).
-
-    POST /fiscal/nfe-recebidas/{chave}/manifesto/
-    RBAC: MANAGER+
-    """
-
-    permission_classes = [IsAuthenticated, IsManagerOrAbove]
-
-    @extend_schema(
-        request=NfeRecebidaManifestRequestSerializer,
-        responses={400: DetailResponseSerializer},
-    )
-    def post(self, request: Request, chave: str) -> Response:
-        return _recebidas_indisponivel()
-
-
 PREFIXO_ARQUIVO_PROPRIO = "fiscal-proprio/"
 
 
@@ -967,3 +916,140 @@ class CertificadoDigitalViewSet(PermissionsByActionMixin, viewsets.GenericViewSe
         except CertificadoInvalido as exc:
             return Response({"arquivo": [str(exc)]}, status=status.HTTP_400_BAD_REQUEST)
         return Response(CertificadoDigitalSerializer(cert).data, status=status.HTTP_201_CREATED)
+
+
+# ─── Notas recebidas (manifesto) ─────────────────────────────────────────────
+
+
+class NotaRecebidaViewSet(PermissionsByActionMixin, viewsets.ReadOnlyModelViewSet):
+    """Notas emitidas contra os CNPJs do grupo: lista, estado, sincronização, manifestação.
+
+    Leitura (lista, estado, xml, pdf): CONSULTANT+. Sincronizar e manifestar: MANAGER+.
+    """
+
+    serializer_class = NotaRecebidaSerializer
+    write_actions = ("sincronizar", "manifestar")
+
+    def get_queryset(self):  # type: ignore[override]
+        qs = (
+            NotaRecebida.objects.filter(is_active=True)
+            .prefetch_related("eventos")
+            .order_by("-data_emissao", "-pk")
+        )
+        p = self.request.query_params
+        for campo in ("empresa_cnpj", "tipo", "manifestacao", "situacao"):
+            if p.get(campo):
+                qs = qs.filter(**{campo: p[campo]})
+        if p.get("de") and (de := parse_date(p["de"])):
+            qs = qs.filter(data_emissao__date__gte=de)
+        if p.get("ate") and (ate := parse_date(p["ate"])):
+            qs = qs.filter(data_emissao__date__lte=ate)
+        if busca := p.get("busca", "").strip():
+            filtro = Q(emitente_nome__icontains=busca) | Q(numero=busca)
+            if digitos := "".join(c for c in busca if c.isdigit()):
+                filtro |= Q(emitente_cnpj__contains=digitos)
+            qs = qs.filter(filtro)
+        return qs
+
+    @extend_schema(responses=EstadoDistribuicaoSerializer(many=True))
+    @action(detail=False, methods=["get"], pagination_class=None)
+    def estado(self, request: Request) -> Response:
+        """Controle de consulta da Receita por CNPJ/serviço."""
+        qs = EstadoDistribuicao.objects.filter(is_active=True).order_by("cnpj", "servico")
+        return Response(EstadoDistribuicaoSerializer(qs, many=True).data)
+
+    @extend_schema(
+        request=SincronizarNotasRequestSerializer,
+        responses=ResultadoSincronizacaoSerializer(many=True),
+    )
+    @action(detail=False, methods=["post"])
+    def sincronizar(self, request: Request) -> Response:
+        """Consulta a Receita agora (síncrono; a tarefa horária é o caminho normal)."""
+        dados = SincronizarNotasRequestSerializer(data=request.data)
+        dados.is_valid(raise_exception=True)
+        resultados = sincronizar_empresas(dados.validated_data.get("empresa_cnpj"))
+        return Response(ResultadoSincronizacaoSerializer(resultados, many=True).data)
+
+    @extend_schema(
+        request=ManifestarNotaRequestSerializer,
+        responses={200: NotaRecebidaSerializer, 400: DetailResponseSerializer, 422: DetailResponseSerializer},
+    )
+    @action(detail=True, methods=["post"])
+    def manifestar(self, request: Request, pk: str | None = None) -> Response:
+        """Manifestação do destinatário (sempre em nome do usuário logado)."""
+        nota = self.get_object()
+        dados = ManifestarNotaRequestSerializer(data=request.data)
+        dados.is_valid(raise_exception=True)
+        config = FiscalConfigModel.objects.filter(
+            cnpj=nota.empresa_cnpj, is_active=True
+        ).first()
+        if config is None:
+            return Response(
+                {"detail": "Emissor da empresa não cadastrado."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        try:
+            resultado = manifestar(
+                config,
+                [nota],
+                dados.validated_data["evento"],
+                usuario=request.user,
+                justificativa=dados.validated_data.get("justificativa", ""),
+            )[0]
+        except (ManifestacaoRecusada, CertificadoInvalido) as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if not resultado.ok:
+            return Response(
+                {"detail": resultado.mensagem, "cstat": resultado.cstat},
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            )
+        nota.refresh_from_db()
+        return Response(NotaRecebidaSerializer(nota).data)
+
+    def _xml(self) -> tuple[NotaRecebida, bytes | None]:
+        nota = self.get_object()
+        if not _caminho_proprio_valido(nota.caminho_xml):
+            return nota, None
+        try:
+            with default_storage.open(nota.caminho_xml, "rb") as fh:
+                return nota, fh.read()
+        except Exception as exc:  # noqa: BLE001 - arquivo sumiu do storage: trata como ausente
+            logger.error("Nota recebida %s: storage falhou: %s", nota.pk, type(exc).__name__)
+            return nota, None
+
+    @extend_schema(exclude=True)
+    @action(detail=True, methods=["get"])
+    def xml(self, request: Request, pk: str | None = None) -> Response | HttpResponse:
+        """XML completo da nota, como recebido."""
+        nota, conteudo = self._xml()
+        if conteudo is None:
+            return Response(
+                {"detail": "XML completo ainda não recebido."}, status=status.HTTP_404_NOT_FOUND
+            )
+        resp = HttpResponse(conteudo, content_type="application/xml")
+        resp["Content-Disposition"] = f'attachment; filename="{nota.chave}.xml"'
+        return resp
+
+    @extend_schema(exclude=True)
+    @action(detail=True, methods=["get"])
+    def pdf(self, request: Request, pk: str | None = None) -> Response | HttpResponse:
+        """DANFE (NF-e) ou DANFSe (NFS-e) gerado na hora, sem a logo da DS Car."""
+        nota, conteudo = self._xml()
+        if conteudo is None:
+            return Response(
+                {"detail": "XML completo ainda não recebido."}, status=status.HTTP_404_NOT_FOUND
+            )
+        try:
+            if nota.tipo == NotaRecebida.Tipo.NFE:
+                cancelada = nota.situacao == NotaRecebida.Situacao.CANCELADA
+                pdf = gerar_danfe_pdf(conteudo, cancelada=cancelada, logo=False)
+            else:
+                pdf = gerar_danfse_pdf(conteudo, situacao=nota.situacao, logo=False)
+        except Exception as exc:  # noqa: BLE001 - XML de terceiro pode ser qualquer coisa
+            logger.error("Nota recebida %s: PDF falhou: %s", nota.pk, type(exc).__name__)
+            return Response(
+                {"detail": "Não foi possível gerar o PDF."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+        resp = HttpResponse(pdf, content_type="application/pdf")
+        resp["Content-Disposition"] = f'inline; filename="{nota.chave}.pdf"'
+        return resp

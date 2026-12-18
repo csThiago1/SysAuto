@@ -50,7 +50,9 @@ class _DanfseDsCar(Danfse):
             self.image(BytesIO(logo), x=self._col(1), y=self.t_margin + 2.8, h=ALTURA_LOGO_MM)
 
 
-def gerar_danfse_pdf(xml: bytes, *, situacao: Situacao = "autorizada") -> bytes:
+def gerar_danfse_pdf(
+    xml: bytes, *, situacao: Situacao = "autorizada", logo: bool = True
+) -> bytes:
     """Gera o PDF do DANFSe a partir do XML autorizado da NFS-e.
 
     Homologação ("NFS-e SEM VALIDADE JURÍDICA") vem do tpAmb do XML.
@@ -58,6 +60,7 @@ def gerar_danfse_pdf(xml: bytes, *, situacao: Situacao = "autorizada") -> bytes:
     Args:
         xml: XML da NFS-e (elemento ``NFSe``) como devolvido pela Sefin.
         situacao: põe a marca d'água CANCELADA ou SUBSTITUÍDA quando for o caso.
+        logo: ``False`` usa o modelo da biblioteca, sem a logo da DS Car (nota de terceiro).
 
     Returns:
         Bytes do PDF (A4, uma página).
@@ -69,7 +72,8 @@ def gerar_danfse_pdf(xml: bytes, *, situacao: Situacao = "autorizada") -> bytes:
         watermark_cancelled=situacao == "cancelada",
         watermark_replaced=situacao == "substituida",
     )
-    return bytes(_DanfseDsCar(xml, config=config).output())
+    modelo = _DanfseDsCar if logo else Danfse
+    return bytes(modelo(xml, config=config).output())
 
 
 def regravar_danfse(doc: "FiscalDocument", situacao: Situacao) -> None:
