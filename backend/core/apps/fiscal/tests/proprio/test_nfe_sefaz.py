@@ -369,3 +369,138 @@ def test_nfce_vai_para_url_da_nfce(config_nfe, certificado_ativo, storage_memori
     assert url == "https://homnfce.sefaz.am.gov.br/nfce-services/services/NfeAutorizacao4"
     assert resp.data["status"] == "autorizado"
     assert _ler(resp.data["caminho_danfe"]).startswith(b"%PDF")
+
+
+# ── Fix round 1: consulta inconclusiva nunca libera o número ──────────────────
+
+
+def _nfe_guardada(config, payload, dados) -> None:
+    from apps.fiscal.proprio.nfe_xml import assinar_nfe, montar_nfe
+
+    cert = NfeSefazEmissor(config, "55", session=SessaoFalsa())._cert
+    nfe = assinar_nfe(montar_nfe(payload, dados, config), cert)
+    guardar_xml(f"fiscal-proprio/nfe/homologacao/{dados.chave}-NFe.xml", nfe)
+
+
+@pytest.mark.django_db
+def test_consulta_autorizada_sem_xml_guardado_fica_processando(
+    config_nfe, certificado_ativo, nota55, storage_memoria
+):
+    _, dados = nota55
+    sessao = SessaoFalsa(NfeConsulta4=[_ret_cons(dados.chave)])
+    with _emissor(config_nfe, sessao) as em:
+        resp = em.consultar(dados.chave)
+    assert resp.status_code == 202
+    assert resp.data["status"] == "processando_autorizacao"
+    assert PROT in resp.data["prot_nfe"]  # a autorização não se perde
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("cstat", ["252", "226", "236", "478", "280", "108", "999", ""])
+def test_consulta_inconclusiva_fica_processando(
+    cstat, config_nfe, certificado_ativo, nota55, storage_memoria
+):
+    _, dados = nota55
+    sessao = SessaoFalsa(NfeConsulta4=[_ret_cons(dados.chave, cstat, "Rejeicao: qualquer")])
+    with _emissor(config_nfe, sessao) as em:
+        resp = em.consultar(dados.chave)
+    assert resp.status_code == 202
+    assert resp.data["status"] == "processando_autorizacao"
+
+
+@pytest.mark.django_db
+def test_consulta_chave_invalida_fica_processando_sem_rede(
+    config_nfe, certificado_ativo, storage_memoria
+):
+    sessao = SessaoFalsa()
+    with _emissor(config_nfe, sessao) as em:
+        resp = em.consultar("123")
+    assert resp.status_code == 202 and sessao.chamadas == []
+
+
+@pytest.mark.django_db
+def test_reenvio_com_consulta_inconclusiva_nao_reenvia(
+    config_nfe, certificado_ativo, nota55, storage_memoria
+):
+    payload, dados = nota55
+    _nfe_guardada(config_nfe, payload, dados)
+    sessao = SessaoFalsa(NfeConsulta4=[_ret_cons(dados.chave, "226", "Rejeicao: UF")])
+    with _emissor(config_nfe, sessao) as em:
+        resp = em.emitir(payload, dados)
+    assert sessao.servicos() == ["NfeConsulta4"]
+    assert resp.status_code == 202
+    assert resp.data["status"] == "processando_autorizacao"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("consulta", ["226", "217"])
+def test_duplicidade_com_consulta_inconclusiva_fica_processando(
+    consulta, config_nfe, certificado_ativo, nota55, storage_memoria
+):
+    payload, dados = nota55
+    sessao = SessaoFalsa(
+        NfeAutorizacao4=[_ret_envi(dados.chave, "204", "Rejeicao: Duplicidade de NF-e")],
+        NfeConsulta4=[_ret_cons(dados.chave, consulta, "Rejeicao")],
+    )
+    with _emissor(config_nfe, sessao) as em:
+        resp = em.emitir(payload, dados)
+    assert resp.status_code == 202
+    assert resp.data["status"] == "processando_autorizacao"
+
+
+@pytest.mark.django_db
+def test_lote_104_sem_protnfe_fica_processando(
+    config_nfe, certificado_ativo, nota55, storage_memoria
+):
+    payload, dados = nota55
+    ret = _ret_envi(dados.chave).replace(_prot(dados.chave), "")
+    sessao = SessaoFalsa(NfeAutorizacao4=[ret])
+    with _emissor(config_nfe, sessao) as em:
+        resp = em.emitir(payload, dados)
+    assert resp.status_code == 202
+    assert resp.data["status"] == "processando_autorizacao"
+
+
+@pytest.mark.django_db
+def test_consulta_100_com_evento_de_cancelamento(
+    config_nfe, certificado_ativo, nota55, storage_memoria
+):
+    _, dados = nota55
+    evento = (
+        '<procEventoNFe versao="1.00"><evento versao="1.00"><infEvento>'
+        '<tpEvento>110111</tpEvento></infEvento></evento><retEvento versao="1.00">'
+        "<infEvento><cStat>135</cStat><tpEvento>110111</tpEvento></infEvento></retEvento>"
+        "</procEventoNFe>"
+    )
+    ret = _ret_cons(dados.chave).replace("</retConsSitNFe>", evento + "</retConsSitNFe>")
+    sessao = SessaoFalsa(NfeConsulta4=[ret])
+    with _emissor(config_nfe, sessao) as em:
+        resp = em.consultar(dados.chave)
+    assert resp.status_code == 200
+    assert resp.data["status"] == "cancelado"
+
+
+@pytest.mark.django_db
+def test_cce_duplicidade_573_aceita(config_nfe, certificado_ativo, nota55, storage_memoria):
+    _, dados = nota55
+    sessao = SessaoFalsa(RecepcaoEvento4=[_ret_evento(dados.chave, "110110", "573", "1")])
+    with _emissor(config_nfe, sessao) as em:
+        resp = em.carta_correcao(dados.chave, "Corrigir o endereco de entrega para a Rua B", 1)
+    assert resp.status_code == 200
+    assert resp.data["status"] == "autorizado"
+    assert resp.data["caminho_xml_carta_correcao"] == ""
+
+
+@pytest.mark.django_db
+def test_539_chave_diferente(config_nfe, certificado_ativo, nota55, storage_memoria):
+    payload, dados = nota55
+    motivo = "Rejeicao: Duplicidade de NF-e com diferenca na Chave de Acesso"
+    sessao = SessaoFalsa(NfeAutorizacao4=[_ret_envi(dados.chave, "539", motivo)])
+    with _emissor(config_nfe, sessao) as em:
+        resp = em.emitir(payload, dados)
+    assert sessao.servicos() == ["NfeAutorizacao4"]
+    assert resp.status_code == 200
+    assert resp.data["status"] == "erro_autorizacao"
+    erro = resp.data["erros"][0]
+    assert erro["codigo"] == "CHAVE_DIFERENTE"
+    assert "outra chave" in erro["mensagem"]

@@ -67,9 +67,6 @@ TP_AMB = {"producao": "1", "homologacao": "2"}
 AUTORIZADA = frozenset({"100", "150"})
 DENEGADA = frozenset({"110", "301", "302", "303"})
 CANCELADA = frozenset({"101", "151", "135", "155"})
-DUPLICIDADE = frozenset({"204", "539"})
-# Consulta sem resposta sobre a nota (paralisação, consumo indevido, erro interno).
-INDISPONIVEL = frozenset({"108", "109", "656", "999"})
 PRAZO_CANCELAMENTO = timedelta(hours=24)
 MSG_SEM_RESPOSTA = "Sem resposta da SEFAZ; consultando…"
 # Texto fixo do xCondUso (Ajuste SINIEF / e110110_v1.00.xsd), na forma sem acentos aceita pelo XSD.
@@ -321,7 +318,9 @@ class NfeSefazEmissor:
         if cstat in ("103", "105"):
             return self._processando(dados.chave, t0, _mascarar(motivo) or MSG_SEM_RESPOSTA)
         prot = ret.find("n:protNFe", _NS)
-        if cstat != "104" or prot is None:
+        if cstat == "104" and prot is None:  # lote processado sem o resultado da nota
+            return self._processando(dados.chave, t0)
+        if cstat != "104":
             logger.warning(
                 "Lote da NF-e %s nº %s recusado: cStat %s", self.modelo, dados.numero, cstat
             )
@@ -330,20 +329,35 @@ class NfeSefazEmissor:
         if cstat_nfe in AUTORIZADA | DENEGADA:
             return self._com_protocolo(dados.chave, nfe, prot, t0)
         motivo_nfe = _t(prot, "n:infProt/n:xMotivo")
-        if cstat_nfe in DUPLICIDADE:
+        if cstat_nfe == "204":  # a chave já existe na SEFAZ: vale o que a consulta disser
             consulta = self.consultar(dados.chave)
-            if consulta.status_code != 404:
-                return consulta
+            return consulta if consulta.status_code != 404 else self._processando(dados.chave, t0)
+        if cstat_nfe == "539":
+            logger.warning(
+                "NF-e %s nº %s: número já usado por outra chave", self.modelo, dados.numero
+            )
+            data = {"status": "erro_autorizacao", "mensagem_sefaz": _mascarar(motivo_nfe)}
+            data.update(
+                _erro(
+                    "CHAVE_DIFERENTE",
+                    f"O número {dados.numero} da série {dados.serie} já foi usado por outra chave "
+                    "na SEFAZ; inutilize ou renumere antes de emitir.",
+                )
+            )
+            return _resp(200, data, t0)
         logger.warning("NF-e %s nº %s rejeitada: cStat %s", self.modelo, dados.numero, cstat_nfe)
         return self._rejeitada(cstat_nfe, motivo_nfe, t0)
 
     def consultar(self, chave: str) -> RespostaEmissor:
         """Consulta a situação da nota pela chave (``consSitNFe`` 4.00).
 
+        Só respostas conclusivas sobre a nota são terminais; qualquer outra (pedido recusado,
+        certificado, SEFAZ indisponível, nota sem o XML guardado) fica ``processando`` para
+        nunca liberar um número que pode estar autorizado.
+
         Returns:
             200 ``autorizado``/``denegado`` (monta o ``nfeProc`` com a NFe guardada antes do
-            envio), ``cancelado`` ou ``erro_autorizacao``; 404 se cStat 217 (não existe);
-            202 se a SEFAZ não respondeu sobre a nota.
+            envio) ou ``cancelado``; 404 se cStat 217 (não existe); 202 nos demais casos.
         """
         t0 = time.monotonic()
         pedido = (
@@ -351,7 +365,8 @@ class NfeSefazEmissor:
             f"<xServ>CONSULTAR</xServ><chNFe>{chave}</chNFe></consSitNFe>"
         ).encode()
         if validar_xsd(pedido, XSD_CONS_SIT):
-            return self._recusa("erro_autorizacao", "Chave de acesso inválida.", t0)
+            logger.warning("Consulta da NF-e %s com chave inválida; nada enviado", self.modelo)
+            return self._processando(chave, t0, "Chave de acesso inválida; consulta não enviada.")
         try:
             ret = self._chamar("consulta", pedido)
         except FalhaTransporte:
@@ -359,28 +374,29 @@ class NfeSefazEmissor:
         cstat, motivo = _t(ret, "n:cStat"), _t(ret, "n:xMotivo")
         if cstat == "217":
             return _resp(404, _erro("217", motivo or "NF-e não consta na base da SEFAZ."), t0)
-        if cstat in CANCELADA:
+        cancelada_por_evento = any(
+            _t(p, "n:evento/n:infEvento/n:tpEvento") == "110111"
+            and _t(p, "n:retEvento/n:infEvento/n:cStat") in ("135", "155")
+            for p in ret.findall("n:procEventoNFe", _NS)
+        )
+        if cstat in CANCELADA or (cstat in AUTORIZADA and cancelada_por_evento):
             data = {"status": "cancelado", "chave_nfe": chave, "mensagem_sefaz": _mascarar(motivo)}
             return _resp(200, data, t0)
-        if cstat in INDISPONIVEL:
-            return self._processando(chave, t0, _mascarar(motivo) or MSG_SEM_RESPOSTA)
-        if cstat not in AUTORIZADA | DENEGADA:
-            return self._rejeitada(cstat, motivo, t0)
         prot = ret.find("n:protNFe", _NS)
-        if prot is None:
-            return self._processando(chave, t0)
+        if cstat not in AUTORIZADA | DENEGADA or prot is None:
+            logger.warning("Consulta da NF-e %s inconclusiva: cStat %s", self.modelo, cstat or "?")
+            return self._processando(chave, t0, _mascarar(motivo) or MSG_SEM_RESPOSTA)
         nfe = self._ler(f"{self._base(chave)}-NFe.xml")
         if nfe is None:
             logger.error("NF-e %s registrada na SEFAZ sem o XML assinado guardado", self.modelo)
-            data = {"status": "erro_autorizacao", "chave_nfe": chave}
-            data.update(
-                _erro(
-                    "XML_AUSENTE",
-                    "A SEFAZ registrou a nota, mas o XML enviado não foi encontrado; "
-                    "fale com o suporte antes de emitir de novo.",
-                )
+            resp = self._processando(
+                chave,
+                t0,
+                "A SEFAZ registrou a nota, mas o XML enviado não foi encontrado; "
+                "fale com o suporte antes de emitir de novo.",
             )
-            return _resp(200, data, t0)
+            resp.data["prot_nfe"] = _limpo(prot).decode()  # a autorização não se perde
+            return resp
         return self._com_protocolo(chave, nfe, prot, t0)
 
     def _evento(
@@ -541,7 +557,7 @@ class NfeSefazEmissor:
                 ("xCondUso", X_COND_USO),
             ],
             XSD_ENV_CCE,
-            frozenset({"135", "136"}),
+            frozenset({"135", "136", "573"}),
             status_erro,
             t0,
         )
@@ -553,13 +569,14 @@ class NfeSefazEmissor:
             "chave_nfe": chave,
             "sequencia": sequencia,
             "protocolo": _t(inf_ret, "n:nProt"),
-            "caminho_xml_carta_correcao": self._guardar(f"{base}.xml", proc),
+            # 573: a CC-e já estava registrada (retentativa); sem procEvento para guardar
+            "caminho_xml_carta_correcao": self._guardar(f"{base}.xml", proc) if proc else "",
             "caminho_pdf_carta_correcao": "",
         }
         xml_nfe = self._ler(f"{self._base(chave)}-procNFe.xml") or self._ler(
             f"{self._base(chave)}-NFe.xml"
         )
-        if xml_nfe:
+        if xml_nfe and proc:
             try:
                 data["caminho_pdf_carta_correcao"] = self._guardar(
                     f"{base}.pdf", gerar_dacce_pdf(xml_nfe, proc)
