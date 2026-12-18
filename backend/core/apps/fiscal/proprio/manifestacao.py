@@ -6,7 +6,7 @@ realizada só por pedido de uma pessoa. O evento é assinado com o A1 da empresa
 import logging
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import requests
@@ -154,6 +154,13 @@ def _texto(el: etree._Element | None, nome: str) -> str:
     return (filho.text or "").strip() if filho is not None else ""
 
 
+def _dh_registro(inf: etree._Element | None) -> datetime | None:
+    try:
+        return datetime.fromisoformat(_texto(inf, "dhRegEvento"))
+    except ValueError:
+        return None
+
+
 def _gravar(
     nota: NotaRecebida,
     evento: str,
@@ -161,18 +168,21 @@ def _gravar(
     usuario: GlobalUser | None,
     justificativa: str,
     proc_xml: bytes | None,
+    dh_evento: datetime | None = None,
 ) -> None:
     tp, descricao = EVENTOS[evento]
     agora = timezone.now()
     with transaction.atomic():
         nota = NotaRecebida.objects.select_for_update().get(pk=nota.pk)
-        nota.manifestacao = MANIFESTACAO_DO_EVENTO[evento]
-        nota.manifestacao_em = agora
-        if protocolo:
-            nota.manifestacao_protocolo = protocolo
-        nota.manifestacao_justificativa = justificativa if evento == "nao_realizada" else ""
-        nota.manifestacao_por = usuario
-        nota.save()
+        # ciência que chega depois de uma conclusiva não a desfaz
+        if not (evento == "ciencia" and nota.manifestacao in CONCLUSIVAS):
+            nota.manifestacao = MANIFESTACAO_DO_EVENTO[evento]
+            nota.manifestacao_em = agora
+            if protocolo:
+                nota.manifestacao_protocolo = protocolo
+            nota.manifestacao_justificativa = justificativa if evento == "nao_realizada" else ""
+            nota.manifestacao_por = usuario
+            nota.save()
         if proc_xml is None:
             return
         caminho = guardar_xml(
@@ -186,7 +196,7 @@ def _gravar(
             defaults={
                 "nota": nota,
                 "descricao": descricao,
-                "dh_evento": agora,
+                "dh_evento": dh_evento or agora,
                 "protocolo": protocolo,
                 "cnpj_autor": nota.empresa_cnpj,
                 "origem": "manifestacao",
@@ -235,10 +245,14 @@ def manifestar(
     corpo = _montar_lote(config, notas, evento, justificativa, cert)
     erros = validar_xsd(corpo, XSD_ENV_EVENTO)
     if erros:
-        logger.error("envEvento fora do XSD: %s", erros[0][:200])
+        logger.error("XSD recusou evento tp=%s", tp)
         raise ManifestacaoRecusada(f"Evento inválido: {_mascarar(erros[0])}")
 
     def falha(msg: str, cstat: str = "") -> list[ResultadoManifestacao]:
+        if evento == "ciencia":  # a automática não repete a cada hora
+            NotaRecebida.objects.filter(
+                pk__in=[n.pk for n in notas], manifestacao=_M.SEM
+            ).update(manifestacao_em=timezone.now())
         return [ResultadoManifestacao(n.chave, evento, False, cstat, msg, "") for n in notas]
 
     mtls = SessaoMtls(cert) if session is None else None
@@ -276,13 +290,19 @@ def manifestar(
         inf = _filho(ret_ev, "infEvento") if ret_ev is not None else None
         cstat, motivo, nprot = _texto(inf, "cStat"), _texto(inf, "xMotivo"), _texto(inf, "nProt")
         if cstat in ("135", "136"):
-            _gravar(nota, evento, nprot, usuario, justificativa, _proc_evento(
-                enviados[nota.chave], ret_ev))
+            _gravar(
+                nota, evento, nprot, usuario, justificativa,
+                _proc_evento(enviados[nota.chave], ret_ev), _dh_registro(inf),
+            )
             resultados.append(ResultadoManifestacao(nota.chave, evento, True, cstat, motivo, nprot))
         elif cstat == "573":  # duplicidade: o evento já estava registrado
             _gravar(nota, evento, "", usuario, justificativa, None)
             resultados.append(ResultadoManifestacao(nota.chave, evento, True, cstat, motivo, ""))
         else:
+            if evento == "ciencia":
+                NotaRecebida.objects.filter(pk=nota.pk, manifestacao=_M.SEM).update(
+                    manifestacao_em=timezone.now()
+                )
             msg = _mascarar(motivo) or "A SEFAZ não devolveu o resultado desta nota."
             logger.warning("Manifestação %s recusada: cStat %s", tp, cstat or "?")
             resultados.append(ResultadoManifestacao(nota.chave, evento, False, cstat, msg, ""))
@@ -305,7 +325,9 @@ def ciencia_automatica(
             manifestacao=_M.SEM,
             situacao=NotaRecebida.Situacao.AUTORIZADA,
             xml_completo=False,
-        ).order_by("pk")
+        )
+        .exclude(manifestacao_em__gt=timezone.now() - timedelta(hours=24))
+        .order_by("pk")
     )
     if not pendentes:
         return 0

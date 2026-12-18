@@ -217,3 +217,52 @@ def test_assinatura_usa_c14n_inclusiva_de_verdade(pfx_teste):
     excl = etree.tostring(inf, method="c14n", exclusive=True)
     assert b'xmlns:x="urn:y"' in incl and incl != excl
     assert digest == hashlib.sha1(incl).digest() != hashlib.sha1(excl).digest()
+
+
+def test_ciencia_tardia_nao_desfaz_conclusiva(fiscal_config, certificado_ativo):
+    nota = _nota(fiscal_config)
+    NotaRecebida.objects.filter(pk=nota.pk).update(manifestacao="confirmada")
+    s = SessaoFalsa(_ret([CHAVE]))
+    nota.manifestacao = "sem"  # cópia velha em memória: a corrida
+    manifestar(fiscal_config, [nota], "ciencia", usuario=None, session=s)
+    nota.refresh_from_db()
+    assert nota.manifestacao == "confirmada" and nota.manifestacao_protocolo == ""
+    assert EventoNotaRecebida.objects.filter(chave=CHAVE, tp_evento="210210").exists()
+
+
+def test_ciencia_recusada_nao_repete_em_24h(fiscal_config, certificado_ativo):
+    _nota(fiscal_config)
+    s = SessaoFalsa(_ret([CHAVE], cstat_ev="650", motivo="Rejeicao"))
+    assert ciencia_automatica(fiscal_config, session=s) == 0
+    n = NotaRecebida.objects.get(chave=CHAVE)
+    assert n.manifestacao == "sem" and n.manifestacao_em is not None
+    assert ciencia_automatica(fiscal_config, session=s) == 0
+    assert len(s.chamadas) == 1
+
+
+def test_dh_evento_vem_do_dh_reg_evento(fiscal_config, certificado_ativo):
+    nota = _nota(fiscal_config)
+    manifestar(fiscal_config, [nota], "ciencia", usuario=None, session=SessaoFalsa(_ret([CHAVE])))
+    ev = EventoNotaRecebida.objects.get(chave=CHAVE)
+    assert ev.dh_evento.isoformat() == "2026-12-18T14:00:00+00:00"
+
+
+def test_xsd_invalido_nao_envia(fiscal_config, certificado_ativo):
+    nota = _nota(fiscal_config, chave="123")
+    s = SessaoFalsa()
+    with pytest.raises(ManifestacaoRecusada, match="Evento inválido"):
+        manifestar(fiscal_config, [nota], "ciencia", usuario=None, session=s)
+    assert s.chamadas == []
+
+
+def test_falha_de_transporte_marca_todas(fiscal_config, certificado_ativo):
+    from apps.fiscal.proprio.sefaz_soap import FalhaTransporte
+
+    class Quebrada:
+        def post(self, *a, **k):
+            import requests
+            raise requests.Timeout()
+
+    notas = [_nota(fiscal_config), _nota(fiscal_config, chave=CHAVE2)]
+    r = manifestar(fiscal_config, notas, "ciencia", usuario=None, session=Quebrada())
+    assert [x.ok for x in r] == [False, False] and "tente de novo" in r[0].mensagem
