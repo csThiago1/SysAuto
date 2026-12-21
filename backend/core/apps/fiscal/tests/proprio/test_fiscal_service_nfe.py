@@ -45,6 +45,12 @@ class EmissorFalso:
                  "mensagem_sefaz": "Sem resposta da SEFAZ; consultando…"},
                 202,
             )
+        if tipo == "inutilizado":
+            return _ok({
+                "status": "erro_autorizacao",
+                "mensagem_sefaz": "Rejeicao: NF-e ja esta inutilizada na Base de dados da SEFAZ",
+                "erros": [{"codigo": "206", "mensagem": "Rejeicao: NF-e ja inutilizada"}],
+            })
         if tipo == "rejeitado":
             return _ok({
                 "status": "erro_autorizacao",
@@ -63,8 +69,12 @@ class EmissorFalso:
             "mensagem_sefaz": "Autorizado o uso da NF-e",
         })
 
+    consulta_217 = False
+
     def consultar(self, chave: str) -> RespostaEmissor:
         self.chamadas.append(("consultar", chave))
+        if self.consulta_217:
+            return _ok({"erros": [{"codigo": "217", "mensagem": "NF-e nao consta"}]}, 404)
         return _ok({"status": "processando_autorizacao", "chave_nfe": chave}, 202)
 
     def cancelar(self, chave: str, protocolo: str, justificativa: str, *, autorizada_em):
@@ -184,6 +194,8 @@ def test_reemissao_reaproveita_numero_rejeitado(
 
     # 539 (número já usado por outra chave na SEFAZ) e denegada não são reaproveitadas
     for campo, valor in (("natureza_rejeicao", "CHAVE_DIFERENTE"),
+                         ("natureza_rejeicao", "205"),  # número já denegado
+                         ("natureza_rejeicao", "206"),  # número já inutilizado (fora do ERP)
                          ("ultima_resposta", {"status": "denegado"})):
         doc.status = "rejected"
         setattr(doc, campo, valor)
@@ -192,9 +204,15 @@ def test_reemissao_reaproveita_numero_rejeitado(
 
 
 @pytest.mark.django_db
-def test_timeout_fica_pendente_e_agenda_consulta(config_nfe, os_com_peca, emissor, agendadas):
+def test_timeout_fica_pendente_e_agenda_consulta(
+    config_nfe, os_com_peca, emissor, agendadas, django_capture_on_commit_callbacks
+):
     emissor.emitir_respostas = ["timeout"]
-    doc = FiscalService.emit_nfe(os_com_peca, config=config_nfe)
+    with django_capture_on_commit_callbacks(execute=False) as callbacks:
+        doc = FiscalService.emit_nfe(os_com_peca, config=config_nfe)
+    assert agendadas == []  # agendado só depois do commit (Redis fora não desfaz a nota)
+    for callback in callbacks:
+        callback()
 
     assert doc.status == "pending"
     assert doc.number == "7" and len(doc.key) == 44
@@ -363,3 +381,79 @@ def test_migracao_0016_tirou_colunas_do_provedor():
                 [modelo._meta.db_table, coluna],
             )
             assert cur.fetchone()[0] == 0
+
+
+@pytest.mark.django_db
+def test_numero_ja_inutilizado_fora_do_erp_tira_numero_novo(
+    config_nfe, os_com_peca, emissor, agendadas
+):
+    emissor.emitir_respostas = ["inutilizado", "autorizado"]
+    rejeitada = FiscalService.emit_nfe(os_com_peca, config=config_nfe)
+    assert rejeitada.status == "rejected" and rejeitada.natureza_rejeicao == "206"
+
+    doc = FiscalService.emit_nfe(os_com_peca, config=config_nfe)
+
+    assert doc.pk != rejeitada.pk
+    assert (rejeitada.number, doc.number, doc.status) == ("7", "8", "authorized")
+
+
+@pytest.mark.django_db
+def test_emissao_trava_a_os_antes_de_procurar_nota_existente(
+    config_nfe, os_com_peca, emissor, agendadas
+):
+    """Pedidos simultâneos: o 2º espera a trava da OS e então vê a NF-e do 1º."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    with CaptureQueriesContext(connection) as ctx:
+        FiscalService.emit_nfe(os_com_peca, config=config_nfe)
+    sqls = [q["sql"] for q in ctx.captured_queries]
+    trava = next(i for i, q in enumerate(sqls) if "FOR UPDATE" in q and "service_order" in q
+                 and "fiscal_document" not in q)
+    busca = next(i for i, q in enumerate(sqls) if "fiscal_document" in q)
+    assert trava < busca
+    # sequencial: a 2ª chamada recusa em vez de numerar de novo
+    from apps.fiscal.exceptions import FiscalDocumentAlreadyAuthorized
+
+    with pytest.raises(FiscalDocumentAlreadyAuthorized):
+        FiscalService.emit_nfe(os_com_peca, config=config_nfe)
+    config_nfe.refresh_from_db()
+    assert config_nfe.seq_nfe == 8
+
+
+@pytest.mark.django_db
+def test_consulta_217_logo_apos_envio_mantem_pendente(config_nfe, emissor):
+    doc = FiscalDocument.objects.create(
+        document_type="nfe", status="pending", ref="ref-217", config=config_nfe,
+        manual_reason="teste", number="7", series="2", key="1" * 44,
+        environment=config_nfe.environment,
+    )
+    emissor.consulta_217 = True
+
+    assert FiscalService.consult(doc).status == "pending"
+
+    FiscalDocument.objects.filter(pk=doc.pk).update(
+        updated_at=timezone.now() - timedelta(minutes=6)
+    )
+    doc.refresh_from_db()
+    doc = FiscalService.consult(doc)
+    assert doc.status == "rejected" and doc.natureza_rejeicao == "217"
+
+
+@pytest.mark.django_db
+def test_recusa_local_mostra_a_mensagem_do_emissor(config_nfe, os_com_peca, manager_client,
+                                                   monkeypatch):
+    def recusa(self, payload, dados):
+        return _ok({"erros": [{"codigo": "XSD", "mensagem": "Campo cEAN inválido"}]}, 400)
+
+    monkeypatch.setattr(EmissorFalso, "emitir", recusa)
+    falso = EmissorFalso()
+    monkeypatch.setattr(FiscalService, "_make_nfe_client", classmethod(falso))
+
+    r = manager_client.post(
+        "/api/v1/fiscal/nfe/emit/", {"service_order_id": str(os_com_peca.pk)}, format="json"
+    )
+
+    assert r.status_code == 400
+    assert r.json() == {"detail": "Campo cEAN inválido"}
+    assert FiscalDocument.objects.count() == 0

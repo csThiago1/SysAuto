@@ -428,6 +428,24 @@ class NfseEmitManualView(APIView):
 # ─── 07A: Emissão NF-e de Produto ────────────────────────────────────────────
 
 
+def _resposta_erro_emissor(origem: str, exc: Exception) -> Response:
+    """Recusa local do emissor (400) mostra a mensagem dele (já mascarada); resto genérico."""
+    from apps.fiscal.exceptions import EmissorValidationError
+
+    dados = exc.args[0] if exc.args and isinstance(exc.args[0], dict) else {}
+    erros = dados.get("erros") or [{}]
+    erro = erros[0] if isinstance(erros[0], dict) else {}
+    logger.error("%s: erro do emissor %s (codigo %s)", origem, type(exc).__name__,
+                 erro.get("codigo", "?"))
+    if isinstance(exc, EmissorValidationError) and erro.get("mensagem"):
+        return Response({"detail": str(erro["mensagem"])}, status=status.HTTP_400_BAD_REQUEST)
+    return Response(
+        {"detail": "Erro na comunicação com o serviço fiscal."},
+        status=status.HTTP_400_BAD_REQUEST,
+    )
+
+
+
 class NfeEmitView(APIView):
     """Emite NF-e de produto a partir de uma OS.
 
@@ -478,8 +496,7 @@ class NfeEmitView(APIView):
             if isinstance(exc, FiscalValidationError):
                 return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
             if isinstance(exc, EmissorError):
-                logger.error("NfeEmitView: erro do emissor para OS %s: %s", service_order_id, exc)
-                return Response({"detail": "Erro na comunicação com o serviço fiscal."}, status=status.HTTP_400_BAD_REQUEST)
+                return _resposta_erro_emissor("NfeEmitView", exc)
             logger.error("NfeEmitView: erro ao emitir NF-e para OS %s: %s", service_order_id, exc)
             return Response(
                 {"detail": "Erro ao emitir NF-e."},
@@ -571,11 +588,7 @@ class NfceEmitView(APIView):
         except (NfceBuilderError, FiscalValidationError) as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         except EmissorError as exc:
-            logger.error("NfceEmitView: erro do emissor: %s", type(exc).__name__)
-            return Response(
-                {"detail": "Erro na comunicação com o serviço fiscal."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            return _resposta_erro_emissor("NfceEmitView", exc)
         except Exception as exc:
             logger.error("NfceEmitView: erro ao emitir NFC-e: %s", exc)
             return Response(
@@ -672,7 +685,8 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
             if not _caminho_proprio_valido(caminho) or not default_storage.exists(caminho):
                 continue
             with default_storage.open(caminho, "rb") as fh:
-                msg.attach(f"{doc.document_type}-{doc.number or doc.pk}.{ext}", fh.read(), mimetype)
+                nome = f"{doc.document_type}-{doc.number or doc.pk}.{ext}"
+                msg.attach(nome, fh.read(), mimetype)
         if not msg.attachments:
             raise ValidationError({"detail": "Documento sem arquivos para enviar."})
         try:
@@ -750,7 +764,9 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
         except FiscalValidationError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         except EmissorError as exc:
-            logger.error("carta_correcao: erro do emissor no doc %s: %s", doc.pk, type(exc).__name__)
+            logger.error(
+                "carta_correcao: erro do emissor no doc %s: %s", doc.pk, type(exc).__name__
+            )
             return Response(
                 {"detail": "Sem resposta da SEFAZ. Tente novamente."},
                 status=status.HTTP_502_BAD_GATEWAY,

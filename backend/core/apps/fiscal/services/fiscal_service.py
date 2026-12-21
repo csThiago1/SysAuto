@@ -13,6 +13,7 @@ Responsabilidades:
 """
 
 import logging
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
@@ -63,6 +64,11 @@ _STATUS_MAP: dict[str, str] = {
     "pendente": "pending",
 }
 
+# Rejeições em que o número já está usado na SEFAZ: a reemissão tira número novo
+_NUMERO_QUEIMADO = frozenset({"CHAVE_DIFERENTE", "205", "206"})
+# cStat 217 logo após o envio pode ser só atraso da SEFAZ: só rejeita depois disso
+_ESPERA_217 = timedelta(minutes=5)
+
 # Campos que _aplicar_resposta pode mudar (update_fields dos saves após a resposta)
 _CAMPOS_RESPOSTA: tuple[str, ...] = (
     "key", "number", "series", "protocolo", "caminho_xml", "caminho_pdf", "mensagem_sefaz",
@@ -104,6 +110,19 @@ class FiscalService:
             CertificadoInvalido: Sem certificado válido do CNPJ do emissor.
         """
         return NfseNacionalEmissor(config)
+
+    @staticmethod
+    def _travar_os(service_order: Any) -> None:
+        """Trava a linha da OS até o fim da transação (``select_for_update``).
+
+        Sem isso, duas primeiras emissões simultâneas da mesma OS passam pela checagem de
+        documento existente (ainda não há linha para travar) e tiram dois números.
+        """
+        list(
+            type(service_order)._default_manager.select_for_update()
+            .filter(pk=service_order.pk)
+            .values_list("pk", flat=True)
+        )
 
     @classmethod
     def _make_nfe_client(cls, config: "FiscalConfigModel", modelo: str) -> NfeSefazEmissor:
@@ -221,6 +240,7 @@ class FiscalService:
             config = cls.get_config()
 
         # Verificar idempotência — já existe NFS-e para essa OS?
+        cls._travar_os(service_order)
         existing = (
             FiscalDocument.objects.filter(
                 service_order=service_order,
@@ -510,7 +530,11 @@ class FiscalService:
             return cls._rejeitar_dps_de_outra_nota(doc, resp)
 
         if resp.status_code == 404:
-            if not nfse and doc.status == doc.Status.PENDING:
+            if (
+                not nfse
+                and doc.status == doc.Status.PENDING
+                and timezone.now() - doc.updated_at > _ESPERA_217
+            ):
                 # cStat 217: a nota não existe na SEFAZ; a reemissão reusa número e chave
                 return cls._rejeitar_dps_de_outra_nota(doc, resp)
             # Documento ainda não chegou ao emissor — manter pending
@@ -678,6 +702,7 @@ class FiscalService:
         if config is None:
             config = cls.get_config()
 
+        cls._travar_os(service_order)
         existing = (
             FiscalDocument.objects.filter(
                 service_order=service_order,
@@ -902,7 +927,7 @@ class FiscalService:
             doc.save(update_fields=["created_by"])
         return doc
 
-    # ── NF-e/NFC-e próprias: numeração, envio, inutilização e prévia ─────────
+    # ── NF-e/NFC-e próprias: numeração, envio, inutilização e prévia ────────
 
     @staticmethod
     def _dados_emissao(
@@ -938,8 +963,9 @@ class FiscalService:
     ) -> bool:
         """True se a NF-e rejeitada pode ser reenviada com o mesmo número e série.
 
-        Não reaproveita nota denegada ou número usado por outra chave (539) — o número fica
-        usado na SEFAZ —, de outro emissor ou ambiente, nem número já inutilizado.
+        Não reaproveita nota denegada, número usado por outra chave (539), já denegado (205)
+        ou já inutilizado na SEFAZ (206, mesmo fora do ERP), de outro emissor ou ambiente, nem
+        número com inutilização registrada aqui.
         """
         if doc is None or doc.status != doc.Status.REJECTED or not doc.number.isdigit():
             return False
@@ -949,7 +975,7 @@ class FiscalService:
             and doc.environment == config.environment
             and bool(doc.series)
             and (doc.ultima_resposta or {}).get("status") != "denegado"
-            and doc.natureza_rejeicao != "CHAVE_DIFERENTE"  # 539: número já usado na SEFAZ
+            and doc.natureza_rejeicao not in _NUMERO_QUEIMADO
             and not cls._numero_inutilizado(config, modelo, doc.series, int(doc.number))
         )
 
@@ -1048,7 +1074,11 @@ class FiscalService:
             from apps.fiscal.tasks import poll_fiscal_document
 
             schema = getattr(connection.tenant, "schema_name", "public")
-            poll_fiscal_document.apply_async(args=[str(doc.pk), schema], countdown=10)
+            doc_id = str(doc.pk)
+            # depois do commit: Redis fora do ar não pode desfazer uma nota já enviada
+            transaction.on_commit(
+                lambda: poll_fiscal_document.apply_async(args=[doc_id, schema], countdown=10)
+            )
         return doc
 
     @classmethod
