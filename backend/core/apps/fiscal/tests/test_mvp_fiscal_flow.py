@@ -30,6 +30,9 @@ class _FakeEmissor:
     def __exit__(self, *_exc: object) -> bool:
         return False
 
+    def validar(self, _payload: dict[str, Any]) -> RespostaEmissor | None:
+        return None
+
     def emit_nfse(self, _ref: str, _payload: dict[str, Any]) -> RespostaEmissor:
         return self.response
 

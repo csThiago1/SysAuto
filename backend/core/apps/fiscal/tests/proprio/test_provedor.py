@@ -75,14 +75,16 @@ def test_emit_nfse_proprio_autoriza_e_guarda_chave_50(
     ],
 )
 def test_503_do_emissor_mantem_pendente_e_nao_reaproveita_numero(
-    config_propria, os_particular, monkeypatch, agendadas, dados
+    config_propria, os_particular, monkeypatch, agendadas, dados,
+    django_capture_on_commit_callbacks,
 ):
     monkeypatch.setattr(
         NfseNacionalEmissor,
         "emit_nfse",
         lambda self, ref, p: RespostaEmissor(status_code=503, data=dados, duration_ms=1),
     )
-    doc = FiscalService.emit_nfse(os_particular, config=config_propria)
+    with django_capture_on_commit_callbacks(execute=True):  # polling só depois do commit
+        doc = FiscalService.emit_nfse(os_particular, config=config_propria)
     config_propria.refresh_from_db()
     assert FiscalDocument.objects.count() == 1
     assert doc.status == "pending"
@@ -261,6 +263,7 @@ def test_consult_nao_rejeita_documento_autorizado(config_propria, monkeypatch):
 def test_erro_400_do_proprio_continua_levantando(
     config_propria, os_particular, monkeypatch, agendadas
 ):
+    """Recusa local depois de numerar: levanta como antes, mas o documento fica rejeitado."""
     from apps.fiscal.exceptions import EmissorValidationError
 
     monkeypatch.setattr(
@@ -272,10 +275,14 @@ def test_erro_400_do_proprio_continua_levantando(
     )
     with pytest.raises(EmissorValidationError):
         FiscalService.emit_nfse(os_particular, config=config_propria)
+    doc = FiscalDocument.objects.get()
+    assert (doc.status, doc.natureza_rejeicao, doc.mensagem_sefaz) == ("rejected", "XSD", "x")
 
 
 @pytest.mark.django_db
-def test_emit_manual_503_mantem_pendente(config_propria, monkeypatch, agendadas):
+def test_emit_manual_503_mantem_pendente(
+    config_propria, monkeypatch, agendadas, django_capture_on_commit_callbacks
+):
     from apps.persons.models import Person, PersonAddress, PersonDocument
 
     pessoa = Person.objects.create(person_kind="PF", full_name="Cliente Manual")
@@ -294,18 +301,19 @@ def test_emit_manual_503_mantem_pendente(config_propria, monkeypatch, agendadas)
             status_code=503, data={"erros": [{"codigo": "TIMEOUT"}]}, duration_ms=1
         ),
     )
-    doc = FiscalService.emit_manual_nfse(
-        {
-            "destinatario_id": str(pessoa.pk),
-            "manual_reason": "teste",
-            "discriminacao": "Serviço",
-            "itens": [
-                {"descricao": "Serviço", "quantidade": 1, "valor_unitario": "100.00"}
-            ],
-        },
-        user=None,
-        config=config_propria,
-    )
+    with django_capture_on_commit_callbacks(execute=True):  # polling só depois do commit
+        doc = FiscalService.emit_manual_nfse(
+            {
+                "destinatario_id": str(pessoa.pk),
+                "manual_reason": "teste",
+                "discriminacao": "Serviço",
+                "itens": [
+                    {"descricao": "Serviço", "quantidade": 1, "valor_unitario": "100.00"}
+                ],
+            },
+            user=None,
+            config=config_propria,
+        )
     config_propria.refresh_from_db()
     assert doc.status == "pending"
     assert config_propria.seq_nfse == 2
@@ -411,12 +419,14 @@ def test_storage_fora_do_ar_grava_autorizada_com_chave_e_xml(
 @pytest.mark.django_db
 @pytest.mark.parametrize("http", [401, 403])
 def test_certificado_recusado_mantem_pendente_com_mensagem(
-    config_propria, os_particular, monkeypatch, agendadas, http
+    config_propria, os_particular, monkeypatch, agendadas, http,
+    django_capture_on_commit_callbacks,
 ):
     from apps.fiscal.tests.proprio.test_nfse_nacional import FakeResp
 
     _emissor_com_sessao(monkeypatch, {("POST", "/nfse"): FakeResp(http, None)})
-    doc = FiscalService.emit_nfse(os_particular, config=config_propria)
+    with django_capture_on_commit_callbacks(execute=True):  # polling só depois do commit
+        doc = FiscalService.emit_nfse(os_particular, config=config_propria)
     config_propria.refresh_from_db()
     doc.refresh_from_db()
     assert doc.status == "pending"
@@ -562,3 +572,179 @@ def test_retencao_e_resolvida_antes_de_travar_a_sequencia(
     # O número da DPS continua sendo o da sequência.
     assert enviados[0]["numero_dps"] == doc.ref.rsplit("-", 1)[-1].lstrip("0")
     assert enviados[1]["numero_dps"] == "2"
+
+
+# ── Envio fora da transação: documento e número da DPS gravados antes do envio ──────
+
+
+@pytest.fixture
+def logs(caplog):
+    """Captura o logger do serviço (o logger ``apps`` não propaga para o root)."""
+    from apps.fiscal.services import fiscal_service
+
+    fiscal_service.logger.addHandler(caplog.handler)
+    yield caplog
+    fiscal_service.logger.removeHandler(caplog.handler)
+
+
+def _emissao(alvo: str, config, os_particular):
+    """Função que emite a NFS-e da OS ou a manual (sempre do mesmo tomador e valor)."""
+    if alvo == "os":
+        return lambda: FiscalService.emit_nfse(os_particular, config=config)
+    pessoa = _pessoa_manual()
+    return lambda: FiscalService.emit_manual_nfse(_dados_manual(pessoa), user=None, config=config)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("alvo", ["os", "manual"])
+def test_nfse_enviada_sem_transacao_com_documento_ja_gravado(
+    config_propria, os_particular, monkeypatch, agendadas, alvo
+):
+    from django.db import connection
+
+    profundidade = len(connection.savepoint_ids)
+    vistos: list[tuple[int, bool, str]] = []
+    validados: list[tuple[str, int]] = []
+    validar_real = NfseNacionalEmissor.validar
+
+    def _validar(self, payload):
+        validados.append((payload["numero_dps"], FiscalDocument.objects.count()))
+        return validar_real(self, payload)
+
+    def _emit(self, ref, payload):
+        gravado = FiscalDocument.objects.filter(
+            ref=ref, status="pending", payload_enviado__numero_dps=payload["numero_dps"]
+        ).exists()
+        vistos.append((len(connection.savepoint_ids), gravado, payload["numero_dps"]))
+        return _autorizada()
+
+    monkeypatch.setattr(NfseNacionalEmissor, "validar", _validar)
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", _emit)
+
+    doc = _emissao(alvo, config_propria, os_particular)()
+
+    assert vistos == [(profundidade, True, "1")]
+    assert validados == [("1", 0)]  # número provisório, antes de gravar ou numerar
+    assert doc.status == "authorized"
+    config_propria.refresh_from_db()
+    assert config_propria.seq_nfse == 2
+
+
+@pytest.mark.django_db
+def test_excecao_no_envio_da_nfse_deixa_pendente_e_propaga(
+    config_propria, os_particular, monkeypatch, agendadas, logs
+):
+    def _explode(self, ref, payload):
+        raise RuntimeError("conexão caiu no meio do envio")
+
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", _explode)
+
+    with pytest.raises(RuntimeError):
+        FiscalService.emit_nfse(os_particular, config=config_propria)
+
+    doc = FiscalDocument.objects.get()
+    assert (doc.status, doc.payload_enviado["numero_dps"]) == ("pending", "1")
+    assert doc.events.filter(event_type=FiscalEvent.EventType.EMIT_REQUEST).exists()
+    config_propria.refresh_from_db()
+    assert config_propria.seq_nfse == 2
+    assert "RuntimeError" in logs.text and "conexão caiu" not in logs.text
+    # pode ter chegado à Sefin: nova tentativa devolve o pendente, sem número novo nem envio
+    monkeypatch.setattr(
+        NfseNacionalEmissor, "emit_nfse", lambda self, ref, p: pytest.fail("reenviou")
+    )
+    assert FiscalService.emit_nfse(os_particular, config=config_propria).pk == doc.pk
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("alvo", ["os", "manual"])
+def test_recusa_local_da_nfse_antes_de_numerar_nao_grava_nada(
+    config_propria, os_particular, monkeypatch, agendadas, alvo
+):
+    from apps.fiscal.exceptions import EmissorValidationError
+
+    recusa = RespostaEmissor(
+        status_code=400,
+        data={"erros": [{"codigo": "XSD", "mensagem": "cTribNac inválido"}]},
+        duration_ms=1,
+    )
+    monkeypatch.setattr(NfseNacionalEmissor, "validar", lambda self, p: recusa)
+    monkeypatch.setattr(
+        NfseNacionalEmissor, "emit_nfse", lambda self, ref, p: pytest.fail("enviou")
+    )
+
+    with pytest.raises(EmissorValidationError):
+        _emissao(alvo, config_propria, os_particular)()
+
+    config_propria.refresh_from_db()
+    assert config_propria.seq_nfse == 1
+    assert not FiscalDocument.objects.exists() and not FiscalEvent.objects.exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("alvo", ["os", "manual"])
+def test_rejeicao_definitiva_da_sefin_grava_rejeitada_e_pula_o_numero_da_dps(
+    config_propria, os_particular, monkeypatch, agendadas, alvo
+):
+    from apps.fiscal.exceptions import EmissorValidationError
+
+    rejeitada = RespostaEmissor(
+        status_code=400,
+        data={
+            "status": "erro_autorizacao",
+            "erros": [{"codigo": "E0312", "mensagem": "Tomador 12345678909 sem cadastro"}],
+        },
+        duration_ms=1,
+    )
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", lambda self, ref, p: rejeitada)
+    emitir = _emissao(alvo, config_propria, os_particular)
+
+    with pytest.raises(EmissorValidationError):
+        emitir()
+
+    doc = FiscalDocument.objects.get()
+    assert (doc.status, doc.natureza_rejeicao) == ("rejected", "E0312")
+    assert doc.payload_enviado["numero_dps"] == "1"
+    assert "sem cadastro" in doc.mensagem_sefaz and "12345678909" not in doc.mensagem_sefaz
+    assert doc.events.filter(
+        event_type=FiscalEvent.EventType.EMIT_RESPONSE, http_status=400
+    ).exists()
+    config_propria.refresh_from_db()
+    assert config_propria.seq_nfse == 2  # o número da DPS não volta
+
+    enviados: list[str] = []
+    monkeypatch.setattr(
+        NfseNacionalEmissor, "emit_nfse",
+        lambda self, ref, p: enviados.append(p["numero_dps"]) or _autorizada(),
+    )
+    nova = emitir()
+
+    assert nova.pk != doc.pk and nova.status == "authorized"
+    assert enviados == ["2"]
+
+
+@pytest.mark.django_db
+def test_consulta_paralela_ja_resolveu_a_nfse_fase_c_nao_regride(
+    config_propria, os_particular, monkeypatch, agendadas, django_capture_on_commit_callbacks
+):
+    from django.utils import timezone
+
+    def _emit(self, ref, payload):
+        FiscalDocument.objects.filter(ref=ref).update(
+            status="authorized", key=CHAVE, authorized_at=timezone.now()
+        )
+        return RespostaEmissor(
+            status_code=503,
+            data={"status": "pendente", "erros": [{"codigo": "TIMEOUT", "mensagem": "x"}]},
+            duration_ms=1,
+        )
+
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", _emit)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        doc = FiscalService.emit_nfse(os_particular, config=config_propria)
+
+    assert (doc.status, doc.key) == ("authorized", CHAVE)
+    doc.refresh_from_db()
+    assert doc.status == "authorized"
+    assert agendadas == []
+    assert doc.events.filter(event_type=FiscalEvent.EventType.EMIT_RESPONSE).count() == 1

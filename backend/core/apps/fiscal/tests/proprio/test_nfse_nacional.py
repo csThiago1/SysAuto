@@ -798,3 +798,40 @@ def test_consulta_pendente_faz_um_so_get_da_dps(
     assert resp.data["status"] == "autorizado"
     gets_dps = [c for c in sessao.chamadas if c[0] == "GET" and "/dps/" in c[1]]
     assert len(gets_dps) == 1
+
+
+# ── validar: a parte local do envio, sem rede (fase 0 da emissão) ─────────────────
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "estraga",
+    [
+        lambda p: p.pop("cnpj_prestador"),  # XSD
+        lambda p: p.update(cnpj_prestador="11222333000181"),  # prestador ≠ certificado
+        lambda p: p.update(  # ValueError do montar_dps → DADOS
+            chave_nfse_substituida="1" * 50, codigo_justificativa_substituicao="77"
+        ),
+    ],
+)
+def test_validar_devolve_a_mesma_recusa_do_envio_sem_rede(
+    fiscal_config, certificado_ativo, payload_particular, estraga
+):
+    estraga(payload_particular)
+    sessao = FakeSession({})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        recusa = em.validar(dict(payload_particular))
+        envio = em.emit_nfse("ref-1", dict(payload_particular))
+    assert recusa is not None and recusa.status_code == 400
+    assert recusa.data == envio.data
+    assert sessao.chamadas == []
+
+
+@pytest.mark.django_db
+def test_validar_payload_valido_devolve_none_sem_rede(
+    fiscal_config, certificado_ativo, payload_particular
+):
+    sessao = FakeSession({})
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        assert em.validar(payload_particular) is None
+    assert sessao.chamadas == []

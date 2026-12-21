@@ -419,8 +419,8 @@ class NfseNacionalEmissor:
         inicio = time.monotonic()
         return self._enviar(ref, payload, inicio)
 
-    def _enviar(self, ref: str, payload: dict[str, Any], inicio: float) -> RespostaEmissor:
-        """Monta, valida, assina e envia a DPS; traduz o desfecho (usado por emissão e reenvio)."""
+    def _montar_valida(self, payload: dict[str, Any], inicio: float) -> Any:
+        """Monta a DPS e confere XSD e prestador: a DPS, ou a recusa local (400, sem rede)."""
         try:
             dps = montar_dps(payload, self.ambiente)
         except ValueError as exc:
@@ -435,6 +435,25 @@ class NfseNacionalEmissor:
             return _resp(
                 400, _erro("DADOS", "O CNPJ do prestador não é o do certificado."), inicio
             )
+        return dps
+
+    def validar(self, payload: dict[str, Any]) -> RespostaEmissor | None:
+        """Faz a parte local do ``emit_nfse`` (montar, XSD, prestador) sem assinar nem enviar.
+
+        Args:
+            payload: Dicionário do ``ManausNfseBuilder`` (numeração provisória basta).
+
+        Returns:
+            A mesma resposta 400 que o ``emit_nfse`` daria numa recusa local, ou None se válida.
+        """
+        dps = self._montar_valida(payload, time.monotonic())
+        return dps if isinstance(dps, RespostaEmissor) else None
+
+    def _enviar(self, ref: str, payload: dict[str, Any], inicio: float) -> RespostaEmissor:
+        """Monta, valida, assina e envia a DPS; traduz o desfecho (usado por emissão e reenvio)."""
+        dps = self._montar_valida(payload, inicio)
+        if isinstance(dps, RespostaEmissor):
+            return dps
 
         xml = assinar(dps.to_xml().encode(), dps.infDPS.Id, self._cert, ALGORITMO_ASSINATURA)
         id_dps = dps.infDPS.Id

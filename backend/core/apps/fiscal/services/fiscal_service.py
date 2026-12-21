@@ -81,8 +81,8 @@ _CAMPOS_RESPOSTA: tuple[str, ...] = (
 class FiscalService:
     """Serviço de emissão e gerenciamento de documentos fiscais.
 
-    Emissão de NFS-e é @transaction.atomic. NF-e/NFC-e não: o documento e a chave são
-    gravados e confirmados antes do envio, que roda sem transação aberta.
+    Emissão (NFS-e, NF-e, NFC-e) sem transação em volta do envio: o documento e o número
+    (DPS ou chave) são gravados e confirmados antes, e o envio roda sem transação aberta.
     _raise_for_http() é o único ponto de mapeamento HTTP → exceção de domínio.
     """
 
@@ -208,18 +208,7 @@ class FiscalService:
                                 "ultima_resposta"])
         return doc
 
-    @staticmethod
-    def _pendente_do_emissor_proprio(resp: RespostaEmissor) -> bool:
-        """True se o emissor próprio não soube dizer se a DPS virou nota (503).
-
-        Nesse caso o documento fica PENDING e o polling resolve; não se levanta exceção
-        para não desfazer o FiscalDocument nem o incremento da sequência (o número da DPS
-        não pode ser reaproveitado, pois a Sefin pode já tê-la aceito).
-        """
-        return resp.status_code == 503
-
     @classmethod
-    @transaction.atomic
     def emit_nfse(
         cls,
         service_order: Any,
@@ -233,6 +222,10 @@ class FiscalService:
         Idempotente:
         - Se já existe FiscalDocument(service_order=os, status=authorized) → FiscalDocumentAlreadyAuthorized
         - Se já existe FiscalDocument(service_order=os, status=pending) → retorna existente
+
+        Sem transação própria: a decisão final (com a OS travada) é refeita em
+        ``_emitir_nfse_proprio``, junto da numeração. Rejeição definitiva deixa o documento
+        ``rejected`` e o número da DPS pulado; a reemissão cria outro documento.
 
         Args:
             service_order: OS com customer_type='private' e destinatario FK preenchida.
@@ -248,49 +241,30 @@ class FiscalService:
             EmissorValidationError: DPS inválida rejeitada.
             EmissorServerError: erro 5xx do emissor.
         """
-        from apps.fiscal.models import FiscalDocument, FiscalEvent
+        from apps.fiscal.models import FiscalDocument
         from apps.fiscal.services.manaus_nfse import ManausNfseBuilder
-        from apps.fiscal.services.ref_generator import next_fiscal_ref
 
         if config is None:
             config = cls.get_config()
 
-        # Verificar idempotência — já existe NFS-e para essa OS?
-        cls._travar_os(service_order)
-        existing = (
-            FiscalDocument.objects.filter(
-                service_order=service_order,
-                document_type=FiscalDocument.DocumentType.NFSE,
+        # prévia sem trava: não monta nota para OS já resolvida
+        existing = cls._nota_da_os(service_order, FiscalDocument.DocumentType.NFSE)
+        if existing is not None and existing.status == FiscalDocument.Status.PENDING:
+            logger.info(
+                "emit_nfse idempotente: doc pk=%s já em pending para OS #%s",
+                existing.pk,
+                service_order.number,
             )
-            .select_for_update()
-            .order_by("-created_at")
-            .first()
-        )
-        if existing:
-            if existing.status == FiscalDocument.Status.AUTHORIZED:
-                raise FiscalDocumentAlreadyAuthorized(
-                    f"OS #{service_order.number} já possui NFS-e autorizada (doc pk={existing.pk})."
-                )
-            if existing.status == FiscalDocument.Status.PENDING:
-                logger.info(
-                    "emit_nfse idempotente: doc pk=%s já em pending para OS #%s",
-                    existing.pk,
-                    service_order.number,
-                )
-                return existing
+            return existing
 
         # Carregar destinatário
         person = cls._get_person_for_os(service_order)
 
-        # Payload ANTES de travar a sequência: a consulta de retenção pode ir à rede.
+        # Payload fora de transação: a consulta de retenção pode ir à rede.
         service_order.destinatario = person  # injetar para o builder
         payload = ManausNfseBuilder.build(
             service_order, config, "", parts_as_service=parts_as_service,
         )
-
-        # Gerar ref de idempotência (trava a linha do emissor até o fim da transação)
-        ref, seq = next_fiscal_ref(config, "NFSE")
-        payload["numero_dps"] = str(seq)
         if extra_payload:
             payload.update(extra_payload)
         if parts_as_service:
@@ -298,70 +272,16 @@ class FiscalService:
         else:
             total_value = service_order.services_total or 0
 
-        # Criar FiscalDocument ANTES da chamada HTTP (para garantir audit trail)
-        doc = FiscalDocument.objects.create(
-            document_type=FiscalDocument.DocumentType.NFSE,
-            status=FiscalDocument.Status.PENDING,
-            ref=ref,
-            config=config,
+        return cls._emitir_nfse_proprio(
+            config,
+            payload,
+            triggered_by,
             service_order=service_order,
             destinatario=person,
-            payload_enviado=payload,
             total_value=total_value,
-            series=str(payload.get("serie_dps", "")),
-            environment=config.environment,
         )
-
-        FiscalEvent.objects.create(
-            document=doc,
-            event_type=FiscalEvent.EventType.EMIT_REQUEST,
-            payload=payload,
-            triggered_by=triggered_by,
-        )
-
-        # Chamar o emissor
-        with cls._make_nfse_client(config) as client:
-            resp = client.emit_nfse(ref, payload)
-
-        FiscalEvent.objects.create(
-            document=doc,
-            event_type=FiscalEvent.EventType.EMIT_RESPONSE,
-            http_status=resp.status_code,
-            response=resp.data or {"raw": resp.raw_text},
-            duration_ms=resp.duration_ms,
-            triggered_by=triggered_by,
-        )
-
-        if cls._dps_de_outra_nota(resp):
-            return cls._rejeitar_dps_de_outra_nota(doc, resp)
-        if cls._pendente_do_emissor_proprio(resp):
-            doc.key = (resp.data or {}).get("chave_nfse", "") or doc.key
-            doc.mensagem_sefaz = str(cls._primeiro_erro(resp).get("mensagem", ""))
-        else:
-            cls._raise_for_http(resp)
-
-        # Atualizar snapshot de resposta
-        doc.ultima_resposta = resp.data or {}
-        if resp.data:
-            status_emissor = resp.data.get("status", "")
-            new_status = _STATUS_MAP.get(status_emissor, "")
-            if new_status and new_status != "pending":
-                doc.status = new_status
-                cls._aplicar_resposta(doc, resp.data)
-        doc.save(update_fields=["ultima_resposta", "status", *_CAMPOS_RESPOSTA])
-
-        # Agendar polling se ainda pendente
-        if doc.status == FiscalDocument.Status.PENDING:
-            from django.db import connection
-
-            from apps.fiscal.tasks import poll_fiscal_document
-            schema = getattr(connection.tenant, "schema_name", "public")
-            poll_fiscal_document.apply_async(args=[str(doc.pk), schema], countdown=10)
-
-        return doc
 
     @classmethod
-    @transaction.atomic
     def emit_manual_nfse(
         cls,
         input_data: dict[str, Any],
@@ -373,6 +293,7 @@ class FiscalService:
 
         Se já existe NFS-e PENDING do mesmo emissor, destinatário e valor, consulta essa e
         a devolve em vez de tirar outro número de DPS (a primeira pode existir na Receita).
+        Envio fora de transação, como em ``emit_nfse``.
 
         Args:
             input_data: validated_data de ManualNfseInputSerializer.
@@ -386,10 +307,10 @@ class FiscalService:
         Raises:
             NfseBuilderError: Person sem documento ou endereço adequado.
             FiscalValidationError: manual_reason vazio.
+            EmissorValidationError: DPS inválida ou rejeitada (documento fica ``rejected``).
         """
         from apps.fiscal.models import FiscalDocument, FiscalEvent
         from apps.fiscal.services.manaus_nfse import ManualNfseBuilder
-        from apps.fiscal.services.ref_generator import next_fiscal_ref
         from apps.persons.models import Person
 
         if config is None:
@@ -432,71 +353,159 @@ class FiscalService:
             logger.info("emit_manual_nfse: consultando o pendente pk=%s", pendente.pk)
             return cls.consult(pendente)
 
-        # Payload ANTES de travar a sequência: a consulta de retenção pode ir à rede.
+        # Payload fora de transação: a consulta de retenção pode ir à rede.
         payload = ManualNfseBuilder.build(input_data, person, config, "")
-        ref, seq = next_fiscal_ref(config, "NFSE")
-        payload["numero_dps"] = str(seq)
         if extra_payload:
             payload.update(extra_payload)
 
-        doc = FiscalDocument.objects.create(
-            document_type=FiscalDocument.DocumentType.NFSE,
-            status=FiscalDocument.Status.PENDING,
-            ref=ref,
-            config=config,
-            service_order=None,
+        return cls._emitir_nfse_proprio(
+            config,
+            payload,
+            FiscalEvent.TriggeredBy.USER_MANUAL,
             destinatario=person,
             manual_reason=manual_reason,
-            payload_enviado=payload,
             total_value=total_value,
-            series=str(payload.get("serie_dps", "")),
-            environment=config.environment,
             created_by=user,
         )
 
-        FiscalEvent.objects.create(
-            document=doc,
-            event_type=FiscalEvent.EventType.EMIT_REQUEST,
-            payload=payload,
-            triggered_by=FiscalEvent.TriggeredBy.USER_MANUAL,
-        )
+    @classmethod
+    def _emitir_nfse_proprio(
+        cls,
+        config: "FiscalConfigModel",
+        payload: dict[str, Any],
+        triggered_by: str,
+        service_order: Any = None,
+        **campos: Any,
+    ) -> "FiscalDocument":
+        """Valida, numera e grava a NFS-e ANTES do envio; envia sem transação aberta.
+
+        - Fase 0 (sem transação, nada gravado): monta a DPS e confere XSD e prestador com o
+          número provisório (o atual da ``seq_nfse``). Recusa local levanta sem numerar.
+        - Fase A (transação curta): trava a OS (se houver) e refaz a busca da NFS-e dela;
+          tira o número da DPS e grava o documento ``pending`` e o ``EMIT_REQUEST``. O commit
+          deixa o número durável antes do envio.
+        - Fase B (sem transação): envia à Sefin.
+        - Fase C (transação curta): grava a resposta, sem regredir documento que uma consulta
+          paralela já resolveu. 503 deixa ``pending`` e agenda a consulta depois do commit;
+          409 DPS_DE_OUTRA_NOTA rejeita sem exceção.
+
+        Rejeição definitiva (4xx da Sefin ou recusa local tardia): o documento fica
+        ``rejected`` e o número da DPS é pulado (antes a transação desfazia tudo e o número
+        voltava). Inofensivo: a DPS não tem inutilização e o número só precisa ser único por
+        série; a reemissão cria outro documento, como já acontece depois do 409.
+
+        Raises:
+            FiscalDocumentAlreadyAuthorized: OS já tem NFS-e autorizada.
+            EmissorValidationError: recusa local (fase 0: nada gravado) ou rejeição (documento
+                ``rejected``).
+            Exception: falha inesperada no envio; o documento fica ``pending`` (pode ter
+                chegado à Sefin) e a varredura de pendentes o consulta.
+        """
+        from apps.fiscal.models import FiscalDocument, FiscalEvent
+        from apps.fiscal.services.ref_generator import next_fiscal_ref
 
         with cls._make_nfse_client(config) as client:
-            resp = client.emit_nfse(ref, payload)
+            # Fase 0: recusa local antes de numerar
+            recusa = client.validar({**payload, "numero_dps": str(config.seq_nfse)})
+            if recusa is not None:
+                cls._raise_for_http(recusa)
 
-        FiscalEvent.objects.create(
-            document=doc,
-            event_type=FiscalEvent.EventType.EMIT_RESPONSE,
-            http_status=resp.status_code,
-            response=resp.data or {"raw": resp.raw_text},
-            duration_ms=resp.duration_ms,
-            triggered_by=FiscalEvent.TriggeredBy.USER_MANUAL,
-        )
+            # Fase A: numera e grava; o commit deixa o número da DPS durável antes do envio
+            with transaction.atomic():
+                if service_order is not None:
+                    existente = cls._nota_da_os(
+                        service_order, FiscalDocument.DocumentType.NFSE, travar=True
+                    )
+                    if existente is not None and existente.status == FiscalDocument.Status.PENDING:
+                        return existente
+                ref, seq = next_fiscal_ref(config, "NFSE")
+                payload = {**payload, "numero_dps": str(seq)}
+                doc = FiscalDocument.objects.create(
+                    document_type=FiscalDocument.DocumentType.NFSE,
+                    status=FiscalDocument.Status.PENDING,
+                    ref=ref,
+                    config=config,
+                    service_order=service_order,
+                    payload_enviado=payload,
+                    series=str(payload.get("serie_dps", "")),
+                    environment=config.environment,
+                    **campos,
+                )
+                FiscalEvent.objects.create(
+                    document=doc,
+                    event_type=FiscalEvent.EventType.EMIT_REQUEST,
+                    payload=payload,
+                    triggered_by=triggered_by,
+                )
 
-        if cls._dps_de_outra_nota(resp):
-            return cls._rejeitar_dps_de_outra_nota(doc, resp)
-        if cls._pendente_do_emissor_proprio(resp):
-            doc.key = (resp.data or {}).get("chave_nfse", "") or doc.key
-            doc.mensagem_sefaz = str(cls._primeiro_erro(resp).get("mensagem", ""))
-        else:
+            # Fase B: envio sem transação aberta
+            try:
+                resp = client.emit_nfse(ref, payload)
+            except Exception as exc:
+                logger.error(
+                    "NFS-e ref=%s: falha no envio (%s); fica pendente para consulta",
+                    ref,
+                    type(exc).__name__,
+                )
+                raise
+
+        # Fase C: grava a resposta
+        sc = resp.status_code
+        # 401/403/429 o emissor já converte em 503; 409 é DPS existente na Sefin
+        rejeitada = 400 <= sc < 500 and sc not in (401, 403, 409, 429)
+        with transaction.atomic():
+            doc = FiscalDocument.objects.select_for_update().get(pk=doc.pk)
+            FiscalEvent.objects.create(
+                document=doc,
+                event_type=FiscalEvent.EventType.EMIT_RESPONSE,
+                http_status=sc,
+                response=resp.data or {"raw": resp.raw_text},
+                duration_ms=resp.duration_ms,
+                triggered_by=triggered_by,
+            )
+            if doc.status != FiscalDocument.Status.PENDING:
+                return doc  # uma consulta paralela já resolveu: não regride
+            if cls._dps_de_outra_nota(resp):
+                return cls._rejeitar_dps_de_outra_nota(doc, resp)
+
+            data = resp.data or {}
+            if rejeitada:
+                erro = cls._primeiro_erro(resp)
+                doc.status = FiscalDocument.Status.REJECTED
+                doc.natureza_rejeicao = str(erro.get("codigo") or f"HTTP_{sc}")
+                doc.mensagem_sefaz = _mascarar(str(erro.get("mensagem", "")))
+                doc.ultima_resposta = data
+                doc.save(update_fields=[
+                    "status", "natureza_rejeicao", "mensagem_sefaz", "ultima_resposta",
+                ])
+            elif sc == 503 or 200 <= sc < 300:
+                # 503: a Sefin pode ter aceito a DPS; fica pendente, o número nunca volta
+                if sc == 503:
+                    doc.key = data.get("chave_nfse", "") or doc.key
+                    doc.mensagem_sefaz = str(cls._primeiro_erro(resp).get("mensagem", ""))
+                doc.ultima_resposta = data
+                novo_status = _STATUS_MAP.get(data.get("status", ""), "")
+                if novo_status and novo_status != "pending":
+                    doc.status = novo_status
+                    cls._aplicar_resposta(doc, data)
+                doc.save(update_fields=["ultima_resposta", "status", *_CAMPOS_RESPOSTA])
+
+                if doc.status == FiscalDocument.Status.PENDING:
+                    from django.db import connection
+
+                    from apps.fiscal.tasks import poll_fiscal_document
+
+                    schema = getattr(connection.tenant, "schema_name", "public")
+                    doc_id = str(doc.pk)
+                    # depois do commit: Redis fora do ar não pode desfazer uma nota já enviada
+                    transaction.on_commit(
+                        lambda: poll_fiscal_document.apply_async(
+                            args=[doc_id, schema], countdown=10
+                        )
+                    )
+            # outro código: fica pendente (pode ter sido enviada); a varredura consulta
+        if sc != 503:
             cls._raise_for_http(resp)
-
-        doc.ultima_resposta = resp.data or {}
-        if resp.data:
-            status_emissor = resp.data.get("status", "")
-            new_status = _STATUS_MAP.get(status_emissor, "")
-            if new_status and new_status != "pending":
-                doc.status = new_status
-                cls._aplicar_resposta(doc, resp.data)
-        doc.save(update_fields=["ultima_resposta", "status", *_CAMPOS_RESPOSTA])
-
-        if doc.status == FiscalDocument.Status.PENDING:
-            from django.db import connection
-
-            from apps.fiscal.tasks import poll_fiscal_document
-            schema = getattr(connection.tenant, "schema_name", "public")
-            poll_fiscal_document.apply_async(args=[str(doc.pk), schema], countdown=10)
-
         return doc
 
     @classmethod
@@ -725,7 +734,7 @@ class FiscalService:
             config = cls.get_config()
 
         # prévia sem trava: não monta nota para OS já resolvida
-        existing = cls._nfe_da_os(service_order)
+        existing = cls._nota_da_os(service_order, FiscalDocument.DocumentType.NFE)
         if existing is not None and existing.status == FiscalDocument.Status.PENDING:
             return existing
 
@@ -987,26 +996,28 @@ class FiscalService:
         )
 
     @classmethod
-    def _nfe_da_os(
-        cls, service_order: Any, *, travar: bool = False
+    def _nota_da_os(
+        cls, service_order: Any, document_type: str, *, travar: bool = False
     ) -> "FiscalDocument | None":
-        """Última NF-e da OS; com ``travar``, trava a OS e a nota até o fim da transação.
+        """Última nota do tipo da OS; com ``travar``, trava a OS e a nota até o fim da transação.
 
         Raises:
-            FiscalDocumentAlreadyAuthorized: OS já tem NF-e autorizada.
+            FiscalDocumentAlreadyAuthorized: OS já tem a nota (NF-e/NFS-e) autorizada.
         """
         from apps.fiscal.models import FiscalDocument
 
         notas = FiscalDocument.objects.filter(
-            service_order=service_order, document_type=FiscalDocument.DocumentType.NFE
+            service_order=service_order, document_type=document_type
         ).order_by("-created_at")
         if travar:
             cls._travar_os(service_order)
             notas = notas.select_for_update()
         existing = notas.first()
         if existing is not None and existing.status == FiscalDocument.Status.AUTHORIZED:
+            rotulo = "NFS-e" if document_type == FiscalDocument.DocumentType.NFSE else "NF-e"
             raise FiscalDocumentAlreadyAuthorized(
-                f"OS #{service_order.number} já possui NF-e autorizada (doc pk={existing.pk})."
+                f"OS #{service_order.number} já possui {rotulo} autorizada "
+                f"(doc pk={existing.pk})."
             )
         return existing
 
@@ -1064,7 +1075,9 @@ class FiscalService:
             with transaction.atomic():
                 service_order = campos.get("service_order")
                 if service_order is not None:
-                    existente = cls._nfe_da_os(service_order, travar=True)
+                    existente = cls._nota_da_os(
+                        service_order, FiscalDocument.DocumentType.NFE, travar=True
+                    )
                     if existente is not None and existente.status == FiscalDocument.Status.PENDING:
                         return existente
                     reaproveitar = existente if cls._reaproveitavel(existente, config) else None

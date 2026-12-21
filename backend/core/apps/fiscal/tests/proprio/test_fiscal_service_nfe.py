@@ -861,7 +861,7 @@ def test_falha_na_transacao_final_do_faturamento_preserva_nota_e_titulo(
 
 
 @pytest.mark.django_db
-def test_varredura_consulta_so_nfe_pendente_antiga_e_segue_apos_erro(
+def test_varredura_consulta_so_nota_pendente_antiga_e_segue_apos_erro(
     config_nfe, emissor, monkeypatch, tenant
 ):
     from apps.fiscal import tasks
@@ -886,6 +886,8 @@ def test_varredura_consulta_so_nfe_pendente_antiga_e_segue_apos_erro(
     doc("6autorizada", status="authorized")
     doc("7sem_chave", chave="")  # nunca consultável: não pode tomar a vaga das outras
     doc("8outro_ambiente", ambiente="producao")  # o emissor mudou de ambiente
+    doc("9nfse_sem_chave", tipo="nfse", chave="")  # NFS-e é consultada pelo ref
+    doc("Anfse_outro_ambiente", tipo="nfse", chave="", ambiente="producao")
 
     consultados: list[str] = []
 
@@ -897,9 +899,9 @@ def test_varredura_consulta_so_nfe_pendente_antiga_e_segue_apos_erro(
 
     monkeypatch.setattr(FiscalService, "consult", classmethod(consult))
 
-    assert tasks.consultar_nfe_pendentes(tenant.schema_name) == 2
+    assert tasks.consultar_nfe_pendentes(tenant.schema_name) == 4
 
-    assert sorted(consultados) == ["1quebra", "2nfe", "3nfce"]
+    assert sorted(consultados) == ["1quebra", "2nfe", "3nfce", "5nfse", "9nfse_sem_chave"]
     assert {nfe.ref, nfce.ref} <= set(consultados)
 
 

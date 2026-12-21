@@ -136,7 +136,7 @@ class Command(BaseCommand):
             return FiscalService.emit_manual_nfse(
                 dados, user=None, config=config, extra_payload=extra_payload
             )
-        except Exception as exc:  # o service reverte o documento; só a mensagem é segura
+        except Exception as exc:  # rejeição fica gravada no documento; só a mensagem é segura
             logger.warning("nfse_homologacao: emissão falhou: %s", exc)
             raise CommandError(f"Emissão falhou ({type(exc).__name__}): {exc}")
 

@@ -136,17 +136,17 @@ def sincronizar_notas_recebidas_todos_tenants(self) -> None:  # type: ignore[no-
         sincronizar_notas_recebidas.delay(schema)
 
 
-# Varredura: NF-e/NFC-e pendente parada há mais disso é consultada (processo morto no envio)
+# Varredura: nota pendente parada há mais disso é consultada (processo morto no envio)
 PENDENTE_PARADA_HA_MINUTOS: int = 3
 PENDENTES_POR_EXECUCAO: int = 50
 
 
 @shared_task
 def consultar_nfe_pendentes(tenant_schema: str) -> int:
-    """Consulta pela chave as NF-e/NFC-e ``pending`` paradas de um tenant.
+    """Consulta as NF-e/NFC-e (pela chave) e NFS-e (pelo ref) ``pending`` paradas de um tenant.
 
     Rede de segurança para processo morto entre gravar o documento e gravar a resposta da
-    SEFAZ. Um erro numa nota não para as outras.
+    SEFAZ/Sefin. Um erro numa nota não para as outras. O nome ficou ``nfe`` por causa do beat.
 
     Args:
         tenant_schema: Schema do tenant (ex: "tenant_dscar").
@@ -156,7 +156,7 @@ def consultar_nfe_pendentes(tenant_schema: str) -> int:
     """
     from datetime import timedelta
 
-    from django.db.models import F
+    from django.db.models import F, Q
     from django.utils import timezone
     from django_tenants.utils import schema_context
 
@@ -166,18 +166,22 @@ def consultar_nfe_pendentes(tenant_schema: str) -> int:
     limite = timezone.now() - timedelta(minutes=PENDENTE_PARADA_HA_MINUTOS)
     consultadas = 0
     with schema_context(tenant_schema):
-        # sem chave ou de outro ambiente a consulta nunca resolve: tomaria a vaga das outras
+        # NF-e sem chave ou de outro ambiente nunca resolve: tomaria a vaga das outras.
+        # A NFS-e é consultada pelo ref (o consult acha pela DPS), então vale sem chave.
         pendentes = (
             FiscalDocument.objects.filter(
-                document_type__in=(
-                    FiscalDocument.DocumentType.NFE,
-                    FiscalDocument.DocumentType.NFCE,
-                ),
+                Q(
+                    document_type__in=(
+                        FiscalDocument.DocumentType.NFE,
+                        FiscalDocument.DocumentType.NFCE,
+                    ),
+                    key__gt="",
+                )
+                | Q(document_type=FiscalDocument.DocumentType.NFSE),
                 status=FiscalDocument.Status.PENDING,
                 updated_at__lt=limite,
                 environment=F("config__environment"),
             )
-            .exclude(key="")
             .select_related("config")
             .order_by("updated_at")[:PENDENTES_POR_EXECUCAO]
         )
@@ -187,7 +191,7 @@ def consultar_nfe_pendentes(tenant_schema: str) -> int:
                 consultadas += 1
             except Exception as exc:  # noqa: BLE001 - uma nota com erro não para as outras
                 logger.warning(
-                    "Varredura de NF-e pendentes: doc %s não consultado (%s)",
+                    "Varredura de notas pendentes: doc %s não consultado (%s)",
                     doc.pk,
                     type(exc).__name__,
                 )
@@ -196,7 +200,7 @@ def consultar_nfe_pendentes(tenant_schema: str) -> int:
 
 @shared_task
 def consultar_nfe_pendentes_todos_tenants() -> None:
-    """Enfileira ``consultar_nfe_pendentes`` por tenant (ponto de entrada do beat)."""
+    """Enfileira ``consultar_nfe_pendentes`` (NF-e, NFC-e e NFS-e) por tenant (beat)."""
     from apps.tenants.models import Company
 
     schemas = Company.objects.filter(schema_name__startswith="tenant_").values_list(
