@@ -176,7 +176,7 @@ def test_cancel_com_dois_emissores_usa_config_do_documento(config_propria, monke
             status_code=200, data={"status": "cancelado"}, duration_ms=1
         ),
     )
-    FiscalService.cancel(doc, "Cancelamento de teste com justificativa")
+    doc = FiscalService.cancel(doc, "Cancelamento de teste com justificativa")
     assert recebidos == [outra]
     assert doc.status == "cancelled"
 
@@ -840,3 +840,72 @@ def test_consult_com_erro_do_emissor_grava_o_evento_e_levanta(config_propria, mo
     assert doc.events.filter(
         event_type=FiscalEvent.EventType.CONSULT, http_status=503
     ).count() == 1
+
+
+def _autorizada_para_cancelar(config: FiscalConfigModel, ref: str) -> FiscalDocument:
+    return FiscalDocument.objects.create(
+        document_type="nfse", status="authorized", ref=ref, config=config,
+        manual_reason="teste", key=CHAVE,
+    )
+
+
+@pytest.mark.django_db
+def test_cancel_vai_a_rede_sem_transacao_aberta(config_propria, monkeypatch):
+    from django.db import connection
+
+    doc = _autorizada_para_cancelar(config_propria, "ref-canc-tx")
+    profundidade = len(connection.savepoint_ids)
+    vistos: list[int] = []
+
+    def _cancel(self, ref, justificativa):
+        vistos.append(len(connection.savepoint_ids))
+        return RespostaEmissor(status_code=200, data={"status": "cancelado"}, duration_ms=1)
+
+    monkeypatch.setattr(NfseNacionalEmissor, "cancel_nfse", _cancel)
+    doc = FiscalService.cancel(doc, "Cancelamento de teste com justificativa")
+
+    assert vistos == [profundidade]
+    assert doc.status == "cancelled"
+    doc.refresh_from_db()
+    assert doc.status == "cancelled" and doc.cancelled_at is not None
+
+
+@pytest.mark.django_db
+def test_cancel_recusado_grava_os_eventos_e_levanta(config_propria, monkeypatch):
+    from apps.fiscal.exceptions import EmissorValidationError
+
+    doc = _autorizada_para_cancelar(config_propria, "ref-canc-recusa")
+    monkeypatch.setattr(
+        NfseNacionalEmissor,
+        "cancel_nfse",
+        lambda self, ref, j: RespostaEmissor(
+            status_code=400,
+            data={"status": "erro_cancelamento", "erros": [{"codigo": "E", "mensagem": "Nao"}]},
+            duration_ms=1,
+        ),
+    )
+    with pytest.raises(EmissorValidationError):
+        FiscalService.cancel(doc, "Cancelamento de teste com justificativa")
+    doc.refresh_from_db()
+    assert doc.status == "authorized"
+    eventos = doc.events.filter(event_type=FiscalEvent.EventType.CANCEL_REQUEST)
+    assert sorted(e.http_status or 0 for e in eventos) == [0, 400]
+
+
+@pytest.mark.django_db
+def test_cancel_nao_reprocessa_nota_cancelada_durante_o_pedido(config_propria, monkeypatch):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    doc = _autorizada_para_cancelar(config_propria, "ref-canc-paralelo")
+    antes = timezone.now() - timedelta(minutes=1)
+
+    def _cancel(self, ref, justificativa):
+        FiscalDocument.objects.filter(ref=ref).update(status="cancelled", cancelled_at=antes)
+        return RespostaEmissor(status_code=200, data={"status": "cancelado"}, duration_ms=1)
+
+    monkeypatch.setattr(NfseNacionalEmissor, "cancel_nfse", _cancel)
+    doc = FiscalService.cancel(doc, "Cancelamento de teste com justificativa")
+
+    assert (doc.status, doc.cancelled_at) == ("cancelled", antes)

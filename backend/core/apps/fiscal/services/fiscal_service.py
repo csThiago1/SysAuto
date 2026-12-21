@@ -525,7 +525,8 @@ class FiscalService:
             FiscalDocument atualizado.
 
         Raises:
-            EmissorError: resposta não 2xx (o evento CONSULT fica gravado).
+            EmissorError: resposta não 2xx que não seja 404 nem rejeição tratada acima
+                (o evento CONSULT fica gravado).
         """
         from apps.fiscal.models import FiscalDocument, FiscalEvent
 
@@ -594,9 +595,12 @@ class FiscalService:
         return doc
 
     @classmethod
-    @transaction.atomic
     def cancel(cls, doc: "FiscalDocument", justificativa: str) -> "FiscalDocument":
         """Cancela documento fiscal autorizado.
+
+        O pedido à SEFAZ/Receita vai sem transação aberta e o resultado é gravado depois,
+        numa transação curta que trava o documento: um rollback não desfaz um
+        cancelamento que já vale no fisco, e os eventos ficam mesmo se o fisco recusar.
 
         Args:
             doc: FiscalDocument com status=authorized.
@@ -604,7 +608,7 @@ class FiscalService:
 
         Raises:
             FiscalInvalidStatus: documento não está em status=authorized.
-            FiscalValidationError: justificativa muito curta.
+            FiscalValidationError: justificativa muito curta ou cancelamento recusado.
             EmissorServerError: erro 5xx do emissor.
         """
         from apps.fiscal.models import FiscalDocument, FiscalEvent
@@ -631,6 +635,7 @@ class FiscalService:
             triggered_by=FiscalEvent.TriggeredBy.USER,
         )
 
+        # Fase B: pedido sem transação aberta
         if nfse:
             config = doc.config or cls.get_config()
             with cls._make_nfse_client(config) as client:
@@ -641,32 +646,35 @@ class FiscalService:
                     doc.key, doc.protocolo, justificativa, autorizada_em=doc.authorized_at
                 )
 
-        FiscalEvent.objects.create(
-            document=doc,
-            event_type=FiscalEvent.EventType.CANCEL_REQUEST,
-            http_status=resp.status_code,
-            response=resp.data or {"raw": resp.raw_text},
-            duration_ms=resp.duration_ms,
-            triggered_by=FiscalEvent.TriggeredBy.USER,
-        )
+        # Fase C: grava o resultado
+        aceito = 200 <= resp.status_code < 300
+        with transaction.atomic():
+            doc = FiscalDocument.objects.select_for_update().get(pk=doc.pk)
+            FiscalEvent.objects.create(
+                document=doc,
+                event_type=FiscalEvent.EventType.CANCEL_REQUEST,
+                http_status=resp.status_code,
+                response=resp.data or {"raw": resp.raw_text},
+                duration_ms=resp.duration_ms,
+                triggered_by=FiscalEvent.TriggeredBy.USER,
+            )
+            if aceito and doc.status != FiscalDocument.Status.CANCELLED:
+                doc.status = FiscalDocument.Status.CANCELLED
+                doc.cancelled_at = timezone.now()
+                doc.ultima_resposta = resp.data or {}
+                if nfse:
+                    regravar_danfse(doc, "cancelada")
+                else:
+                    caminho = (resp.data or {}).get("caminho_xml_cancelamento", "")
+                    doc.caminho_xml_cancelamento = caminho or doc.caminho_xml_cancelamento
+                    regravar_danfe(doc, "cancelada")
+                doc.save(update_fields=["status", "cancelled_at", "ultima_resposta",
+                                        "caminho_pdf", "caminho_xml_cancelamento"])
 
         if nfse:
             cls._raise_for_http(resp)
         else:
             cls._raise_evento(resp)
-
-        doc.status = FiscalDocument.Status.CANCELLED
-        doc.cancelled_at = timezone.now()
-        doc.ultima_resposta = resp.data or {}
-        if nfse:
-            regravar_danfse(doc, "cancelada")
-        else:
-            caminho = (resp.data or {}).get("caminho_xml_cancelamento", "")
-            doc.caminho_xml_cancelamento = caminho or doc.caminho_xml_cancelamento
-            regravar_danfe(doc, "cancelada")
-        doc.save(update_fields=["status", "cancelled_at", "ultima_resposta", "caminho_pdf",
-                                "caminho_xml_cancelamento"])
-
         return doc
 
     # ── CCe — Carta de Correção Eletrônica (Sprint S3) ──────────────────────
