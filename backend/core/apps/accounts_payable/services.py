@@ -602,7 +602,9 @@ class PayableDocumentService:
                 data["document_number"] = f"{ndoc} {sufixo}" if ndoc else f"PARCELA {i + 1}/{count}"
                 data["description"] = f"{base_data['description']} {sufixo}"
             if i > 0:
+                # pagamento e boleto são da primeira; as seguintes chegam com boleto próprio
                 data["paid_on"] = None
+                data["barcode"] = ""
             documents.append(cls.create_payable(**data, user=user))
         return documents
 

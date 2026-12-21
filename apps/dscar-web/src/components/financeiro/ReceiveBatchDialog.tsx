@@ -34,6 +34,10 @@ interface ReceiveBatchDialogProps {
   isPending: boolean;
   isError: boolean;
   errorMessage?: string;
+  /** "Receber" ou "Pagar": o mesmo diálogo faz o pagamento em lote do A Pagar */
+  verb?: string;
+  /** "recebimento" ou "pagamento" */
+  noun?: string;
 }
 
 const paymentMethods = Object.entries(PAYMENT_METHOD_LABELS) as [PaymentMethod, string][];
@@ -47,6 +51,8 @@ export function ReceiveBatchDialog({
   isPending,
   isError,
   errorMessage,
+  verb = "Receber",
+  noun = "recebimento",
 }: ReceiveBatchDialogProps) {
   const [receiptDate, setReceiptDate] = React.useState(todayISO());
   const [paymentMethod, setPaymentMethod] = React.useState<PaymentMethod>("pix");
@@ -66,7 +72,7 @@ export function ReceiveBatchDialog({
     e.preventDefault();
     // DateField é um botão: o navegador não barra o envio com a data vazia.
     if (!receiptDate) {
-      toast.error("Informe a data do recebimento.");
+      toast.error(`Informe a data do ${noun}.`);
       return;
     }
     onSubmit({
@@ -81,7 +87,7 @@ export function ReceiveBatchDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Receber selecionados</DialogTitle>
+          <DialogTitle>{verb} selecionados</DialogTitle>
           <p className="text-sm text-foreground pt-1">{summary}</p>
           <p className="text-xs text-muted-foreground">
             Cada título é baixado pelo saldo, todos com a mesma data, forma e conta.
@@ -89,11 +95,11 @@ export function ReceiveBatchDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-medium text-foreground/70">Data do recebimento *</Label>
+            <Label className="text-xs font-medium text-foreground/70">Data do {noun} *</Label>
             <DateField value={receiptDate} onChange={setReceiptDate} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-medium text-foreground/70">Forma de recebimento *</Label>
+            <Label className="text-xs font-medium text-foreground/70">Forma de {noun} *</Label>
             <NativeSelect
               value={paymentMethod}
               onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
@@ -127,7 +133,7 @@ export function ReceiveBatchDialog({
 
           {isError && (
             <p role="alert" className="text-xs text-error-400 bg-error-500/10 rounded px-3 py-2">
-              {errorMessage || "Erro ao registrar os recebimentos."}
+              {errorMessage || `Erro ao registrar os ${noun}s.`}
             </p>
           )}
 
@@ -138,7 +144,7 @@ export function ReceiveBatchDialog({
             <Button type="submit" disabled={isPending || count === 0}>
               {isPending
                 ? "Salvando..."
-                : `Receber ${count} título${count !== 1 ? "s" : ""}`}
+                : `${verb} ${count} título${count !== 1 ? "s" : ""}`}
             </Button>
           </DialogFooter>
         </form>

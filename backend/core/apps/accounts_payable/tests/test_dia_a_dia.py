@@ -172,9 +172,10 @@ class SeriesTestCase(Base):
         self.assertEqual(docs[0].document_number, "PARCELA 1/4")
 
     def test_assinatura_so_primeira_paga(self) -> None:
-        base = {**self._base("80.00", ""), "paid_on": date(2026, 1, 31)}
+        base = {**self._base("80.00", ""), "paid_on": date(2026, 1, 31), "barcode": "1" * 47}
         docs = PayableDocumentService.create_series(base, 12, "subscription", self.user)
         self.assertEqual({d.document_number for d in docs}, {"ASSINATURA"})
+        self.assertEqual([d.barcode for d in docs[:2]], ["1" * 47, ""])
         self.assertEqual([d.status for d in docs[:2]], [DocumentStatus.PAID, DocumentStatus.OVERDUE])
 
 

@@ -1,12 +1,11 @@
 "use client";
 
 /**
- * Novo Título a Pagar — Formulário de criação.
- * Sprint 14
+ * Nova conta a pagar: única, parcelada ou assinatura mensal, opcionalmente já paga.
+ * Fornecedor é digitado (nome novo vira cadastro) e o código do boleto preenche valor e vencimento.
  */
 
 import { EmpresaSelect } from "@/components/financeiro";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import React from "react";
@@ -15,253 +14,124 @@ import Link from "next/link";
 import type { Route } from "next";
 import { ChevronLeft } from "lucide-react";
 import { z } from "zod";
-import { useCreatePayable, useCreatePayableInstallments, useSuppliers } from "@/hooks/useFinanceiro";
-import { useAccountSuggestion, useExpenseAccounts } from "@/hooks/useAccounting";
-import { useDebounce } from "@/hooks/useDebounce";
+import { useCreatePayable, useCreatePayableInstallments } from "@/hooks/useFinanceiro";
+import { useExpenseAccounts } from "@/hooks/useAccounting";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
-import type { PayableOrigin } from "@paddock/types";
-import { PAYABLE_ORIGIN_LABELS } from "@paddock/types";
-import { DateField } from "@/components/ui/date-field"
-import { todayISO } from "@paddock/utils";
+import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
+import type { PayableSeriesMode } from "@paddock/types";
+import { DateField } from "@/components/ui/date-field";
+import { formatDate, todayISO } from "@paddock/utils";
+import { seriesPreview } from "../_lib/series";
+import {
+  AccountSuggestionHint,
+  BoletoInput,
+  CategorySelect,
+  FormField,
+  SupplierInput,
+} from "../_components/form-parts";
 
-// ── Zod schema ────────────────────────────────────────────────────────────────
+const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
-const PAYABLE_ORIGINS = ["MAN", "FOLHA", "NFE_E", "AUTO"] as const;
-
-const payableSchema = z.object({
-  supplier_id: z.string().min(1, "Fornecedor obrigatório"),
-  description: z.string().min(1, "Descrição obrigatória"),
+const schema = z.object({
+  supplier_name: z.string().trim().min(1, "Informe o fornecedor"),
   amount: z
     .string()
-    .min(1, "Valor obrigatório")
-    .refine((v) => parseFloat(v) > 0, { message: "Valor deve ser maior que zero" }),
-  due_date: z.string().min(1, "Data de vencimento obrigatória"),
-  competence_date: z.string().min(1, "Data de competência obrigatória"),
-  document_number: z.string().optional(),
-  origin: z.enum(PAYABLE_ORIGINS).optional(),
-  expense_account_id: z.string().optional(),
-  notes: z.string().optional(),
+    .min(1, "Informe o valor")
+    .refine((v) => Number(v) > 0, { message: "Valor deve ser maior que zero" }),
+  due_date: z.string().min(1, "Informe o vencimento"),
 });
 
-type FormDraft = {
-  supplier_id: string;
-  description: string;
-  amount: string;
-  due_date: string;
-  competence_date: string;
-  document_number: string;
-  origin: string;
-  expense_account_id: string;
-  notes: string;
-};
+type Kind = "single" | "installments" | "subscription";
 
-type FormErrors = Partial<Record<keyof FormDraft, string>>;
-
-// ── FormField helper ──────────────────────────────────────────────────────────
-
-interface FormFieldProps {
-  label: string;
-  error?: string;
-  children: React.ReactNode;
-}
-
-function FormField({ label, error, children }: FormFieldProps): React.ReactElement {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label className="text-xs font-medium text-foreground/70">{label}</Label>
-      {children}
-      {error && <p className="text-xs text-error-400">{error}</p>}
-    </div>
-  );
-}
-
-// ── Installment preview helper ────────────────────────────────────────────────
-
-function computeInstallments(
-  total: number,
-  numParcelas: number,
-  dueDate: string,
-  intervalDays: number
-): Array<{ parcela: number; valor: string; vencimento: string }> {
-  if (numParcelas < 2 || total <= 0 || !dueDate) return [];
-  const valorParcela = Math.floor((total / numParcelas) * 100) / 100;
-  const valorUltima = Math.round((total - valorParcela * (numParcelas - 1)) * 100) / 100;
-
-  const baseDate = new Date(dueDate + "T12:00:00");
-  return Array.from({ length: numParcelas }, (_, i) => {
-    const d = new Date(baseDate);
-    d.setDate(d.getDate() + i * intervalDays);
-    return {
-      parcela: i + 1,
-      valor: (i === numParcelas - 1 ? valorUltima : valorParcela).toFixed(2),
-      vencimento: d.toISOString().split("T")[0] ?? "",
-    };
-  });
-}
-
-// ── Page ──────────────────────────────────────────────────────────────────────
-
-const ORIGIN_OPTIONS = Object.entries(PAYABLE_ORIGIN_LABELS) as [
-  PayableOrigin,
-  string,
-][];
-
-/**
- * Sugestão de conta contábil a partir da descrição.
- *
- * Nunca preenche sozinha: mostra a sugestão e espera o clique. Some quando a
- * conta já está escolhida ou quando não há sugestão — sem estado de erro,
- * porque LLM fora do ar é ausência de sugestão, não falha do formulário.
- */
-function AccountSuggestionHint({
-  description,
-  selectedId,
-  onApply,
-}: {
-  description: string;
-  selectedId: string;
-  onApply: (accountId: string) => void;
-}): React.ReactElement | null {
-  const debounced = useDebounce(description, 600);
-  const { data: suggestion } = useAccountSuggestion(debounced);
-
-  if (!suggestion || suggestion.account_id === selectedId) return null;
-
-  return (
-    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-      <span className="text-muted-foreground">Sugestão:</span>
-      <span className="font-medium text-foreground">
-        {suggestion.code} — {suggestion.name}
-      </span>
-      <button
-        type="button"
-        onClick={() => onApply(suggestion.account_id)}
-        className="rounded-md border border-primary px-2 py-0.5 font-medium text-primary transition-colors hover:bg-primary/10"
-      >
-        Aplicar
-      </button>
-    </div>
-  );
-}
+const KINDS: [Kind, string][] = [
+  ["single", "Única"],
+  ["installments", "Parcelada"],
+  ["subscription", "Assinatura mensal"],
+];
 
 export default function NovoContaPagarPage(): React.ReactElement {
   const router = useRouter();
   const createPayable = useCreatePayable();
-  const createInstallments = useCreatePayableInstallments();
-  const { data: suppliersData, isLoading: loadingSuppliers } = useSuppliers();
+  const createSeries = useCreatePayableInstallments();
   const { data: expenseAccounts } = useExpenseAccounts();
+  const today = todayISO();
 
-  const todayStr = todayISO();
-
-  const [form, setForm] = React.useState<FormDraft>({
-    supplier_id: "",
-    description: "",
-    amount: "",
-    due_date: "",
-    competence_date: todayStr,
-    document_number: "",
-    origin: "MAN",
-    expense_account_id: "",
-    notes: "",
-  });
-
-  // Installment state
-  const [numParcelas, setNumParcelas] = React.useState(1);
+  const [supplierName, setSupplierName] = React.useState("");
+  const [barcode, setBarcode] = React.useState("");
+  const [description, setDescription] = React.useState("");
+  const [categoryId, setCategoryId] = React.useState("");
+  const [expenseAccountId, setExpenseAccountId] = React.useState("");
+  const [documentNumber, setDocumentNumber] = React.useState("");
   const [empresaId, setEmpresaId] = React.useState("");
-  const [intervalDays, setIntervalDays] = React.useState(30);
+  const [amount, setAmount] = React.useState("");
+  const [dueDate, setDueDate] = React.useState("");
+  const [competence, setCompetence] = React.useState(today);
+  const [competenceTouched, setCompetenceTouched] = React.useState(false);
+  const [kind, setKind] = React.useState<Kind>("single");
+  // texto livre enquanto digita; o número vale preso entre o mínimo e o máximo
+  const [countText, setCountText] = React.useState("2");
+  const [amountIsTotal, setAmountIsTotal] = React.useState(true);
+  const [paid, setPaid] = React.useState(false);
+  const [paidOn, setPaidOn] = React.useState(today);
+  const [notes, setNotes] = React.useState("");
+  const [errors, setErrors] = React.useState<Record<string, string>>({});
 
-  const [errors, setErrors] = React.useState<FormErrors>({});
-
-  const setField = <K extends keyof FormDraft>(key: K, value: string): void => {
-    setForm((p) => {
-      const updated = { ...p, [key]: value };
-      // sync competence_date to due_date if user hasn't changed it manually
-      if (key === "due_date" && p.competence_date === p.due_date) {
-        updated.competence_date = value;
-      }
-      return updated;
-    });
-    setErrors((p) => ({ ...p, [key]: undefined }));
+  const setDue = (v: string): void => {
+    setDueDate(v);
+    // competência acompanha o vencimento até o usuário mexer nela
+    if (!competenceTouched && v) setCompetence(v);
+    setErrors((p) => ({ ...p, due_date: "" }));
   };
 
-  const installmentPreview = React.useMemo(
-    () => computeInstallments(parseFloat(form.amount) || 0, numParcelas, form.due_date, intervalDays),
-    [form.amount, numParcelas, form.due_date, intervalDays]
-  );
+  const maxCount = kind === "subscription" ? 120 : 360;
+  const minCount = kind === "subscription" ? 1 : 2;
+  const count = Math.max(minCount, Math.min(maxCount, parseInt(countText, 10) || minCount));
+  const mode: PayableSeriesMode =
+    kind === "subscription" ? "subscription" : amountIsTotal ? "total" : "per_installment";
+  const preview = kind === "single" ? [] : seriesPreview(Number(amount) || 0, count, dueDate, mode);
 
-  const isSaving = createPayable.isPending || createInstallments.isPending;
-  const saveError = createPayable.isError || createInstallments.isError;
-  const saveErrorMessage = createPayable.error?.message || createInstallments.error?.message;
+  const isSaving = createPayable.isPending || createSeries.isPending;
+  const saveError = createPayable.error?.message || createSeries.error?.message;
 
   const handleSubmit = (e: React.FormEvent): void => {
     e.preventDefault();
-
-    const parseInput = {
-      supplier_id: form.supplier_id,
-      description: form.description,
-      amount: form.amount,
-      due_date: form.due_date,
-      competence_date: form.competence_date,
-      document_number: form.document_number || undefined,
-      origin: (form.origin as PayableOrigin) || undefined,
-      expense_account_id: form.expense_account_id || undefined,
-      notes: form.notes || undefined,
-    };
-
-    const result = payableSchema.safeParse(parseInput);
-    if (!result.success) {
-      const newErrors: FormErrors = {};
-      for (const issue of result.error.issues) {
-        const key = issue.path[0];
-        if (typeof key === "string") {
-          newErrors[key as keyof FormDraft] = issue.message;
-        }
-      }
-      setErrors(newErrors);
+    const parsed = schema.safeParse({ supplier_name: supplierName, amount, due_date: dueDate });
+    if (!parsed.success) {
+      const next: Record<string, string> = {};
+      for (const issue of parsed.error.issues) next[String(issue.path[0])] = issue.message;
+      setErrors(next);
       return;
     }
-
+    if (paid && !paidOn) {
+      setErrors({ paid_on: "Informe a data do pagamento" });
+      return;
+    }
     const payload = {
-      supplier_id: result.data.supplier_id,
-      description: result.data.description,
-      amount: parseFloat(result.data.amount).toFixed(2),
-      due_date: result.data.due_date,
-      competence_date: result.data.competence_date,
-      document_number: result.data.document_number,
-      origin: result.data.origin,
-      expense_account_id: result.data.expense_account_id ?? null,
-      notes: result.data.notes,
+      supplier_name: parsed.data.supplier_name,
+      description: description.trim() || undefined,
+      amount: Number(amount).toFixed(2),
+      due_date: dueDate,
+      competence_date: competence || dueDate,
+      document_number: documentNumber.trim() || undefined,
+      category_id: categoryId || null,
+      expense_account_id: expenseAccountId || null,
+      barcode: barcode.replace(/\D/g, "") || undefined,
+      paid_on: paid ? paidOn : null,
+      notes: notes.trim() || undefined,
       empresa_id: empresaId || null,
     };
-
-    const onSuccess = (): void => {
-      void router.push("/financeiro/contas-pagar" as Route);
-    };
-
-    if (numParcelas > 1) {
-      createInstallments.mutate(
-        { ...payload, num_parcelas: numParcelas, interval_days: intervalDays },
-        { onSuccess }
-      );
-    } else {
-      createPayable.mutate(payload, { onSuccess });
-    }
+    const onSuccess = (): void => router.push("/financeiro/contas-pagar" as Route);
+    if (kind === "single") createPayable.mutate(payload, { onSuccess });
+    else createSeries.mutate({ ...payload, num_parcelas: count, mode }, { onSuccess });
   };
-
-  const suppliers = suppliersData?.results ?? [];
 
   return (
     <ErrorBoundary>
-      <div className="space-y-5 max-w-2xl">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Link
-            href={"/financeiro" as Route}
-            className="hover:text-primary transition-colors"
-          >
+      <div className="max-w-2xl space-y-5 pb-24 md:pb-0">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <Link href={"/financeiro" as Route} className="hover:text-primary transition-colors">
             Financeiro
           </Link>
           <span>/</span>
@@ -273,70 +143,160 @@ export default function NovoContaPagarPage(): React.ReactElement {
             Contas a Pagar
           </Link>
           <span>/</span>
-          <span className="text-foreground">Novo Título</span>
+          <span className="text-foreground">Nova conta</span>
         </div>
 
-        <div>
-          <h1 className="page-title">Novo Título a Pagar</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Cadastre um novo título de contas a pagar.
-          </p>
-        </div>
+        <h1 className="page-title">Nova conta a pagar</h1>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Fornecedor */}
-          <section className="rounded-md bg-muted/50 shadow-card p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-foreground border-b border-border pb-2">
-              Fornecedor
-            </h2>
-            <FormField label="Fornecedor *" error={errors.supplier_id}>
-              {loadingSuppliers ? (
-                <Skeleton className="h-9 w-full" />
-              ) : (
-                <NativeSelect
-                  value={form.supplier_id}
-                  onChange={(e) => setField("supplier_id", e.target.value)}
-                >
-                  <option value="">Selecione o fornecedor...</option>
-                  {suppliers.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </NativeSelect>
-              )}
-            </FormField>
-            <p className="text-xs text-muted-foreground">
-              Fornecedor não cadastrado?{" "}
-              <span className="text-primary cursor-not-allowed opacity-60">
-                Cadastrar fornecedor (em breve)
-              </span>
-            </p>
-          </section>
-
-          {/* Documento */}
-          <section className="rounded-md bg-muted/50 shadow-card p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-foreground border-b border-border pb-2">
-              Documento
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <section className="space-y-4 rounded-md bg-muted/50 p-4 shadow-card md:p-5">
+            <BoletoInput
+              value={barcode}
+              onChange={setBarcode}
+              onRead={(valor, venc) => {
+                if (valor !== null) setAmount(valor.toFixed(2));
+                if (venc) setDue(venc);
+              }}
+            />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="md:col-span-2">
-                <FormField label="Descrição *" error={errors.description}>
-                  <Input
-                    value={form.description}
-                    onChange={(e) => setField("description", e.target.value)}
-                    placeholder="Ex: Pagamento fatura energia maio/2026"
-                    autoFocus
+                <FormField label="Fornecedor *" error={errors.supplier_name}>
+                  <SupplierInput
+                    value={supplierName}
+                    onChange={(v) => {
+                      setSupplierName(v);
+                      setErrors((p) => ({ ...p, supplier_name: "" }));
+                    }}
                   />
                 </FormField>
               </div>
+              <FormField label="Valor *" error={errors.amount}>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={(e) => {
+                    setAmount(e.target.value);
+                    setErrors((p) => ({ ...p, amount: "" }));
+                  }}
+                  placeholder="0,00"
+                />
+              </FormField>
+              <FormField label="Vencimento *" error={errors.due_date}>
+                <DateField value={dueDate} onChange={setDue} />
+              </FormField>
+              <FormField label="Categoria">
+                <CategorySelect value={categoryId} onChange={setCategoryId} />
+              </FormField>
+              <EmpresaSelect label="CNPJ" value={empresaId} onChange={setEmpresaId} emptyLabel="Escolha o CNPJ" />
+              <FormField label="Nº do documento">
+                <Input
+                  value={documentNumber}
+                  onChange={(e) => setDocumentNumber(e.target.value)}
+                  placeholder="Ex: NF 123456"
+                />
+              </FormField>
               <div className="md:col-span-2">
-                <FormField label="Conta contábil" error={errors.expense_account_id}>
-                  <NativeSelect
-                    value={form.expense_account_id}
-                    onChange={(e) => setField("expense_account_id", e.target.value)}
-                  >
-                    <option value="">Não classificar agora</option>
+                <FormField label="Descrição">
+                  <Input
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Em branco, fica o nome do fornecedor"
+                  />
+                </FormField>
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-4 rounded-md bg-muted/50 p-4 shadow-card md:p-5">
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tipo da conta">
+              {KINDS.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={kind === value}
+                  onClick={() => setKind(value)}
+                  className={cn(
+                    "rounded-md border px-3 py-1.5 text-sm transition-colors",
+                    kind === value
+                      ? "border-primary bg-primary/10 text-foreground"
+                      : "border-border text-muted-foreground hover:bg-muted"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {kind !== "single" && (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <FormField label={kind === "subscription" ? "Quantos meses" : "Parcelas"}>
+                  <Input
+                    type="number"
+                    min={minCount}
+                    max={maxCount}
+                    value={countText}
+                    onChange={(e) => setCountText(e.target.value)}
+                    onBlur={() => setCountText(String(count))}
+                  />
+                </FormField>
+                {kind === "installments" && (
+                  <FormField label="O valor informado é">
+                    <NativeSelect
+                      value={amountIsTotal ? "total" : "each"}
+                      onChange={(e) => setAmountIsTotal(e.target.value === "total")}
+                    >
+                      <option value="total">o total (divide nas parcelas)</option>
+                      <option value="each">de cada parcela</option>
+                    </NativeSelect>
+                  </FormField>
+                )}
+              </div>
+            )}
+            {preview.length > 0 && (
+              <div className="max-h-56 overflow-y-auto rounded-md bg-background/40 px-3 py-2 font-mono text-xs tabular-nums">
+                {preview.map((p) => (
+                  <div key={p.n} className="grid grid-cols-[48px_minmax(0,1fr)_96px] gap-2 py-0.5">
+                    <span className="text-muted-foreground">
+                      {p.n}/{count}
+                    </span>
+                    <span className="text-muted-foreground">{formatDate(p.vencimento)}</span>
+                    <span className="text-right text-foreground">{brl.format(p.valor)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+              <Checkbox checked={paid} onCheckedChange={(v) => setPaid(v === true)} />
+              Já está paga{kind !== "single" ? " (só a primeira)" : ""}
+            </label>
+            {paid && (
+              <FormField label="Pago em *" error={errors.paid_on}>
+                <DateField value={paidOn} onChange={setPaidOn} />
+              </FormField>
+            )}
+          </section>
+
+          <details className="rounded-md bg-muted/50 p-4 shadow-card md:p-5">
+            <summary className="cursor-pointer text-sm font-medium text-foreground">
+              Mais detalhes (competência, contabilidade, observações)
+            </summary>
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <FormField label="Competência">
+                <DateField
+                  value={competence}
+                  onChange={(v) => {
+                    setCompetence(v);
+                    setCompetenceTouched(true);
+                  }}
+                />
+              </FormField>
+              <div className="md:col-span-2">
+                <FormField label="Conta contábil">
+                  <NativeSelect value={expenseAccountId} onChange={(e) => setExpenseAccountId(e.target.value)}>
+                    <option value="">Da categoria, ou não classificar agora</option>
                     {(expenseAccounts ?? []).map((acc) => (
                       <option key={acc.id} value={acc.id}>
                         {acc.code} — {acc.name}
@@ -345,155 +305,40 @@ export default function NovoContaPagarPage(): React.ReactElement {
                   </NativeSelect>
                 </FormField>
                 <AccountSuggestionHint
-                  description={form.description}
-                  selectedId={form.expense_account_id}
-                  onApply={(id) => setField("expense_account_id", id)}
+                  description={description || supplierName}
+                  selectedId={expenseAccountId}
+                  onApply={setExpenseAccountId}
                 />
               </div>
-              <FormField label="Número do documento" error={errors.document_number}>
-                <Input
-                  value={form.document_number}
-                  onChange={(e) => setField("document_number", e.target.value)}
-                  placeholder="Ex: NF-123456"
-                />
-              </FormField>
-              <EmpresaSelect
-                label="CNPJ"
-                value={empresaId}
-                onChange={setEmpresaId}
-                emptyLabel="Escolha o CNPJ"
-              />
-              <FormField label="Valor *" error={errors.amount}>
-                <Input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  value={form.amount}
-                  onChange={(e) => setField("amount", e.target.value)}
-                  placeholder="0,00"
-                />
-              </FormField>
-              <FormField label="Data de vencimento *" error={errors.due_date}>
-                <DateField value={form.due_date} onChange={(v) => setField("due_date", v)} />
-              </FormField>
-              <FormField
-                label="Data de competência *"
-                error={errors.competence_date}
-              >
-                <DateField value={form.competence_date} onChange={(v) => setField("competence_date", v)} />
-              </FormField>
-              <FormField label="Origem" error={errors.origin}>
-                <NativeSelect
-                  value={form.origin}
-                  onChange={(e) => setField("origin", e.target.value)}
-                >
-                  {ORIGIN_OPTIONS.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </FormField>
-            </div>
-          </section>
-
-          {/* Parcelamento */}
-          <section className="rounded-md bg-muted/50 shadow-card p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-foreground border-b border-border pb-2">
-              Parcelamento
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField label="Parcelas">
-                <Input
-                  type="number"
-                  min={1}
-                  max={12}
-                  value={numParcelas}
-                  onChange={(e) => {
-                    const v = Math.max(1, Math.min(12, parseInt(e.target.value, 10) || 1));
-                    setNumParcelas(v);
-                  }}
-                />
-              </FormField>
-              {numParcelas > 1 && (
-                <FormField label="Intervalo (dias)">
-                  <Input
-                    type="number"
-                    min={1}
-                    max={365}
-                    value={intervalDays}
-                    onChange={(e) => {
-                      const v = Math.max(1, Math.min(365, parseInt(e.target.value, 10) || 30));
-                      setIntervalDays(v);
-                    }}
+              <div className="md:col-span-2">
+                <FormField label="Observações">
+                  <textarea
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    rows={3}
+                    className="w-full resize-none rounded-md border border-border bg-muted/50 px-3 py-2 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </FormField>
-              )}
-            </div>
-            {installmentPreview.length > 0 && (
-              <div className="mt-3 rounded-md border border-border overflow-hidden">
-                <Table>
-                  <TableHeader className="bg-muted/70">
-                    <TableRow>
-                      <TableHead>Parcela</TableHead>
-                      <TableHead className="text-right">Valor (R$)</TableHead>
-                      <TableHead className="text-right">Vencimento</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {installmentPreview.map((p) => (
-                      <TableRow key={p.parcela} className="border-t">
-                        <TableCell className="text-foreground">{p.parcela}/{numParcelas}</TableCell>
-                        <TableCell className="text-right text-foreground">{p.valor}</TableCell>
-                        <TableCell className="text-right text-muted-foreground">{p.vencimento}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
               </div>
-            )}
-          </section>
+            </div>
+          </details>
 
-          {/* Observações */}
-          <section className="rounded-md bg-muted/50 shadow-card p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-foreground border-b border-border pb-2">
-              Observações
-            </h2>
-            <FormField label="Observações" error={errors.notes}>
-              <textarea
-                value={form.notes}
-                onChange={(e) => setField("notes", e.target.value)}
-                rows={3}
-                className="w-full rounded-md border border-border bg-muted/50 px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary"
-                placeholder="Informações adicionais sobre este título..."
-              />
-            </FormField>
-          </section>
-
-          {/* API error */}
           {saveError && (
-            <p className="text-sm text-error-400 bg-error-500/10 rounded-md px-4 py-3">
-              {saveErrorMessage || "Erro ao criar título. Tente novamente."}
+            <p role="alert" className="rounded-md bg-error-500/10 px-4 py-3 text-sm text-error-400">
+              {saveError}
             </p>
           )}
 
-          {/* Actions */}
-          <div className="flex items-center gap-3 justify-end">
-            <Link
-              href={"/financeiro/contas-pagar" as Route}
-              className="text-sm text-muted-foreground hover:underline"
-            >
+          <div className="flex items-center justify-end gap-3">
+            <Link href={"/financeiro/contas-pagar" as Route} className="text-sm text-muted-foreground hover:underline">
               Cancelar
             </Link>
-            <Button
-              type="submit"
-              disabled={isSaving}
-            >
+            <Button type="submit" disabled={isSaving}>
               {isSaving
                 ? "Salvando..."
-                : numParcelas > 1
-                  ? `Criar ${numParcelas} Parcelas`
-                  : "Salvar Título"}
+                : kind === "single"
+                  ? "Salvar conta"
+                  : `Criar ${count} conta${count !== 1 ? "s" : ""}`}
             </Button>
           </div>
         </form>

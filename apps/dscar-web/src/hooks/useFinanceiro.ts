@@ -11,6 +11,9 @@ import type {
   PayableDocumentListItem,
   PayableDocument,
   CreatePayableDocumentPayload,
+  CreatePayableSeriesPayload,
+  PayableCategory,
+  PayBatchPayload,
   RecordPaymentPayload,
   Supplier,
   ReceivableDocumentListItem,
@@ -38,6 +41,7 @@ export const financeiroKeys = {
     document: (id: string) =>
       ["accounts-payable", "documents", id] as const,
     suppliers: () => ["accounts-payable", "suppliers"] as const,
+    categories: () => ["accounts-payable", "categories"] as const,
   },
   receivable: {
     all: ["accounts-receivable"] as const,
@@ -51,17 +55,37 @@ export const financeiroKeys = {
 
 // ── Accounts Payable hooks ────────────────────────────────────────────────────
 
+// carrega todos os títulos do filtro (a tela abre um mês, ~230 contas: passa de uma página)
+export async function fetchAllPayables(
+  filters: Record<string, string> = {},
+  signal?: AbortSignal
+): Promise<PaginatedResponse<PayableDocumentListItem>> {
+  const results: PayableDocumentListItem[] = [];
+  for (let page = 1; ; page++) {
+    signal?.throwIfAborted();
+    const params = new URLSearchParams({
+      // desempate por created_at: só due_date deixa título repetir ou sumir entre páginas
+      ordering: "due_date,created_at",
+      ...filters,
+      page: String(page),
+      page_size: "200",
+    });
+    const data = await apiFetch<PaginatedResponse<PayableDocumentListItem>>(
+      `${AP}/documents/?${params}`
+    );
+    results.push(...data.results);
+    if (!data.next || data.results.length === 0) {
+      return { count: data.count, next: null, previous: null, results };
+    }
+  }
+}
+
 export function usePayableDocuments(
   filters: Record<string, string> = {}
 ): ReturnType<typeof useQuery<PaginatedResponse<PayableDocumentListItem>>> {
-  const params = new URLSearchParams(filters).toString();
-  const queryKey = financeiroKeys.payable.documents(filters);
   return useQuery<PaginatedResponse<PayableDocumentListItem>>({
-    queryKey,
-    queryFn: () =>
-      apiFetch<PaginatedResponse<PayableDocumentListItem>>(
-        `${AP}/documents/${params ? `?${params}` : ""}`
-      ),
+    queryKey: financeiroKeys.payable.documents(filters),
+    queryFn: ({ signal }) => fetchAllPayables(filters, signal),
   });
 }
 
@@ -172,6 +196,143 @@ export function useCancelPayable(): ReturnType<
     },
     onError: (err) => {
       toast.error(err.message || "Erro ao cancelar título.");
+    },
+  });
+}
+
+function useInvalidatePayables(): (id?: string) => void {
+  const qc = useQueryClient();
+  return (id?: string) => {
+    if (id) void qc.invalidateQueries({ queryKey: financeiroKeys.payable.document(id) });
+    void qc.invalidateQueries({ queryKey: financeiroKeys.payable.allDocuments() });
+  };
+}
+
+export function useUpdatePayable(): ReturnType<
+  typeof useMutation<
+    PayableDocument,
+    Error,
+    { id: string } & Record<string, string | null | undefined>
+  >
+> {
+  const invalidate = useInvalidatePayables();
+  return useMutation<
+    PayableDocument,
+    Error,
+    { id: string } & Record<string, string | null | undefined>
+  >({
+    mutationFn: ({ id, ...payload }) =>
+      apiFetch<PayableDocument>(`${AP}/documents/${id}/`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: (_, { id }) => {
+      invalidate(id);
+      toast.success("Conta atualizada.");
+    },
+    onError: (err) => {
+      toast.error(err.message || "Erro ao salvar a conta.");
+    },
+  });
+}
+
+const batchResultSchema = z.object({ count: z.number(), total: z.string().optional() });
+
+export function usePayBatch(): ReturnType<
+  typeof useMutation<z.infer<typeof batchResultSchema>, Error, PayBatchPayload>
+> {
+  const invalidate = useInvalidatePayables();
+  return useMutation<z.infer<typeof batchResultSchema>, Error, PayBatchPayload>({
+    mutationFn: async (payload) =>
+      batchResultSchema.parse(
+        await apiFetch<unknown>(`${AP}/documents/pay-batch/`, {
+          method: "POST",
+          body: JSON.stringify(payload),
+        })
+      ),
+    onSuccess: (r) => {
+      invalidate();
+      toast.success(`${r.count} conta(s) paga(s) — ${formatCurrency(Number(r.total ?? 0))}.`);
+    },
+    onError: (err) => {
+      toast.error(err.message || "Erro ao pagar as contas.");
+    },
+  });
+}
+
+export function useReopenBatch(): ReturnType<
+  typeof useMutation<z.infer<typeof batchResultSchema>, Error, { document_ids: string[]; reason: string }>
+> {
+  const invalidate = useInvalidatePayables();
+  return useMutation<
+    z.infer<typeof batchResultSchema>,
+    Error,
+    { document_ids: string[]; reason: string }
+  >({
+    mutationFn: async (payload) =>
+      batchResultSchema.parse(
+        await apiFetch<unknown>(`${AP}/documents/reopen-batch/`, {
+          method: "POST",
+          body: JSON.stringify(payload),
+        })
+      ),
+    onSuccess: (r) => {
+      invalidate();
+      toast.success(`${r.count} conta(s) reaberta(s).`);
+    },
+    onError: (err) => {
+      toast.error(err.message || "Erro ao reabrir as contas.");
+    },
+  });
+}
+
+export function useReversePayment(): ReturnType<
+  typeof useMutation<PayableDocument, Error, { documentId: string; paymentId: string; reason: string }>
+> {
+  const invalidate = useInvalidatePayables();
+  return useMutation<
+    PayableDocument,
+    Error,
+    { documentId: string; paymentId: string; reason: string }
+  >({
+    mutationFn: ({ documentId, paymentId, reason }) =>
+      apiFetch<PayableDocument>(
+        `${AP}/documents/${documentId}/payments/${paymentId}/reverse/`,
+        { method: "POST", body: JSON.stringify({ reason }) }
+      ),
+    onSuccess: (_, { documentId }) => {
+      invalidate(documentId);
+      toast.success("Pagamento estornado.");
+    },
+    onError: (err) => {
+      toast.error(err.message || "Erro ao estornar o pagamento.");
+    },
+  });
+}
+
+export function usePayableCategories(): ReturnType<typeof useQuery<PayableCategory[]>> {
+  return useQuery<PayableCategory[]>({
+    queryKey: financeiroKeys.payable.categories(),
+    queryFn: () => apiFetch<PayableCategory[]>(`${AP}/categories/`),
+    staleTime: 10 * 60_000,
+  });
+}
+
+export function useCreatePayableCategory(): ReturnType<
+  typeof useMutation<PayableCategory, Error, { name: string }>
+> {
+  const qc = useQueryClient();
+  return useMutation<PayableCategory, Error, { name: string }>({
+    mutationFn: (payload) =>
+      apiFetch<PayableCategory>(`${AP}/categories/`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: financeiroKeys.payable.categories() });
+    },
+    onError: (err) => {
+      toast.error(err.message || "Erro ao criar a categoria.");
     },
   });
 }
@@ -580,7 +741,7 @@ export function useCreateReceivableInstallments(): ReturnType<
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: financeiroKeys.receivable.all });
-      toast.success("Parcelas criadas com sucesso.");
+      toast.success("Contas criadas com sucesso.");
     },
     onError: (err) => {
       toast.error(err.message || "Erro ao criar parcelas.");
@@ -588,11 +749,12 @@ export function useCreateReceivableInstallments(): ReturnType<
   });
 }
 
+// parcelado e assinatura: parcelas mensais, mesmo dia do mês (o backend gera)
 export function useCreatePayableInstallments(): ReturnType<
-  typeof useMutation<PayableDocumentListItem[], Error, Record<string, unknown>>
+  typeof useMutation<PayableDocumentListItem[], Error, CreatePayableSeriesPayload>
 > {
   const qc = useQueryClient();
-  return useMutation<PayableDocumentListItem[], Error, Record<string, unknown>>({
+  return useMutation<PayableDocumentListItem[], Error, CreatePayableSeriesPayload>({
     mutationFn: async (data) =>
       fetchList<PayableDocumentListItem>(`${AP}/documents/installments/`, {
         method: "POST",
@@ -601,7 +763,7 @@ export function useCreatePayableInstallments(): ReturnType<
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: financeiroKeys.payable.all });
-      toast.success("Parcelas criadas com sucesso.");
+      toast.success("Contas criadas.");
     },
     onError: (err) => {
       toast.error(err.message || "Erro ao criar parcelas.");

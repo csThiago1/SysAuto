@@ -26,7 +26,7 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 
 // ── Accounts Payable ──────────────────────────────────────────────────────────
 
-export type PayableOrigin = "MAN" | "FOLHA" | "NFE_E" | "AUTO";
+export type PayableOrigin = "MAN" | "FOLHA" | "NFE_E" | "AUTO" | "IMP";
 export type PayableStatus = "open" | "partial" | "paid" | "overdue" | "cancelled";
 
 export const PAYABLE_ORIGIN_LABELS: Record<PayableOrigin, string> = {
@@ -34,6 +34,7 @@ export const PAYABLE_ORIGIN_LABELS: Record<PayableOrigin, string> = {
   FOLHA: "Folha de Pagamento",
   NFE_E: "NF-e de Entrada",
   AUTO: "Automático",
+  IMP: "Importado do findscar",
 };
 
 export const PAYABLE_STATUS_LABELS: Record<PayableStatus, string> = {
@@ -68,17 +69,38 @@ export interface PayablePayment {
   id: string;
   payment_date: string;
   amount: string;
-  payment_method: PaymentMethod;
+  /** "other" = não informada (importada do findscar ou criada já paga) */
+  payment_method: PaymentMethod | "other";
   bank_account: string;
   notes: string;
   journal_entry_id: string | null;
+  is_active: boolean;
+  imported: boolean;
+  reversed_at: string | null;
+  reverse_reason: string;
   created_at: string;
+}
+
+export interface PayableCategory {
+  id: string;
+  name: string;
+  default_expense_account: string | null;
+  is_active: boolean;
 }
 
 export interface PayableDocument {
   id: string;
   supplier: Supplier;
   supplier_name: string;
+  category: string | null;
+  category_name: string | null;
+  barcode: string;
+  needs_review: boolean;
+  external_ref: string;
+  nota_recebida: string | null;
+  empresa?: string | null;
+  empresa_nome?: string | null;
+  expense_account?: string | null;
   description: string;
   document_number: string;
   document_date: string | null;
@@ -100,7 +122,13 @@ export interface PayableDocument {
 
 export interface PayableDocumentListItem {
   id: string;
+  supplier: number;
   supplier_name: string;
+  category: string | null;
+  category_name: string | null;
+  barcode: string;
+  needs_review: boolean;
+  notes: string;
   description: string;
   document_number: string;
   due_date: string;
@@ -115,8 +143,15 @@ export interface PayableDocumentListItem {
 }
 
 export interface CreatePayableDocumentPayload {
-  supplier_id: string;
-  description: string;
+  supplier_id?: string;
+  /** fornecedor digitado: casa pelo nome ou cria */
+  supplier_name?: string;
+  /** vazia: o backend usa o nome do fornecedor */
+  description?: string;
+  category_id?: string | null;
+  barcode?: string;
+  /** cria já pago nesta data */
+  paid_on?: string | null;
   amount: string;
   due_date: string;
   competence_date: string;
@@ -126,6 +161,21 @@ export interface CreatePayableDocumentPayload {
   expense_account_id?: string | null;
   notes?: string;
   empresa_id?: string | null;
+}
+
+export type PayableSeriesMode = "total" | "per_installment" | "subscription";
+
+export interface CreatePayableSeriesPayload extends CreatePayableDocumentPayload {
+  num_parcelas: number;
+  mode: PayableSeriesMode;
+}
+
+export interface PayBatchPayload {
+  document_ids: string[];
+  payment_date: string;
+  payment_method: PaymentMethod;
+  bank_account?: string;
+  notes?: string;
 }
 
 export interface RecordPaymentPayload {

@@ -682,6 +682,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts-payable/categories/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Categorias de despesa do Contas a Pagar.
+         *
+         *     GET/POST /accounts-payable/categories/ ; PATCH /{id}/ ; DELETE /{id}/ desativa.
+         */
+        get: operations["accounts_payable_categories_list"];
+        put?: never;
+        /**
+         * @description Categorias de despesa do Contas a Pagar.
+         *
+         *     GET/POST /accounts-payable/categories/ ; PATCH /{id}/ ; DELETE /{id}/ desativa.
+         */
+        post: operations["accounts_payable_categories_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts-payable/categories/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Categorias de despesa do Contas a Pagar.
+         *
+         *     GET/POST /accounts-payable/categories/ ; PATCH /{id}/ ; DELETE /{id}/ desativa.
+         */
+        get: operations["accounts_payable_categories_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * @description Categorias de despesa do Contas a Pagar.
+         *
+         *     GET/POST /accounts-payable/categories/ ; PATCH /{id}/ ; DELETE /{id}/ desativa.
+         */
+        delete: operations["accounts_payable_categories_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Categorias de despesa do Contas a Pagar.
+         *
+         *     GET/POST /accounts-payable/categories/ ; PATCH /{id}/ ; DELETE /{id}/ desativa.
+         */
+        patch: operations["accounts_payable_categories_partial_update"];
+        trace?: never;
+    };
     "/api/v1/accounts-payable/documents/": {
         parameters: {
             query?: never;
@@ -808,6 +865,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts-payable/documents/{id}/payments/{payment_id}/reverse/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Estorna uma baixa do titulo (fica inativa, nunca apagada).
+         *
+         *     POST /accounts-payable/documents/{id}/payments/{payment_id}/reverse/
+         *     Body: { "reason": "..." }
+         */
+        post: operations["accounts_payable_documents_payments_reverse_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts-payable/documents/installments/": {
         parameters: {
             query?: never;
@@ -818,18 +897,63 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description Cria N titulos a pagar com vencimentos escalonados (parcelamento).
+         * @description Parcelado mensal (mesmo dia) ou assinatura.
          *
          *     POST /accounts-payable/documents/installments/
-         *     Body: campos de CreatePayableDocumentSerializer + num_parcelas + interval_days
+         *     Body: campos de CreatePayableDocumentSerializer + num_parcelas + mode
+         *     (total | per_installment | subscription)
          *
          *     Args:
-         *         request: Request com dados base do titulo + num_parcelas e interval_days.
+         *         request: Request com dados base do titulo + num_parcelas e mode.
          *
          *     Returns:
          *         Response com lista de PayableDocumentListSerializer dos titulos criados.
          */
         post: operations["accounts_payable_documents_installments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts-payable/documents/pay-batch/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Paga varios titulos pelo saldo numa transacao so (todos ou nenhum).
+         *
+         *     POST /accounts-payable/documents/pay-batch/
+         *     Body: { document_ids, payment_date, payment_method, bank_account, notes }
+         */
+        post: operations["accounts_payable_documents_pay_batch_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts-payable/documents/reopen-batch/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Reabre varios titulos estornando as baixas ativas deles (todos ou nenhum).
+         *
+         *     POST /accounts-payable/documents/reopen-batch/
+         *     Body: { document_ids, reason }
+         */
+        post: operations["accounts_payable_documents_reopen_batch_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11852,8 +11976,16 @@ export interface components {
         CreatePayableDocument: {
             /** Format: uuid */
             empresa_id: string | null;
-            supplier_id: number;
+            supplier_id: number | null;
+            supplier_name: string;
+            /** @default  */
             description: string;
+            /** Format: uuid */
+            category_id: string | null;
+            /** @default  */
+            barcode: string;
+            /** Format: date */
+            paid_on: string | null;
             /** Format: decimal */
             amount: string;
             /** Format: date */
@@ -11883,8 +12015,16 @@ export interface components {
         CreatePayableDocumentRequest: {
             /** Format: uuid */
             empresa_id?: string | null;
-            supplier_id: number;
-            description: string;
+            supplier_id?: number | null;
+            supplier_name?: string;
+            /** @default  */
+            description?: string;
+            /** Format: uuid */
+            category_id?: string | null;
+            /** @default  */
+            barcode?: string;
+            /** Format: date */
+            paid_on?: string | null;
             /** Format: decimal */
             amount: string;
             /** Format: date */
@@ -16237,14 +16377,6 @@ export interface components {
         Origin1f1Enum: "MAN" | "OS" | "NFE" | "NFCE" | "NFSE";
         /**
          * @description * `MAN` - Manual
-         *     * `FOLHA` - Folha de Pagamento
-         *     * `NFE_E` - NF-e de Entrada
-         *     * `AUTO` - Automatico
-         * @enum {string}
-         */
-        Origin627Enum: "MAN" | "FOLHA" | "NFE_E" | "AUTO";
-        /**
-         * @description * `MAN` - Manual
          *     * `OS` - Ordem de Serviço
          *     * `NFE` - NF-e Emitida
          *     * `NFCE` - NFC-e Emitida
@@ -16261,6 +16393,15 @@ export interface components {
          * @enum {string}
          */
         OriginE18Enum: "MAN" | "OS" | "NFE" | "NFCE" | "NFSE" | "NFE_E" | "PAG" | "REC" | "ASAAS" | "OFX" | "FOLHA" | "DEP" | "ENC" | "EST";
+        /**
+         * @description * `MAN` - Manual
+         *     * `FOLHA` - Folha de Pagamento
+         *     * `NFE_E` - NF-e de Entrada
+         *     * `AUTO` - Automatico
+         *     * `IMP` - Importado do findscar
+         * @enum {string}
+         */
+        OriginF98Enum: "MAN" | "FOLHA" | "NFE_E" | "AUTO" | "IMP";
         /**
          * @description * `bodywork` - Chapeação
          *     * `warranty` - Garantia
@@ -19301,8 +19442,27 @@ export interface components {
             ean?: string;
             is_active?: boolean;
         };
+        /** @description Categoria de despesa (cadastro do financeiro). */
+        PatchedPayableCategoryRequest: {
+            /** Nome */
+            name?: string;
+            /**
+             * Conta de despesa padrao
+             * Format: uuid
+             * @description Preenche a conta de despesa do titulo novo desta categoria.
+             */
+            default_expense_account?: string | null;
+        };
         /** @description Serializer completo de titulo a pagar — inclui pagamentos. */
         PatchedPayableDocumentRequest: {
+            new_supplier_name?: string;
+            /**
+             * Categoria
+             * Format: uuid
+             */
+            category?: string | null;
+            /** Codigo do boleto */
+            barcode?: string;
             /** Descricao */
             description?: string;
             /** No Documento */
@@ -19327,8 +19487,6 @@ export interface components {
              * Format: date
              */
             competence_date?: string;
-            /** Origem */
-            origin?: components["schemas"]["Origin627Enum"];
             /**
              * Centro de Custo
              * Format: uuid
@@ -20196,12 +20354,54 @@ export interface components {
          * @enum {string}
          */
         PayFrequencyEnum: "monthly" | "biweekly" | "weekly";
+        /** @description Categoria de despesa (cadastro do financeiro). */
+        PayableCategory: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Nome */
+            name: string;
+            /**
+             * Conta de despesa padrao
+             * Format: uuid
+             * @description Preenche a conta de despesa do titulo novo desta categoria.
+             */
+            default_expense_account: string | null;
+            readonly is_active: boolean;
+        };
+        /** @description Categoria de despesa (cadastro do financeiro). */
+        PayableCategoryRequest: {
+            /** Nome */
+            name: string;
+            /**
+             * Conta de despesa padrao
+             * Format: uuid
+             * @description Preenche a conta de despesa do titulo novo desta categoria.
+             */
+            default_expense_account?: string | null;
+        };
         /** @description Serializer completo de titulo a pagar — inclui pagamentos. */
         PayableDocument: {
             /** Format: uuid */
             readonly id: string;
             readonly supplier: components["schemas"]["SupplierList"];
             readonly supplier_name: string;
+            /**
+             * Categoria
+             * Format: uuid
+             */
+            category: string | null;
+            readonly category_name: string;
+            /** Codigo do boleto */
+            barcode: string;
+            /**
+             * Conferir
+             * @description Criado sozinho sem todos os dados (ex.: nota sem parcelas): conferir.
+             */
+            readonly needs_review: boolean;
+            /** Id no findscar */
+            readonly external_ref: string;
+            /** Format: uuid */
+            readonly nota_recebida: string | null;
             /** Descricao */
             description: string;
             /** No Documento */
@@ -20236,7 +20436,7 @@ export interface components {
             readonly status: components["schemas"]["Status2c7Enum"];
             readonly status_display: string;
             /** Origem */
-            origin: components["schemas"]["Origin627Enum"];
+            readonly origin: components["schemas"]["OriginF98Enum"];
             readonly origin_display: string;
             /**
              * Empresa (CNPJ)
@@ -20282,8 +20482,25 @@ export interface components {
         PayableDocumentList: {
             /** Format: uuid */
             readonly id: string;
+            /** Fornecedor */
+            readonly supplier: number;
             /** @description Retorna nome do fornecedor. */
             readonly supplier_name: string;
+            /**
+             * Categoria
+             * Format: uuid
+             */
+            readonly category: string | null;
+            readonly category_name: string;
+            /** Codigo do boleto */
+            readonly barcode: string;
+            /**
+             * Conferir
+             * @description Criado sozinho sem todos os dados (ex.: nota sem parcelas): conferir.
+             */
+            readonly needs_review: boolean;
+            /** Observacoes */
+            readonly notes: string;
             /** Descricao */
             readonly description: string;
             /** No Documento */
@@ -20308,7 +20525,7 @@ export interface components {
             readonly status: components["schemas"]["Status2c7Enum"];
             readonly status_display: string;
             /** Origem */
-            readonly origin: components["schemas"]["Origin627Enum"];
+            readonly origin: components["schemas"]["OriginF98Enum"];
             readonly origin_display: string;
             /**
              * Empresa (CNPJ)
@@ -20321,6 +20538,14 @@ export interface components {
         };
         /** @description Serializer completo de titulo a pagar — inclui pagamentos. */
         PayableDocumentRequest: {
+            new_supplier_name?: string;
+            /**
+             * Categoria
+             * Format: uuid
+             */
+            category?: string | null;
+            /** Codigo do boleto */
+            barcode?: string;
             /** Descricao */
             description: string;
             /** No Documento */
@@ -20345,8 +20570,6 @@ export interface components {
              * Format: date
              */
             competence_date: string;
-            /** Origem */
-            origin?: components["schemas"]["Origin627Enum"];
             /**
              * Centro de Custo
              * Format: uuid
@@ -20372,45 +20595,36 @@ export interface components {
              * Data do pagamento
              * Format: date
              */
-            payment_date: string;
+            readonly payment_date: string;
             /**
              * Valor pago
              * Format: decimal
              */
-            amount: string;
+            readonly amount: string;
             /** Forma de pagamento */
-            payment_method: components["schemas"]["PaymentMethod53eEnum"];
+            readonly payment_method: components["schemas"]["PaymentMethod393Enum"];
             readonly payment_method_display: string;
             /** Conta bancaria */
-            bank_account: string;
+            readonly bank_account: string;
             /** Observacoes */
-            notes: string;
+            readonly notes: string;
             /**
              * Lancamento contabil
              * Format: uuid
              */
             readonly journal_entry_id: string | null;
+            readonly is_active: boolean;
+            /** Importado do findscar */
+            readonly imported: boolean;
+            /**
+             * Estornado em
+             * Format: date-time
+             */
+            readonly reversed_at: string | null;
+            /** Motivo do estorno */
+            readonly reverse_reason: string;
             /** Format: date-time */
             readonly created_at: string;
-        };
-        /** @description Serializer de leitura de PayablePayment. */
-        PayablePaymentRequest: {
-            /**
-             * Data do pagamento
-             * Format: date
-             */
-            payment_date: string;
-            /**
-             * Valor pago
-             * Format: decimal
-             */
-            amount: string;
-            /** Forma de pagamento */
-            payment_method?: components["schemas"]["PaymentMethod53eEnum"];
-            /** Conta bancaria */
-            bank_account?: string;
-            /** Observacoes */
-            notes?: string;
         };
         /**
          * @description * `SEGURADORA` - Seguradora
@@ -20457,20 +20671,10 @@ export interface components {
          *     * `cash` - Dinheiro
          *     * `credit_card` - Cartao de Credito
          *     * `debit_card` - Cartao de Debito
+         *     * `other` - Nao informada
          * @enum {string}
          */
-        PaymentMethod53eEnum: "bank_transfer" | "pix" | "boleto" | "check" | "cash" | "credit_card" | "debit_card";
-        /**
-         * @description * `bank_transfer` - bank_transfer
-         *     * `pix` - pix
-         *     * `boleto` - boleto
-         *     * `check` - check
-         *     * `cash` - cash
-         *     * `credit_card` - credit_card
-         *     * `debit_card` - debit_card
-         * @enum {string}
-         */
-        PaymentMethodEffEnum: "bank_transfer" | "pix" | "boleto" | "check" | "cash" | "credit_card" | "debit_card";
+        PaymentMethod393Enum: "bank_transfer" | "pix" | "boleto" | "check" | "cash" | "credit_card" | "debit_card" | "other";
         /**
          * @description * `PIX` - Pix
          *     * `BOLETO` - Boleto
@@ -21635,7 +21839,7 @@ export interface components {
              */
             amount: string;
             /** Forma de pagamento */
-            payment_method: components["schemas"]["PaymentMethod53eEnum"];
+            payment_method: components["schemas"]["PaymentMethod393Enum"];
             readonly payment_method_display: string;
             /** Conta bancaria */
             bank_account: string;
@@ -21672,7 +21876,7 @@ export interface components {
              */
             amount: string;
             /** Forma de pagamento */
-            payment_method?: components["schemas"]["PaymentMethod53eEnum"];
+            payment_method?: components["schemas"]["PaymentMethod393Enum"];
             /** Conta bancaria */
             bank_account?: string;
             /** Observacoes */
@@ -21685,12 +21889,24 @@ export interface components {
             /** Format: decimal */
             amount: string;
             /** @default bank_transfer */
-            payment_method: components["schemas"]["PaymentMethodEffEnum"];
+            payment_method: components["schemas"]["RecordPaymentPaymentMethodEnum"];
             /** @default  */
             bank_account: string;
             /** @default  */
             notes: string;
         };
+        /**
+         * @description * `bank_transfer` - bank_transfer
+         *     * `pix` - pix
+         *     * `boleto` - boleto
+         *     * `check` - check
+         *     * `cash` - cash
+         *     * `credit_card` - credit_card
+         *     * `debit_card` - debit_card
+         *     * `other` - other
+         * @enum {string}
+         */
+        RecordPaymentPaymentMethodEnum: "bank_transfer" | "pix" | "boleto" | "check" | "cash" | "credit_card" | "debit_card" | "other";
         /** @description Serializer de escrita para registro de pagamento. */
         RecordPaymentRequest: {
             /** Format: date */
@@ -21698,7 +21914,7 @@ export interface components {
             /** Format: decimal */
             amount: string;
             /** @default bank_transfer */
-            payment_method?: components["schemas"]["PaymentMethodEffEnum"];
+            payment_method?: components["schemas"]["RecordPaymentPaymentMethodEnum"];
             /** @default  */
             bank_account?: string;
             /** @default  */
@@ -21711,12 +21927,23 @@ export interface components {
             /** Format: decimal */
             amount: string;
             /** @default pix */
-            payment_method: components["schemas"]["PaymentMethodEffEnum"];
+            payment_method: components["schemas"]["RecordReceiptPaymentMethodEnum"];
             /** @default  */
             bank_account: string;
             /** @default  */
             notes: string;
         };
+        /**
+         * @description * `bank_transfer` - bank_transfer
+         *     * `pix` - pix
+         *     * `boleto` - boleto
+         *     * `check` - check
+         *     * `cash` - cash
+         *     * `credit_card` - credit_card
+         *     * `debit_card` - debit_card
+         * @enum {string}
+         */
+        RecordReceiptPaymentMethodEnum: "bank_transfer" | "pix" | "boleto" | "check" | "cash" | "credit_card" | "debit_card";
         /** @description Serializer de escrita para registro de recebimento. */
         RecordReceiptRequest: {
             /** Format: date */
@@ -21724,7 +21951,7 @@ export interface components {
             /** Format: decimal */
             amount: string;
             /** @default pix */
-            payment_method?: components["schemas"]["PaymentMethodEffEnum"];
+            payment_method?: components["schemas"]["RecordReceiptPaymentMethodEnum"];
             /** @default  */
             bank_account?: string;
             /** @default  */
@@ -26634,12 +26861,134 @@ export interface operations {
             };
         };
     };
+    accounts_payable_categories_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayableCategory"][];
+                };
+            };
+        };
+    };
+    accounts_payable_categories_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayableCategoryRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PayableCategoryRequest"];
+                "multipart/form-data": components["schemas"]["PayableCategoryRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayableCategory"];
+                };
+            };
+        };
+    };
+    accounts_payable_categories_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this Categoria de despesa. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayableCategory"];
+                };
+            };
+        };
+    };
+    accounts_payable_categories_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this Categoria de despesa. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    accounts_payable_categories_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this Categoria de despesa. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPayableCategoryRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPayableCategoryRequest"];
+                "multipart/form-data": components["schemas"]["PatchedPayableCategoryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayableCategory"];
+                };
+            };
+        };
+    };
     accounts_payable_documents_list: {
         parameters: {
             query?: {
+                category?: string;
                 due_date_gte?: string;
                 due_date_lte?: string;
                 empresa?: string;
+                needs_review?: boolean;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 origin?: string;
@@ -26848,7 +27197,86 @@ export interface operations {
             };
         };
     };
+    accounts_payable_documents_payments_reverse_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this Titulo a Pagar. */
+                id: string;
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayableDocumentRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PayableDocumentRequest"];
+                "multipart/form-data": components["schemas"]["PayableDocumentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayableDocument"];
+                };
+            };
+        };
+    };
     accounts_payable_documents_installments_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayableDocumentRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PayableDocumentRequest"];
+                "multipart/form-data": components["schemas"]["PayableDocumentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayableDocument"];
+                };
+            };
+        };
+    };
+    accounts_payable_documents_pay_batch_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayableDocumentRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PayableDocumentRequest"];
+                "multipart/form-data": components["schemas"]["PayableDocumentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayableDocument"];
+                };
+            };
+        };
+    };
+    accounts_payable_documents_reopen_batch_create: {
         parameters: {
             query?: never;
             header?: never;

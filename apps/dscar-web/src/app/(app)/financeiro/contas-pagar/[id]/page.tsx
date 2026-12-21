@@ -8,12 +8,15 @@
 import { Button } from "@/components/ui/button";
 import React from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
+import type { Route } from "next";
 import { FileText, User, Calendar, DollarSign } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import {
   usePayableDocument,
   useRecordPayment,
   useCancelPayable,
+  useReversePayment,
 } from "@/hooks/useFinanceiro";
 import { usePermission } from "@/hooks/usePermission";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -108,11 +111,14 @@ export default function ContaPagarDetailPage(): React.ReactElement {
   const isManager = usePermission("MANAGER");
   const recordPayment = useRecordPayment();
   const cancelPayable = useCancelPayable();
+  const reversePayment = useReversePayment();
+  const [reversingId, setReversingId] = React.useState<string | null>(null);
 
   const [payDialogOpen, setPayDialogOpen] = React.useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = React.useState(false);
 
   const canPay =
+    isManager &&
     doc !== undefined &&
     doc.status !== "paid" &&
     doc.status !== "cancelled";
@@ -181,13 +187,26 @@ export default function ContaPagarDetailPage(): React.ReactElement {
                   {PAYABLE_ORIGIN_LABELS[doc.origin]}
                 </span>
               </div>
+              {(doc.category_name || doc.empresa_nome) && (
+                <p className="text-xs text-muted-foreground">
+                  {[doc.category_name, doc.empresa_nome].filter(Boolean).join(" · ")}
+                </p>
+              )}
+              {doc.barcode && (
+                <p className="break-all font-mono text-xs text-foreground/70">{doc.barcode}</p>
+              )}
               {doc.notes && (
                 <p className="text-xs text-muted-foreground pt-1">{doc.notes}</p>
               )}
             </div>
 
             {/* Actions */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {doc.status !== "cancelled" && (
+                <Button asChild variant="outline">
+                  <Link href={`/financeiro/contas-pagar/${doc.id}/editar` as Route}>Editar</Link>
+                </Button>
+              )}
               {canPay && (
                 <Button
                   type="button"
@@ -208,6 +227,12 @@ export default function ContaPagarDetailPage(): React.ReactElement {
             </div>
           </div>
 
+          {doc.needs_review && (
+            <div className="mt-3 rounded-md bg-warning-500/10 px-4 py-2.5 text-xs text-warning-400">
+              Conta criada pela nota recebida sem vencimento definido: confira valor e vencimento e
+              salve em Editar.
+            </div>
+          )}
           {doc.cancelled_at && (
             <div className="mt-3 rounded-md bg-muted/30 border border-border px-4 py-2.5 text-xs text-foreground/60">
               <span className="font-medium">Cancelado em</span>{" "}
@@ -263,21 +288,24 @@ export default function ContaPagarDetailPage(): React.ReactElement {
           ) : (
             <>
               {/* Table header */}
-              <div className="hidden md:grid grid-cols-[1fr_1fr_1.5fr_2fr] gap-4 px-5 py-2.5 bg-muted/30 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              <div className="hidden md:grid grid-cols-[1fr_1fr_1.5fr_2fr_6rem] gap-4 px-5 py-2.5 bg-muted/30 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 <span>Data</span>
                 <span className="text-right">Valor</span>
                 <span>Forma</span>
                 <span>Observacoes</span>
+                <span></span>
               </div>
               <div className="divide-y divide-white/5">
                 {doc.payments.map((payment) => {
                   const methodLabel =
                     paymentMethods.find(([v]) => v === payment.payment_method)?.[1] ??
-                    payment.payment_method;
+                    (payment.payment_method === "other" ? "Não informada" : payment.payment_method);
                   return (
                     <div
                       key={payment.id}
-                      className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1.5fr_2fr] gap-4 px-5 py-3.5 items-center text-sm"
+                      className={`grid grid-cols-1 md:grid-cols-[1fr_1fr_1.5fr_2fr_6rem] gap-4 px-5 py-3.5 items-center text-sm ${
+                        payment.is_active ? "" : "opacity-50"
+                      }`}
                     >
                       <span className="text-foreground/70">
                         {formatDate(payment.payment_date)}
@@ -287,7 +315,20 @@ export default function ContaPagarDetailPage(): React.ReactElement {
                       </span>
                       <span className="text-foreground/60">{methodLabel}</span>
                       <span className="text-muted-foreground truncate">
-                        {payment.notes || "—"}
+                        {payment.is_active
+                          ? payment.notes || (payment.imported ? "Importado do findscar" : "—")
+                          : `Estornado${payment.reverse_reason ? `: ${payment.reverse_reason}` : ""}`}
+                      </span>
+                      <span className="md:text-right">
+                        {isManager && payment.is_active && (
+                          <button
+                            type="button"
+                            onClick={() => setReversingId(payment.id)}
+                            className="text-xs text-error-400/80 hover:underline"
+                          >
+                            Estornar
+                          </button>
+                        )}
                       </span>
                     </div>
                   );
@@ -319,6 +360,31 @@ export default function ContaPagarDetailPage(): React.ReactElement {
           errorMessage={recordPayment.error?.message}
         />
       )}
+      <CancelDialog
+        entityName={doc.supplier_name}
+        amount={doc.payments.find((p) => p.id === reversingId)?.amount ?? "0"}
+        open={reversingId !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setReversingId(null);
+            reversePayment.reset();
+          }
+        }}
+        onSubmit={(reason) => {
+          if (!reversingId) return;
+          reversePayment.mutate(
+            { documentId: doc.id, paymentId: reversingId, reason },
+            { onSuccess: () => setReversingId(null) }
+          );
+        }}
+        isPending={reversePayment.isPending}
+        isError={reversePayment.isError}
+        errorMessage={reversePayment.error?.message}
+        title="Estornar pagamento"
+        reasonLabel="Motivo do estorno *"
+        submitLabel="Estornar"
+        pendingLabel="Estornando..."
+      />
       {canCancel && isManager && (
         <CancelDialog
           entityName={doc.supplier_name}

@@ -1,9 +1,8 @@
-import type { ReceivableDocumentListItem } from "@paddock/types";
-
 /** id do título → saldo dele. Guardar o saldo deixa somar o que saiu da tela por busca ou filtro. */
 export type Selection = Record<string, string>;
 
-type Doc = Pick<ReceivableDocumentListItem, "id" | "status" | "amount_remaining">;
+// serve ao A Receber e ao A Pagar: os dois têm id, status e saldo
+type Doc = { id: string; status: string; amount_remaining: string };
 
 export function hasBalance(doc: Doc): boolean {
   return (
