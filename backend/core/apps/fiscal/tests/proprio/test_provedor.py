@@ -376,40 +376,6 @@ def test_regime_normal_em_2027_vira_erro_de_dados_sem_documento(
     assert FiscalDocument.objects.count() == 0
 
 
-@pytest.mark.django_db
-def test_consulta_e_cancelamento_de_nfe_dizem_que_nao_ha_emissao_propria(config_propria):
-    from apps.fiscal.exceptions import FiscalValidationError
-
-    nfe = FiscalDocument.objects.create(
-        document_type="nfe", status="authorized", ref="ref-nfe", config=config_propria,
-        manual_reason="teste",
-    )
-    with pytest.raises(FiscalValidationError, match="NF-e própria ainda não disponível"):
-        FiscalService.consult(nfe)
-    with pytest.raises(FiscalValidationError, match="NF-e própria ainda não disponível"):
-        FiscalService.cancel(nfe, "Cancelamento de teste com justificativa")
-
-
-@pytest.mark.django_db
-def test_emissao_de_nfe_e_nfce_levanta_sem_chamar_o_emissor(config_propria, monkeypatch):
-    from apps.fiscal.exceptions import FiscalValidationError
-
-    def _nao_deve_abrir(*a: Any, **k: Any) -> None:
-        raise AssertionError("emissor aberto")
-
-    monkeypatch.setattr(NfseNacionalEmissor, "__init__", _nao_deve_abrir)
-    with pytest.raises(FiscalValidationError) as nfe:
-        FiscalService.emit_nfe(object(), config=config_propria)
-    assert str(nfe.value) == "Emissão de NF-e própria ainda não disponível."
-    with pytest.raises(FiscalValidationError) as manual:
-        FiscalService.emit_manual_nfe({"manual_reason": "x"}, user=None, config=config_propria)
-    assert str(manual.value) == "Emissão de NF-e própria ainda não disponível."
-    with pytest.raises(FiscalValidationError) as nfce:
-        FiscalService.emit_nfce([], config=config_propria)
-    assert str(nfce.value) == "Emissão de NFC-e própria ainda não disponível."
-    assert FiscalDocument.objects.count() == 0
-
-
 # ── Task 14: pendências antes da produção ──────────────────────────────────────
 
 

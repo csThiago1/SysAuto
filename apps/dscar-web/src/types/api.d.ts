@@ -14227,7 +14227,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             nome: string;
-            modelo: components["schemas"]["ModeloEnum"];
+            modelo: components["schemas"]["ImpressoraEtiquetaModeloEnum"];
             readonly modelo_display: string;
             /** @description Ex: http://10.0.0.15:9100 (Zebra direct print). */
             endpoint: string;
@@ -14235,9 +14235,18 @@ export interface components {
             altura_mm: number;
             is_active: boolean;
         };
+        /**
+         * @description * `zebra_gk420` - Zebra GK420t
+         *     * `zebra_zd220` - Zebra ZD220
+         *     * `argox_os214` - Argox OS-214
+         *     * `elgin_l42` - Elgin L42
+         *     * `outro` - Outro
+         * @enum {string}
+         */
+        ImpressoraEtiquetaModeloEnum: "zebra_gk420" | "zebra_zd220" | "argox_os214" | "elgin_l42" | "outro";
         ImpressoraEtiquetaRequest: {
             nome: string;
-            modelo?: components["schemas"]["ModeloEnum"];
+            modelo?: components["schemas"]["ImpressoraEtiquetaModeloEnum"];
             /** @description Ex: http://10.0.0.15:9100 (Zebra direct print). */
             endpoint: string;
             largura_mm?: number;
@@ -15397,15 +15406,6 @@ export interface components {
          * @enum {string}
          */
         MetodoEnum: "por_hora" | "por_os";
-        /**
-         * @description * `zebra_gk420` - Zebra GK420t
-         *     * `zebra_zd220` - Zebra ZD220
-         *     * `argox_os214` - Argox OS-214
-         *     * `elgin_l42` - Elgin L42
-         *     * `outro` - Outro
-         * @enum {string}
-         */
-        ModeloEnum: "zebra_gk420" | "zebra_zd220" | "argox_os214" | "elgin_l42" | "outro";
         /** @description Read-only serializer para listagem de movimentacoes. */
         MovimentacaoEstoque: {
             /** Format: uuid */
@@ -15616,12 +15616,20 @@ export interface components {
              */
             forma_pagamento?: string;
         };
+        /**
+         * @description * `55` - 55
+         *     * `65` - 65
+         * @enum {string}
+         */
+        NfeInutilizacaoRequestModeloEnum: "55" | "65";
         /** @description Body de POST /fiscal/nfe/inutilizacao/ — inutiliza faixa de numeração. */
         NfeInutilizacaoRequestRequest: {
             serie: number;
             numero_inicial: number;
             numero_final: number;
             justificativa: string;
+            /** @default 55 */
+            modelo?: components["schemas"]["NfeInutilizacaoRequestModeloEnum"];
         };
         /** @description Registro de inutilização retornado por list/create. */
         NfeInutilizacaoResponse: {
@@ -18992,7 +19000,7 @@ export interface components {
         };
         PatchedImpressoraEtiquetaRequest: {
             nome?: string;
-            modelo?: components["schemas"]["ModeloEnum"];
+            modelo?: components["schemas"]["ImpressoraEtiquetaModeloEnum"];
             /** @description Ex: http://10.0.0.15:9100 (Zebra direct print). */
             endpoint?: string;
             largura_mm?: number;

@@ -430,10 +430,11 @@ class NfseSubstituirRequestSerializer(serializers.Serializer):
 class NfeInutilizacaoRequestSerializer(serializers.Serializer):
     """Body de POST /fiscal/nfe/inutilizacao/ — inutiliza faixa de numeração."""
 
-    serie = serializers.IntegerField()
-    numero_inicial = serializers.IntegerField()
-    numero_final = serializers.IntegerField()
-    justificativa = serializers.CharField(min_length=15)
+    serie = serializers.IntegerField(min_value=0, max_value=999)
+    numero_inicial = serializers.IntegerField(min_value=1)
+    numero_final = serializers.IntegerField(min_value=1)
+    justificativa = serializers.CharField(min_length=15, max_length=255)
+    modelo = serializers.ChoiceField(choices=["55", "65"], default="55")
 
 
 class NfeInutilizacaoResponseSerializer(serializers.Serializer):

@@ -118,24 +118,17 @@ def test_email_falha_de_envio_502(fiscal_config, manager_client, monkeypatch):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize(
-    "tipo,mensagem",
-    [
-        ("nfe", "Emissão de NF-e própria ainda não disponível."),
-        ("nfce", "Emissão de NFC-e própria ainda não disponível."),
-    ],
-)
-def test_email_de_nfe_diz_que_nao_ha_emissao_propria(
-    fiscal_config, manager_client, tipo, mensagem
-):
-    doc = FiscalDocument.objects.create(
-        document_type=tipo, status="authorized", ref="ref-nfe", config=fiscal_config,
-        manual_reason="teste", number="5",
-    )
+@pytest.mark.parametrize("tipo,rotulo", [("nfe", "NF-e"), ("nfce", "NFC-e")])
+def test_email_de_nfe_e_nfce_anexa_xml_e_pdf(fiscal_config, manager_client, tipo, rotulo):
+    doc = _doc_proprio(fiscal_config, ref=f"ref-{tipo}")
+    doc.document_type = tipo
+    doc.number = "5"
+    doc.save(update_fields=["document_type", "number"])
     r = manager_client.post(
         f"/api/v1/fiscal/documents/{doc.pk}/send-email/",
         {"emails": ["cliente@example.com"]}, format="json",
     )
-    assert r.status_code == 400
-    assert r.json() == {"detail": mensagem}
-    assert mail.outbox == []
+    assert r.status_code == 200
+    msg = mail.outbox[0]
+    assert msg.subject.startswith(f"{rotulo} 5")
+    assert [a[0] for a in msg.attachments] == [f"{tipo}-5.xml", f"{tipo}-5.pdf"]

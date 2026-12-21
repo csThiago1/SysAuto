@@ -100,7 +100,7 @@ export function FiscalEmissionModal({
     }
     if (err?.status === 400) {
       return docType === "nfe"
-        ? err.message || "Emissão de NF-e própria ainda não disponível."
+        ? err.message || "Não foi possível emitir a NF-e. Confira as peças (NCM) e o cliente."
         : "OS inválida para emissão de NFS-e. Verifique se é cliente particular."
     }
     return `Erro ao emitir ${docType === "nfe" ? "NF-e" : "NFS-e"}. Tente novamente.`

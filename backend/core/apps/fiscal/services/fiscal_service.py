@@ -5,16 +5,16 @@ Ciclo 06C: emit_nfse, emit_manual_nfse, cancel, consult — implementação comp
 Ciclo 07A: emit_nfe, emit_manual_nfe — NF-e de produto (Regime Normal)
 
 Responsabilidades:
-- Orquestrar o emissor próprio de NFS-e (NfseNacionalEmissor)
+- Orquestrar os emissores próprios: NFS-e (NfseNacionalEmissor) e NF-e/NFC-e
+  (NfeSefazEmissor, SEFAZ-AM)
 - Persistir FiscalEvent (auditoria imutável)
 - Traduzir http_status → exceção de domínio via _raise_for_http()
 - Atualizar FiscalDocument conforme a resposta do emissor
-
-NF-e e NFC-e ainda não têm emissão própria: respondem com FiscalValidationError.
 """
 
 import logging
 from typing import TYPE_CHECKING, Any
+from zoneinfo import ZoneInfo
 
 from django.db import transaction
 from django.utils import timezone
@@ -33,7 +33,17 @@ from apps.fiscal.exceptions import (
     NfeBuilderError,
     NfseBuilderError,
 )
+from apps.fiscal.proprio.danfe import gerar_danfe_pdf, regravar_danfe
 from apps.fiscal.proprio.danfse import regravar_danfse
+from apps.fiscal.proprio.nfe_sefaz import PRAZO_CANCELAMENTO, NfeSefazEmissor
+from apps.fiscal.proprio.nfe_xml import (
+    C_UF_AM,
+    DadosEmissao,
+    NfeXmlInvalido,
+    gerar_chave,
+    montar_nfe,
+    novo_cnf,
+)
 from apps.fiscal.proprio.nfse_nacional import NfseNacionalEmissor, RespostaEmissor
 
 if TYPE_CHECKING:
@@ -52,6 +62,12 @@ _STATUS_MAP: dict[str, str] = {
     "cancelado": "cancelled",
     "pendente": "pending",
 }
+
+# Campos que _aplicar_resposta pode mudar (update_fields dos saves após a resposta)
+_CAMPOS_RESPOSTA: tuple[str, ...] = (
+    "key", "number", "series", "protocolo", "caminho_xml", "caminho_pdf", "mensagem_sefaz",
+    "natureza_rejeicao", "authorized_at", "cancelled_at",
+)
 
 
 class FiscalService:
@@ -89,12 +105,41 @@ class FiscalService:
         """
         return NfseNacionalEmissor(config)
 
-    @staticmethod
-    def _nao_disponivel(tipo: str) -> FiscalValidationError:
-        """Erro padrão dos documentos sem emissão própria (NF-e e NFC-e)."""
-        if tipo == "nfce":
-            return FiscalValidationError("Emissão de NFC-e própria ainda não disponível.")
-        return FiscalValidationError("Emissão de NF-e própria ainda não disponível.")
+    @classmethod
+    def _make_nfe_client(cls, config: "FiscalConfigModel", modelo: str) -> NfeSefazEmissor:
+        """Emissor próprio de NF-e (``"55"``) ou NFC-e (``"65"``) do CNPJ do emissor.
+
+        Raises:
+            CertificadoInvalido: Sem certificado válido do CNPJ do emissor.
+        """
+        return NfeSefazEmissor(config, modelo)
+
+    @classmethod
+    def _cliente_do_documento(cls, doc: "FiscalDocument") -> NfeSefazEmissor:
+        """Emissor da NF-e/NFC-e já emitida, no ambiente em que ela foi emitida.
+
+        Raises:
+            FiscalValidationError: o emissor mudou de ambiente desde a emissão.
+        """
+        config = doc.config or cls.get_config()
+        if doc.environment != config.environment:
+            raise FiscalValidationError(
+                "O emissor mudou de ambiente desde a emissão desta nota."
+            )
+        return cls._make_nfe_client(config, "65" if doc.document_type == "nfce" else "55")
+
+    @classmethod
+    def _raise_evento(cls, resp: RespostaEmissor) -> None:
+        """Evento/inutilização recusado (400 local ou 422 da SEFAZ) vira mensagem ao usuário.
+
+        Raises:
+            FiscalValidationError: recusa, com a mensagem (já mascarada) do emissor.
+            EmissorServerError: sem resposta da SEFAZ (503).
+        """
+        if resp.status_code in (400, 422):
+            mensagem = cls._primeiro_erro(resp).get("mensagem") or "A SEFAZ recusou o pedido."
+            raise FiscalValidationError(str(mensagem))
+        cls._raise_for_http(resp)
 
     @staticmethod
     def _dps_de_outra_nota(resp: RespostaEmissor) -> bool:
@@ -267,10 +312,7 @@ class FiscalService:
             if new_status and new_status != "pending":
                 doc.status = new_status
                 cls._aplicar_resposta(doc, resp.data)
-        doc.save(update_fields=["ultima_resposta", "status", "key", "number",
-                                 "caminho_xml", "caminho_pdf", "mensagem_sefaz",
-                                 "natureza_rejeicao",
-                                 "authorized_at", "cancelled_at"])
+        doc.save(update_fields=["ultima_resposta", "status", *_CAMPOS_RESPOSTA])
 
         # Agendar polling se ainda pendente
         if doc.status == FiscalDocument.Status.PENDING:
@@ -410,10 +452,7 @@ class FiscalService:
             if new_status and new_status != "pending":
                 doc.status = new_status
                 cls._aplicar_resposta(doc, resp.data)
-        doc.save(update_fields=["ultima_resposta", "status", "key", "number",
-                                 "caminho_xml", "caminho_pdf", "mensagem_sefaz",
-                                 "natureza_rejeicao",
-                                 "authorized_at", "cancelled_at"])
+        doc.save(update_fields=["ultima_resposta", "status", *_CAMPOS_RESPOSTA])
 
         if doc.status == FiscalDocument.Status.PENDING:
             from django.db import connection
@@ -440,11 +479,14 @@ class FiscalService:
         """
         from apps.fiscal.models import FiscalEvent
 
-        if doc.document_type != "nfse":
-            raise cls._nao_disponivel(doc.document_type)
-        config = doc.config or cls.get_config()
-        with cls._make_nfse_client(config) as client:
-            resp = client.consult_nfse(doc.ref)
+        nfse = doc.document_type == "nfse"
+        if nfse:
+            config = doc.config or cls.get_config()
+            with cls._make_nfse_client(config) as client:
+                resp = client.consult_nfse(doc.ref)
+        else:
+            with cls._cliente_do_documento(doc) as client:
+                resp = client.consultar(doc.key)
 
         FiscalEvent.objects.create(
             document=doc,
@@ -468,6 +510,9 @@ class FiscalService:
             return cls._rejeitar_dps_de_outra_nota(doc, resp)
 
         if resp.status_code == 404:
+            if not nfse and doc.status == doc.Status.PENDING:
+                # cStat 217: a nota não existe na SEFAZ; a reemissão reusa número e chave
+                return cls._rejeitar_dps_de_outra_nota(doc, resp)
             # Documento ainda não chegou ao emissor — manter pending
             return doc
 
@@ -481,9 +526,7 @@ class FiscalService:
             doc.status = new_status
             cls._aplicar_resposta(doc, data)
             doc.ultima_resposta = data
-            doc.save(update_fields=["status", "key", "number", "caminho_xml", "caminho_pdf",
-                                     "mensagem_sefaz", "natureza_rejeicao",
-                                     "authorized_at", "cancelled_at", "ultima_resposta"])
+            doc.save(update_fields=["status", *_CAMPOS_RESPOSTA, "ultima_resposta"])
 
         return doc
 
@@ -503,8 +546,7 @@ class FiscalService:
         """
         from apps.fiscal.models import FiscalDocument, FiscalEvent
 
-        if doc.document_type != "nfse":
-            raise cls._nao_disponivel(doc.document_type)
+        nfse = doc.document_type == "nfse"
         if doc.status != FiscalDocument.Status.AUTHORIZED:
             raise FiscalInvalidStatus(
                 f"Cancelamento inválido: status atual é '{doc.status}', esperado 'authorized'."
@@ -513,6 +555,11 @@ class FiscalService:
             raise FiscalValidationError(
                 "justificativa deve ter pelo menos 15 caracteres."
             )
+        if not nfse and (
+            doc.authorized_at is None
+            or timezone.now() - doc.authorized_at > PRAZO_CANCELAMENTO
+        ):
+            raise FiscalValidationError("Prazo de cancelamento encerrado (24 h da autorização).")
 
         FiscalEvent.objects.create(
             document=doc,
@@ -521,9 +568,15 @@ class FiscalService:
             triggered_by=FiscalEvent.TriggeredBy.USER,
         )
 
-        config = doc.config or cls.get_config()
-        with cls._make_nfse_client(config) as client:
-            resp = client.cancel_nfse(doc.ref, justificativa)
+        if nfse:
+            config = doc.config or cls.get_config()
+            with cls._make_nfse_client(config) as client:
+                resp = client.cancel_nfse(doc.ref, justificativa)
+        else:
+            with cls._cliente_do_documento(doc) as client:
+                resp = client.cancelar(
+                    doc.key, doc.protocolo, justificativa, autorizada_em=doc.authorized_at
+                )
 
         FiscalEvent.objects.create(
             document=doc,
@@ -534,22 +587,68 @@ class FiscalService:
             triggered_by=FiscalEvent.TriggeredBy.USER,
         )
 
-        cls._raise_for_http(resp)
+        if nfse:
+            cls._raise_for_http(resp)
+        else:
+            cls._raise_evento(resp)
 
         doc.status = FiscalDocument.Status.CANCELLED
         doc.cancelled_at = timezone.now()
         doc.ultima_resposta = resp.data or {}
-        regravar_danfse(doc, "cancelada")
-        doc.save(update_fields=["status", "cancelled_at", "ultima_resposta", "caminho_pdf"])
+        if nfse:
+            regravar_danfse(doc, "cancelada")
+        else:
+            caminho = (resp.data or {}).get("caminho_xml_cancelamento", "")
+            doc.caminho_xml_cancelamento = caminho or doc.caminho_xml_cancelamento
+            regravar_danfe(doc, "cancelada")
+        doc.save(update_fields=["status", "cancelled_at", "ultima_resposta", "caminho_pdf",
+                                "caminho_xml_cancelamento"])
 
         return doc
 
     # ── CCe — Carta de Correção Eletrônica (Sprint S3) ──────────────────────
 
     @classmethod
-    def carta_correcao(cls, doc: "FiscalDocument", texto: str) -> dict:
-        """Carta de Correção Eletrônica: depende da NF-e própria, ainda não disponível."""
-        raise cls._nao_disponivel("nfe")
+    def carta_correcao(cls, doc: "FiscalDocument", texto: str) -> dict[str, Any]:
+        """Registra a Carta de Correção (evento 110110) de uma NF-e autorizada.
+
+        Sem ``@transaction.atomic``: o ``FiscalEvent`` fica mesmo se a SEFAZ recusar.
+
+        Returns:
+            ``{"status": "ok", "sequencia": n, "data": resposta do emissor}``.
+
+        Raises:
+            FiscalValidationError: não é NF-e, ou a SEFAZ/validação local recusou.
+            FiscalInvalidStatus: nota não autorizada.
+            EmissorServerError: SEFAZ sem resposta.
+        """
+        from django.db.models import F
+
+        from apps.fiscal.models import FiscalDocument, FiscalEvent
+
+        if doc.document_type != FiscalDocument.DocumentType.NFE:
+            raise FiscalValidationError("Carta de correção só existe para NF-e.")
+        if doc.status != FiscalDocument.Status.AUTHORIZED:
+            raise FiscalInvalidStatus("Carta de correção só para NF-e autorizada.")
+
+        sequencia = doc.cce_count + 1
+        with cls._cliente_do_documento(doc) as client:
+            resp = client.carta_correcao(doc.key, texto, sequencia)
+
+        FiscalEvent.objects.create(
+            document=doc,
+            event_type=FiscalEvent.EventType.CCE,
+            triggered_by=FiscalEvent.TriggeredBy.USER,
+            payload={"sequencia": sequencia, "texto": texto},
+            response=resp.data or {"raw": resp.raw_text},
+            http_status=resp.status_code,
+            duration_ms=resp.duration_ms,
+        )
+        cls._raise_evento(resp)
+
+        FiscalDocument.objects.filter(pk=doc.pk).update(cce_count=F("cce_count") + 1)
+        doc.refresh_from_db(fields=["cce_count"])
+        return {"status": "ok", "sequencia": sequencia, "data": resp.data}
 
     # ── NF-e de Produto (Ciclo 07A) ──────────────────────────────────────────
 
@@ -562,11 +661,59 @@ class FiscalService:
         config: "FiscalConfigModel | None" = None,
         forma_pagamento: str = "01",
     ) -> "FiscalDocument":
-        """Emite NF-e de produto a partir de uma OS.
+        """Emite NF-e de produto (peças) de uma OS no emissor próprio (SEFAZ-AM).
 
-        Ainda sem emissão própria: sempre levanta FiscalValidationError.
+        Idempotente como ``emit_nfse``: autorizada → ``FiscalDocumentAlreadyAuthorized``;
+        pendente → devolve a existente. Rejeitada → reaproveita o mesmo documento (série e
+        número), para não deixar buraco na numeração.
+
+        Raises:
+            FiscalDocumentAlreadyAuthorized: OS já tem NF-e autorizada.
+            NfeBuilderError: dados insuficientes (NCM, endereço, peças).
+            EmissorValidationError: nota recusada antes do envio.
         """
-        raise cls._nao_disponivel("nfe")
+        from apps.fiscal.models import FiscalDocument
+        from apps.fiscal.services.nfe_builder import NFeBuilder
+
+        if config is None:
+            config = cls.get_config()
+
+        existing = (
+            FiscalDocument.objects.filter(
+                service_order=service_order,
+                document_type=FiscalDocument.DocumentType.NFE,
+            )
+            .select_for_update()
+            .order_by("-created_at")
+            .first()
+        )
+        if existing:
+            if existing.status == FiscalDocument.Status.AUTHORIZED:
+                raise FiscalDocumentAlreadyAuthorized(
+                    f"OS #{service_order.number} já possui NF-e autorizada (doc pk={existing.pk})."
+                )
+            if existing.status == FiscalDocument.Status.PENDING:
+                return existing
+
+        person = cls._get_person_for_os(service_order)
+        items = cls._items_from_os(service_order)
+        if tax_config is None:
+            tax_config = NFeBuilder.tax_config_from_fiscal_config(config)
+        payload = NFeBuilder.build(
+            items, config, person, tax_config, "", forma_pagamento=forma_pagamento
+        )
+        total_value = sum(i.quantidade * i.valor_unitario - i.valor_desconto for i in items)
+
+        return cls._emitir_nfe_proprio(
+            FiscalDocument.DocumentType.NFE,
+            config,
+            payload,
+            reaproveitar=existing if cls._reaproveitavel(existing, config) else None,
+            triggered_by="USER",
+            service_order=service_order,
+            destinatario=person,
+            total_value=total_value,
+        )
 
     @classmethod
     @transaction.atomic
@@ -582,8 +729,68 @@ class FiscalService:
             input_data: validated_data de ManualNfeInputSerializer.
             user: usuário autenticado — salvo em created_by.
             config: emissor; se None, usa get_config().
+
+        Raises:
+            FiscalValidationError: manual_reason vazio.
+            NfeBuilderError: dados insuficientes.
         """
-        raise cls._nao_disponivel("nfe")
+        from decimal import Decimal
+
+        from apps.fiscal.models import FiscalDocument
+        from apps.fiscal.services.nfe_builder import NFeBuilder, NFeItem, NFeTaxConfig
+        from apps.persons.models import Person
+
+        if config is None:
+            config = cls.get_config()
+
+        manual_reason = input_data.get("manual_reason", "").strip()
+        if not manual_reason:
+            raise FiscalValidationError("manual_reason é obrigatório para emissão manual.")
+
+        person = Person.objects.prefetch_related("documents", "addresses").get(
+            pk=input_data["destinatario_id"]
+        )
+        aliquota = input_data.get("icms_aliquota")
+        tax_config = NFeTaxConfig(
+            cst_icms=input_data.get("cst_icms") or config.cst_icms_saida,
+            icms_aliquota=(
+                Decimal(str(aliquota)) if aliquota else config.icms_aliquota_intraestadual
+            ),
+            icms_modalidade_base_calculo=config.icms_modalidade_base_calculo,
+            cst_pis=config.cst_pis_saida,
+            pis_aliquota=config.aliquota_pis,
+            cst_cofins=config.cst_cofins_saida,
+            cofins_aliquota=config.aliquota_cofins,
+        )
+        items = [
+            NFeItem(
+                codigo_produto=it.get("codigo_produto", ""),
+                descricao=it["descricao"],
+                ncm=it["ncm"],
+                unidade=it.get("unidade", "UN"),
+                quantidade=Decimal(str(it["quantidade"])),
+                valor_unitario=Decimal(str(it["valor_unitario"])),
+                valor_desconto=Decimal(str(it.get("valor_desconto", 0))),
+            )
+            for it in input_data.get("itens", [])
+        ]
+        payload = NFeBuilder.build(
+            items, config, person, tax_config, "",
+            forma_pagamento=input_data.get("forma_pagamento", "01"),
+            observacoes=input_data.get("observacoes", ""),
+        )
+        total_value = sum(i.quantidade * i.valor_unitario - i.valor_desconto for i in items)
+
+        return cls._emitir_nfe_proprio(
+            FiscalDocument.DocumentType.NFE,
+            config,
+            payload,
+            triggered_by="USER_MANUAL",
+            destinatario=person,
+            manual_reason=manual_reason,
+            total_value=total_value,
+            created_by=user,
+        )
 
     # ── NFC-e Cupom Fiscal (Modelo 65) ──────────────────────────────────────
 
@@ -599,14 +806,12 @@ class FiscalService:
         observacoes: str = "",
         triggered_by: str = "USER",
     ) -> "FiscalDocument":
-        """Emite NFC-e (cupom fiscal eletrônico).
-
-        Ainda sem emissão própria: sempre levanta FiscalValidationError.
+        """Emite NFC-e (cupom fiscal eletrônico) no emissor próprio (SEFAZ-AM).
 
         Args:
             items_data: lista de dicts com campos do item (descricao, ncm, quantidade, etc.).
             config: emissor fiscal; se None, usa get_config().
-            forma_pagamento: código de pagamento (01=dinheiro, 03=crédito, 04=débito, 05=pix).
+            forma_pagamento: código de pagamento (01=dinheiro, 03=crédito, 04=débito, 17=pix).
             cpf_destinatario: CPF do consumidor (opcional para vendas < R$200).
             nome_destinatario: nome do consumidor (opcional).
             observacoes: texto livre.
@@ -616,9 +821,49 @@ class FiscalService:
             FiscalDocument criado.
 
         Raises:
-            FiscalValidationError: emissão própria de NFC-e ainda não disponível.
+            NfceBuilderError: dados insuficientes para construir payload.
+            EmissorValidationError: nota recusada antes do envio.
         """
-        raise cls._nao_disponivel("nfce")
+        from decimal import Decimal
+
+        from apps.fiscal.models import FiscalDocument
+        from apps.fiscal.services.nfce_builder import NfceBuilder, NfceItem
+
+        if config is None:
+            config = cls.get_config()
+
+        items = [
+            NfceItem(
+                codigo_produto=it.get("codigo_produto", ""),
+                descricao=it["descricao"],
+                ncm=it["ncm"],
+                unidade=it.get("unidade", "UN"),
+                quantidade=Decimal(str(it["quantidade"])),
+                valor_unitario=Decimal(str(it["valor_unitario"])),
+                valor_desconto=Decimal(str(it.get("valor_desconto", 0))),
+            )
+            for it in items_data
+        ]
+        payload = NfceBuilder.build(
+            items=items,
+            config=config,
+            tax_config=NfceBuilder.tax_config_from_fiscal_config(config),
+            ref="",
+            forma_pagamento=forma_pagamento,
+            cpf_destinatario=cpf_destinatario,
+            nome_destinatario=nome_destinatario,
+            observacoes=observacoes,
+        )
+        total_value = sum(i.quantidade * i.valor_unitario - i.valor_desconto for i in items)
+
+        return cls._emitir_nfe_proprio(
+            FiscalDocument.DocumentType.NFCE,
+            config,
+            payload,
+            triggered_by=triggered_by,
+            manual_reason="NFC-e emissão direta",
+            total_value=total_value,
+        )
 
     @classmethod
     @transaction.atomic
@@ -656,6 +901,222 @@ class FiscalService:
             doc.created_by = user
             doc.save(update_fields=["created_by"])
         return doc
+
+    # ── NF-e/NFC-e próprias: numeração, envio, inutilização e prévia ─────────
+
+    @staticmethod
+    def _dados_emissao(
+        config: "FiscalConfigModel", modelo: str, serie: str, numero: int, cnf: str = ""
+    ) -> DadosEmissao:
+        """Numeração e chave de uma emissão agora (cNF novo se não vier)."""
+        emissao = timezone.now()
+        cnf = cnf or novo_cnf(numero)
+        chave = gerar_chave(C_UF_AM, emissao, config.cnpj, modelo, serie, numero, "1", cnf)
+        return DadosEmissao(modelo, serie, numero, chave, cnf, config.environment, emissao)
+
+    @staticmethod
+    def _numero_inutilizado(
+        config: "FiscalConfigModel", modelo: str, serie: str, numero: int
+    ) -> bool:
+        """True se o número está numa inutilização aceita pela SEFAZ."""
+        from apps.fiscal.models import FiscalEvent
+
+        return FiscalEvent.objects.filter(
+            event_type=FiscalEvent.EventType.INUTILIZACAO,
+            http_status=200,
+            payload__cnpj=config.cnpj,
+            payload__ambiente=config.environment,
+            payload__modelo=modelo,
+            payload__serie=int(serie),
+            payload__numero_inicial__lte=numero,
+            payload__numero_final__gte=numero,
+        ).exists()
+
+    @classmethod
+    def _reaproveitavel(
+        cls, doc: "FiscalDocument | None", config: "FiscalConfigModel"
+    ) -> bool:
+        """True se a NF-e rejeitada pode ser reenviada com o mesmo número e série.
+
+        Não reaproveita nota denegada ou número usado por outra chave (539) — o número fica
+        usado na SEFAZ —, de outro emissor ou ambiente, nem número já inutilizado.
+        """
+        if doc is None or doc.status != doc.Status.REJECTED or not doc.number.isdigit():
+            return False
+        modelo = "65" if doc.document_type == "nfce" else "55"
+        return (
+            doc.config_id == config.pk
+            and doc.environment == config.environment
+            and bool(doc.series)
+            and (doc.ultima_resposta or {}).get("status") != "denegado"
+            and doc.natureza_rejeicao != "CHAVE_DIFERENTE"  # 539: número já usado na SEFAZ
+            and not cls._numero_inutilizado(config, modelo, doc.series, int(doc.number))
+        )
+
+    @classmethod
+    def _emitir_nfe_proprio(
+        cls,
+        document_type: str,
+        config: "FiscalConfigModel",
+        payload: dict[str, Any],
+        *,
+        triggered_by: str,
+        reaproveitar: "FiscalDocument | None" = None,
+        **campos: Any,
+    ) -> "FiscalDocument":
+        """Numera, grava o documento ANTES do envio e manda a NF-e/NFC-e à SEFAZ-AM.
+
+        Documento novo: número = próxima ``seq_nfe``/``seq_nfce`` (travada até o fim da
+        transação), série do emissor. ``reaproveitar`` (NF-e rejeitada da mesma OS): mesmo
+        número e série; a chave só muda se mudou o mês (AAMM). Resposta 202 deixa o documento
+        ``pending`` e agenda a consulta pela chave; nunca troca o número dele.
+
+        Raises:
+            EmissorValidationError: recusada antes do envio (nada foi enviado; desfaz tudo).
+            EmissorServerError: XML não pôde ser guardado (nada foi enviado; desfaz tudo).
+        """
+        from apps.fiscal.models import FiscalDocument, FiscalEvent
+        from apps.fiscal.services.ref_generator import next_fiscal_ref
+
+        nfce = document_type == FiscalDocument.DocumentType.NFCE
+        modelo = "65" if nfce else "55"
+        if reaproveitar is not None:
+            doc = reaproveitar
+            dados = cls._dados_emissao(config, modelo, doc.series, int(doc.number))
+            if doc.key[2:6] == dados.chave[2:6]:  # mesmo AAMM: mesma chave
+                cnf = str((doc.payload_enviado or {}).get("cnf", ""))
+                dados = cls._dados_emissao(config, modelo, doc.series, int(doc.number), cnf)
+            payload = {**payload, "cnf": dados.cnf}
+            doc.key = dados.chave
+            doc.payload_enviado = payload
+            doc.status = FiscalDocument.Status.PENDING
+            doc.mensagem_sefaz = ""
+            doc.natureza_rejeicao = ""
+            for campo, valor in campos.items():
+                setattr(doc, campo, valor)
+            doc.save()
+        else:
+            ref, seq = next_fiscal_ref(config, "NFCE" if nfce else "NFE")
+            serie = config.serie_nfce if nfce else config.serie_nfe
+            dados = cls._dados_emissao(config, modelo, serie, seq)
+            payload = {**payload, "cnf": dados.cnf}
+            doc = FiscalDocument.objects.create(
+                document_type=document_type,
+                status=FiscalDocument.Status.PENDING,
+                ref=ref,
+                config=config,
+                number=str(seq),
+                series=serie,
+                key=dados.chave,
+                payload_enviado=payload,
+                environment=config.environment,
+                **campos,
+            )
+
+        FiscalEvent.objects.create(
+            document=doc,
+            event_type=FiscalEvent.EventType.EMIT_REQUEST,
+            payload=payload,
+            triggered_by=triggered_by,
+        )
+        with cls._make_nfe_client(config, modelo) as client:
+            resp = client.emitir(payload, dados)
+        FiscalEvent.objects.create(
+            document=doc,
+            event_type=FiscalEvent.EventType.EMIT_RESPONSE,
+            http_status=resp.status_code,
+            response=resp.data or {"raw": resp.raw_text},
+            duration_ms=resp.duration_ms,
+            triggered_by=triggered_by,
+        )
+
+        data = resp.data or {}
+        if resp.status_code != 202:  # 202: SEFAZ sem resposta → pendente, consultar
+            cls._raise_for_http(resp)
+        doc.ultima_resposta = data
+        novo_status = _STATUS_MAP.get(data.get("status", ""), "")
+        if novo_status and novo_status != "pending":
+            doc.status = novo_status
+            cls._aplicar_resposta(doc, data)
+        else:
+            doc.mensagem_sefaz = str(data.get("mensagem_sefaz", ""))
+        doc.save(update_fields=["ultima_resposta", "status", *_CAMPOS_RESPOSTA])
+
+        if doc.status == FiscalDocument.Status.PENDING:
+            from django.db import connection
+
+            from apps.fiscal.tasks import poll_fiscal_document
+
+            schema = getattr(connection.tenant, "schema_name", "public")
+            poll_fiscal_document.apply_async(args=[str(doc.pk), schema], countdown=10)
+        return doc
+
+    @classmethod
+    def inutilizar(
+        cls,
+        config: "FiscalConfigModel",
+        modelo: str,
+        serie: str,
+        inicio: int,
+        fim: int,
+        justificativa: str,
+    ) -> dict[str, Any]:
+        """Inutiliza a faixa de numeração na SEFAZ-AM e grava o ``FiscalEvent`` INUTILIZACAO.
+
+        Sem ``@transaction.atomic``: o evento fica mesmo se a SEFAZ recusar.
+
+        Returns:
+            ``data`` da resposta (protocolo e caminho do ``procInutNFe``).
+
+        Raises:
+            FiscalValidationError: recusada aqui ou pela SEFAZ.
+            EmissorServerError: SEFAZ sem resposta.
+        """
+        from apps.fiscal.models import FiscalEvent
+
+        ano = timezone.now().astimezone(ZoneInfo("America/Manaus")).year
+        with cls._make_nfe_client(config, modelo) as client:
+            resp = client.inutilizar(serie, inicio, fim, justificativa, ano)
+        FiscalEvent.objects.create(
+            event_type=FiscalEvent.EventType.INUTILIZACAO,
+            triggered_by=FiscalEvent.TriggeredBy.USER,
+            payload={
+                "cnpj": config.cnpj,
+                "ambiente": config.environment,
+                "modelo": modelo,
+                "serie": int(serie),
+                "numero_inicial": inicio,
+                "numero_final": fim,
+                "justificativa": justificativa,
+            },
+            response=resp.data or {"raw": resp.raw_text},
+            http_status=resp.status_code,
+            duration_ms=resp.duration_ms,
+        )
+        cls._raise_evento(resp)
+        return resp.data or {}
+
+    @classmethod
+    def previa_danfe(
+        cls, payload: dict[str, Any], config: "FiscalConfigModel | None" = None
+    ) -> bytes:
+        """PDF do DANFE de um payload de NF-e, sem enviar (sem protocolo: "SEM VALOR FISCAL").
+
+        Usa o próximo número da série sem consumi-lo.
+
+        Raises:
+            FiscalValidationError: payload incompleto ou inválido.
+        """
+        if config is None:
+            config = cls.get_config()
+        dados = cls._dados_emissao(config, "55", config.serie_nfe, config.seq_nfe)
+        try:
+            return gerar_danfe_pdf(montar_nfe(payload, dados, config))
+        except NfeXmlInvalido:
+            raise
+        except (KeyError, ValueError, TypeError, AttributeError) as exc:
+            logger.info("previa_danfe: payload incompleto (%s)", type(exc).__name__)
+            raise FiscalValidationError("Dados insuficientes para a prévia do DANFE.") from exc
 
     # ── Helpers ──────────────────────────────────────────────────────────────
 
@@ -718,20 +1179,28 @@ class FiscalService:
     def _aplicar_resposta(doc: "FiscalDocument", data: dict[str, Any]) -> None:
         """Aplica campos da resposta do emissor ao FiscalDocument (sem salvar).
 
-        Campos lidos: chave_nfse, numero_nfse, caminho_xml_nota_fiscal, url_danfse / url,
-        mensagem_sefaz e erros[].
+        Campos lidos: chave_nfse / chave_nfe, numero_nfse / numero, serie, protocolo,
+        caminho_xml_nota_fiscal, url_danfse / url / caminho_danfe, mensagem_sefaz e erros[].
+        Campo ausente na resposta mantém o valor do documento (a NF-e rejeitada guarda
+        número, série e chave para a reemissão).
         """
-        # Chave de 50 dígitos da NFS-e nacional; sem ela, cai no número da nota.
-        doc.key = data.get("chave_nfse", "") or data.get("numero_nfse", "") or ""
+        # Chave de 50 dígitos da NFS-e nacional (sem ela, o número) ou 44 da NF-e/NFC-e.
+        doc.key = (
+            data.get("chave_nfse") or data.get("chave_nfe") or data.get("numero_nfse")
+            or doc.key or ""
+        )
+        doc.number = data.get("numero_nfse") or data.get("numero") or doc.number or ""
+        doc.series = data.get("serie") or doc.series or ""
+        doc.protocolo = data.get("protocolo") or doc.protocolo or ""
 
-        doc.number = data.get("numero_nfse", "") or data.get("numero", "") or ""
-
-        doc.caminho_xml = data.get("caminho_xml_nota_fiscal", "") or ""
+        doc.caminho_xml = data.get("caminho_xml_nota_fiscal") or doc.caminho_xml or ""
 
         doc.caminho_pdf = (
-            data.get("url_danfse", "")
-            or data.get("url", "")
-            or data.get("caminho_pdf", "")
+            data.get("url_danfse")
+            or data.get("url")
+            or data.get("caminho_pdf")
+            or data.get("caminho_danfe")
+            or doc.caminho_pdf
             or ""
         )
 

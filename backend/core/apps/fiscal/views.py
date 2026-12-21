@@ -20,7 +20,7 @@ import threading
 from django.conf import settings
 from django.core.files.storage import default_storage
 from django.db import connection
-from django.db.models import Q
+from django.db.models import F, Q
 from django.http import HttpResponse
 from django.utils.dateparse import parse_date
 from rest_framework import status, viewsets
@@ -552,7 +552,7 @@ class NfceEmitView(APIView):
         responses={200: FiscalDocumentSerializer, 400: DetailResponseSerializer},
     )
     def post(self, request: Request) -> Response:
-        from apps.fiscal.exceptions import FiscalValidationError, NfceBuilderError
+        from apps.fiscal.exceptions import EmissorError, FiscalValidationError, NfceBuilderError
         from apps.fiscal.services.fiscal_service import FiscalService
 
         itens = request.data.get("itens", [])
@@ -570,6 +570,12 @@ class NfceEmitView(APIView):
             doc = FiscalService.emit_manual_nfce(request.data, user=request.user)
         except (NfceBuilderError, FiscalValidationError) as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except EmissorError as exc:
+            logger.error("NfceEmitView: erro do emissor: %s", type(exc).__name__)
+            return Response(
+                {"detail": "Erro na comunicação com o serviço fiscal."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except Exception as exc:
             logger.error("NfceEmitView: erro ao emitir NFC-e: %s", exc)
             return Response(
@@ -644,24 +650,20 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
             except (DjangoValidationError, TypeError):
                 raise ValidationError({"emails": "Há um email inválido na lista."})
 
-        if doc.document_type != "nfse":
-            from apps.fiscal.services.fiscal_service import FiscalService
-
-            erro = FiscalService._nao_disponivel(doc.document_type)
-            return Response({"detail": str(erro)}, status=status.HTTP_400_BAD_REQUEST)
         return self._enviar_email_proprio(doc, emails)
 
     @staticmethod
     def _enviar_email_proprio(doc: FiscalDocument, emails: list[str]) -> Response:
-        """Envia a NFS-e por e-mail com XML e PDF anexados do storage."""
+        """Envia a NFS-e, NF-e ou NFC-e por e-mail com XML e PDF anexados do storage."""
         from django.core.files.storage import default_storage
         from django.core.mail import EmailMessage
         from django.utils import timezone
 
         razao = " ".join((doc.config.razao_social if doc.config else "").split())
+        tipo = {"nfe": "NF-e", "nfce": "NFC-e"}.get(doc.document_type, "NFS-e")
         msg = EmailMessage(
-            subject=f"NFS-e {doc.number} — {razao}",
-            body=f"Segue em anexo a NFS-e {doc.number} emitida por {razao}.",
+            subject=f"{tipo} {doc.number} — {razao}",
+            body=f"Segue em anexo a {tipo} {doc.number} emitida por {razao}.",
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=emails,
         )
@@ -670,7 +672,7 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
             if not _caminho_proprio_valido(caminho) or not default_storage.exists(caminho):
                 continue
             with default_storage.open(caminho, "rb") as fh:
-                msg.attach(f"nfse-{doc.number or doc.pk}.{ext}", fh.read(), mimetype)
+                msg.attach(f"{doc.document_type}-{doc.number or doc.pk}.{ext}", fh.read(), mimetype)
         if not msg.attachments:
             raise ValidationError({"detail": "Documento sem arquivos para enviar."})
         try:
@@ -740,14 +742,19 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
         if doc.cce_count >= 20:
             raise ValidationError({"detail": "Limite de 20 Cartas de Correção atingido."})
 
+        from apps.fiscal.exceptions import EmissorError, FiscalValidationError
         from apps.fiscal.services.fiscal_service import FiscalService
-
-        from apps.fiscal.exceptions import FiscalValidationError
 
         try:
             result = FiscalService.carta_correcao(doc, correcao)
         except FiscalValidationError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except EmissorError as exc:
+            logger.error("carta_correcao: erro do emissor no doc %s: %s", doc.pk, type(exc).__name__)
+            return Response(
+                {"detail": "Sem resposta da SEFAZ. Tente novamente."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
         return Response(result, status=status.HTTP_200_OK)
 
 
@@ -804,7 +811,7 @@ class FiscalFileProxyView(APIView):
         content_type = "application/pdf" if file_type == "pdf" else "application/xml"
         resp = HttpResponse(conteudo, content_type=content_type)
         nome = doc.number or doc.key or str(doc.pk)
-        resp["Content-Disposition"] = f'inline; filename="nfse-{nome}.{file_type}"'
+        resp["Content-Disposition"] = f'inline; filename="{doc.document_type}-{nome}.{file_type}"'
         return resp
 
 
@@ -822,39 +829,59 @@ class NfeInutilizacaoView(APIView):
         responses={200: DetailResponseSerializer, 400: DetailResponseSerializer},
     )
     def post(self, request: Request) -> Response:
-        serie = request.data.get("serie")
-        numero_inicial = request.data.get("numero_inicial")
-        numero_final = request.data.get("numero_final")
-        justificativa = request.data.get("justificativa", "")
+        from apps.fiscal.exceptions import EmissorError, FiscalValidationError
+        from apps.fiscal.services.fiscal_service import FiscalService
 
-        if not all([serie, numero_inicial, numero_final]):
-            raise ValidationError({"detail": "serie, numero_inicial e numero_final são obrigatórios."})
-        if not justificativa or len(justificativa) < 15:
-            raise ValidationError({"justificativa": "Justificativa deve ter pelo menos 15 caracteres."})
-        if int(numero_final) < int(numero_inicial):
+        ser = NfeInutilizacaoRequestSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        dados = ser.validated_data
+        if dados["numero_final"] < dados["numero_inicial"]:
             raise ValidationError({"detail": "numero_final deve ser >= numero_inicial."})
 
-        return Response(
-            {"detail": "Emissão de NF-e própria ainda não disponível."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+        try:
+            resultado = FiscalService.inutilizar(
+                FiscalService.get_config(),
+                dados["modelo"],
+                str(dados["serie"]),
+                dados["numero_inicial"],
+                dados["numero_final"],
+                dados["justificativa"],
+            )
+        except FiscalValidationError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except EmissorError as exc:
+            logger.error("NfeInutilizacaoView: erro do emissor: %s", type(exc).__name__)
+            return Response(
+                {"detail": "Sem resposta da SEFAZ. Tente novamente."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        return Response(resultado, status=status.HTTP_200_OK)
 
 
 class DanfePreviewView(APIView):
-    """POST /api/v1/fiscal/nfe/danfe-preview/ — aguarda a NF-e própria (400)."""
+    """POST /api/v1/fiscal/nfe/danfe-preview/
+
+    Body: payload da NF-e (mesmo formato do ``NFeBuilder``). Devolve o PDF do DANFE sem
+    enviar à SEFAZ (sem protocolo, marca "SEM VALOR FISCAL").
+    """
 
     permission_classes = [IsAuthenticated, IsConsultantOrAbove]
 
     @extend_schema(exclude=True)
-    def post(self, request: Request) -> Response:
-        payload = request.data
-        if not payload:
-            raise ValidationError({"detail": "Payload NF-e é obrigatório."})
+    def post(self, request: Request) -> Response | HttpResponse:
+        from apps.fiscal.exceptions import FiscalValidationError
+        from apps.fiscal.services.fiscal_service import FiscalService
 
-        return Response(
-            {"detail": "Emissão de NF-e própria ainda não disponível."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+        payload = request.data
+        if not payload or not isinstance(payload, dict):
+            raise ValidationError({"detail": "Payload NF-e é obrigatório."})
+        try:
+            pdf = FiscalService.previa_danfe(dict(payload))
+        except FiscalValidationError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        resp = HttpResponse(pdf, content_type="application/pdf")
+        resp["Content-Disposition"] = 'inline; filename="danfe-previa.pdf"'
+        return resp
 
 
 class NfeInutilizacaoListView(APIView):
@@ -867,7 +894,7 @@ class NfeInutilizacaoListView(APIView):
             event_type="INUTILIZACAO",
             http_status__in=[200, 201],
         ).order_by("-created_at").values(
-            "id", "payload", "response_data", "created_at",
+            "id", "payload", "created_at", response_data=F("response"),
         )[:50]
         return Response(list(events))
 
