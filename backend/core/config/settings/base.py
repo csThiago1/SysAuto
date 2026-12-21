@@ -249,6 +249,10 @@ FISCAL_NFE_PRODUCAO_LIBERADA = config("FISCAL_NFE_PRODUCAO_LIBERADA", default=Fa
 
 CELERY_BEAT_SCHEDULE = {
     # Fiscal — notas emitidas contra os CNPJs do grupo (Distribuição DF-e + ADN)
+    "fiscal-nfe-pendentes": {
+        "task": "apps.fiscal.tasks.consultar_nfe_pendentes_todos_tenants",
+        "schedule": crontab(minute="*/10"),  # rede de segurança de envio interrompido
+    },
     "fiscal-notas-recebidas": {
         "task": "apps.fiscal.tasks.sincronizar_notas_recebidas_todos_tenants",
         "schedule": crontab(minute="*/15"),  # execuções fora da espera da Receita não chamam a SEFAZ

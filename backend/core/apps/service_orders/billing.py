@@ -1,6 +1,6 @@
 """
 Paddock Solutions — OS Billing Service
-Faturamento de OS: preview de breakdown + execução atômica (títulos + NF).
+Faturamento de OS: preview de breakdown + execução (títulos, NF fora de transação, vínculo).
 """
 
 from __future__ import annotations
@@ -73,6 +73,18 @@ class BillingResult:
                 "fiscal_errors": self.errors,
             },
         }
+
+
+@dataclass
+class _Emissao:
+    """Nota a emitir para um título, preparada na transação 1 do faturamento."""
+
+    receivable: Any
+    label: str
+    is_services: bool = False
+    config: Any = None
+    destinatario: Any = None  # Person tomador; None mantém o destinatário da OS
+    erro: str = ""  # erro já apurado: entra em result.errors na ordem dos itens
 
 
 class BillingService:
@@ -271,14 +283,18 @@ class BillingService:
     }
 
     @classmethod
-    @transaction.atomic
     def bill(
         cls,
         order: Any,
         items: list[dict[str, Any]],
         user: Any,
     ) -> dict[str, Any]:
-        """Executa faturamento atômico: cria títulos AR + emite NF.
+        """Fatura a OS: cria os títulos AR, emite as NF e marca a OS faturada.
+
+        A NF enviada à SEFAZ nunca depende de transação aberta:
+        1. Transação 1: trava a OS, valida, cria/atualiza os títulos e prepara as emissões.
+        2. Sem transação: emite NFS-e/NF-e (cada emissão confirma o próprio documento).
+        3. Transação 2: vincula título ↔ nota, marca a OS faturada, contabiliza e registra.
 
         Args:
             order: ServiceOrder instance.
@@ -291,16 +307,29 @@ class BillingService:
         Raises:
             ValueError: se a OS já foi faturada ou está em status inválido.
         """
-        cls._validate_billable(order)
-        items = cls._items_from_preview(order, items)
-
         today = timezone.localdate()
         result = BillingResult()
 
-        cls._create_receivables_and_emit_fiscal(order, items, user, today, result)
-        cls._mark_order_billed(order, result)
-        cls._post_accounting_entries(order, user, result)
-        cls._log_activity(order, user, result)
+        with transaction.atomic():
+            order.invoice_issued = (
+                type(order)._default_manager.select_for_update()
+                .values_list("invoice_issued", flat=True)
+                .get(pk=order.pk)
+            )
+            cls._validate_billable(order)
+            items = cls._items_from_preview(order, items)
+            emissoes = cls._create_receivables(order, items, user, today, result)
+
+        vinculos = cls._emit_fiscal(order, emissoes, result)
+
+        with transaction.atomic():
+            for receivable, fiscal_doc in vinculos:
+                if hasattr(receivable, "fiscal_document"):
+                    receivable.fiscal_document = fiscal_doc
+                    receivable.save(update_fields=["fiscal_document"])
+            cls._mark_order_billed(order, result)
+            cls._post_accounting_entries(order, user, result)
+            cls._log_activity(order, user, result)
 
         return result.to_dict()
 
@@ -369,29 +398,38 @@ class BillingService:
                 f"Status permitidos: {', '.join(sorted(cls.BILLABLE_STATUSES))}"
             )
 
+    @staticmethod
+    def _erro_emissao(label: str, order: Any, exc: Exception) -> str:
+        """Mensagem (já logada) de falha ao emitir a NF de um item."""
+        error_msg = f"Erro ao emitir NF para item '{label}' da OS {order.number}: {exc}"
+        logger.error(error_msg)
+        return error_msg
+
     @classmethod
-    def _create_receivables_and_emit_fiscal(
+    def _create_receivables(
         cls,
         order: Any,
         items: list[dict[str, Any]],
         user: Any,
         today: date,
         result: BillingResult,
-    ) -> None:
-        """Cria títulos AR e emite documentos fiscais para cada item.
+    ) -> list[_Emissao]:
+        """Cria/atualiza os títulos AR e prepara a emissão fiscal de cada item (sem emitir).
 
         Para cada item com valor > 0:
-        1. Cria o título a receber (receivable)
-        2. Resolve o destinatário (Person) para emissão fiscal
-        3. Emite NFS-e (serviços) ou NF-e (peças) — franquia pula emissão
+        1. Cria o título a receber (ou reaproveita o da tentativa anterior)
+        2. Resolve o destinatário (Person) e o emissor fiscal do item
+        3. Serviços → NFS-e, peças → NF-e; franquia não tem nota
 
-        Erros de emissão fiscal são capturados e acumulados em result.errors
-        (graceful degradation), mas o receivable já criado é mantido.
+        Returns:
+            Emissões na ordem dos itens; as que já falharam (sem tomador, sem emissor)
+            levam o erro, que ``_emit_fiscal`` acumula em result.errors.
         """
         from apps.accounts_receivable.models import ReceivableDocument, ReceivableStatus
         from apps.accounts_receivable.services import ReceivableDocumentService
         from apps.fiscal.services.fiscal_service import FiscalService
 
+        emissoes: list[_Emissao] = []
         for item in items:
             amount = _d(item.get("amount", 0))
             if amount <= ZERO:
@@ -471,64 +509,80 @@ class BillingService:
             result.receivables.append(receivable)
 
             # Resolve Person destinatário para o FiscalService
-            # _get_person_for_os checa destinatario_id (atributo runtime)
+            # _get_person_for_os checa destinatario_id (atributo runtime, ajustado ao emitir)
+            label = item.get("label", "")
+            destinatario = None
             if recipient_type == "insurer" and order.insurer:
-                insurer_person = cls._resolve_insurer_person(order.insurer, order.insurer_cnpj)
-                if insurer_person:
-                    order.destinatario_id = insurer_person.pk
-                    order.destinatario = insurer_person
-                else:
+                destinatario = cls._resolve_insurer_person(order.insurer, order.insurer_cnpj)
+                if destinatario is None:
                     cnpj = format_cnpj(clean_cnpj(order.insurer_cnpj or order.insurer.cnpj))
-                    result.errors.append(
+                    emissoes.append(_Emissao(receivable, label, erro=(
                         f"Seguradora '{recv_customer_name}' não tem tomador da nota para o "
                         f"CNPJ {cnpj}. Crie em Cadastros → Seguradoras → {order.insurer.name} → "
                         f'Tomador da nota → "Criar tomador".'
-                    )
+                    )))
                     continue  # Pula emissão fiscal mas mantém o receivable
             elif order.customer_id:
-                order.destinatario_id = order.customer_id
-                order.destinatario = order.customer
+                destinatario = order.customer
 
-            # Emite NF: NFS-e para serviços, NF-e para peças
-            # Franquia (deductible) = só título AR, sem emissão fiscal
+            # NFS-e para serviços, NF-e para peças; franquia (deductible) = só título AR
             if not is_services and not is_parts:
-                continue  # pula emissão fiscal para franquia
+                continue
 
             try:
                 config = FiscalService.get_config(cnpj=empresa.cnpj if empresa else None)
-                if is_services:
+            except Exception as exc:
+                emissoes.append(_Emissao(receivable, label, erro=cls._erro_emissao(
+                    label, order, exc
+                )))
+                continue
+            emissoes.append(_Emissao(receivable, label, is_services, config, destinatario))
+        return emissoes
+
+    @classmethod
+    def _emit_fiscal(
+        cls, order: Any, emissoes: list[_Emissao], result: BillingResult
+    ) -> list[tuple[Any, Any]]:
+        """Emite as notas preparadas, sem transação aberta (cada emissão confirma o documento).
+
+        Erros de emissão são acumulados em result.errors (graceful degradation); o título
+        já confirmado fica.
+
+        Returns:
+            Pares (título, documento fiscal) a vincular.
+        """
+        from apps.fiscal.services.fiscal_service import FiscalService
+
+        vinculos: list[tuple[Any, Any]] = []
+        for emissao in emissoes:
+            if emissao.erro:
+                result.errors.append(emissao.erro)
+                continue
+            if emissao.destinatario is not None:
+                order.destinatario_id = emissao.destinatario.pk
+                order.destinatario = emissao.destinatario
+            try:
+                if emissao.is_services:
                     fiscal_doc = FiscalService.emit_nfse(
                         order,
-                        config,
+                        emissao.config,
                         triggered_by="BILLING",
                         parts_as_service=False,
                     )
                 else:
-                    fiscal_doc = FiscalService.emit_nfe(
-                        order,
-                        config=config,
-                    )
+                    fiscal_doc = FiscalService.emit_nfe(order, config=emissao.config)
                 if fiscal_doc.status not in ("authorized", "pending"):
                     # Rejeitada não conta como emitida: título fica, sem vínculo nem OS faturada.
                     result.errors.append(
-                        f"NF rejeitada para item '{item.get('label', '')}' da OS "
+                        f"NF rejeitada para item '{emissao.label}' da OS "
                         f"{order.number}: {fiscal_doc.mensagem_sefaz}"
                     )
                     continue
                 result.fiscal_documents.append(fiscal_doc)
-
-                # Vincula título ao documento fiscal
-                if hasattr(receivable, "fiscal_document"):
-                    receivable.fiscal_document = fiscal_doc
-                    receivable.save(update_fields=["fiscal_document"])
-
+                vinculos.append((emissao.receivable, fiscal_doc))
             except Exception as exc:
-                error_msg = (
-                    f"Erro ao emitir NF para item '{item.get('label', '')}' "
-                    f"da OS {order.number}: {exc}"
-                )
-                logger.error(error_msg)
-                result.errors.append(error_msg)
+                result.errors.append(cls._erro_emissao(emissao.label, order, exc))
+        return vinculos
 
     @classmethod
     def _mark_order_billed(cls, order: Any, result: BillingResult) -> None:

@@ -40,9 +40,10 @@ class BillingEmpresaTestCase(TenantTestCase):
 
     def _faturar(self, pedido: list[dict]) -> dict[str, Empresa | None]:
         itens = BillingService._items_from_preview(self.order, pedido)
-        BillingService._create_receivables_and_emit_fiscal(
+        emissoes = BillingService._create_receivables(
             self.order, itens, self.user, timezone.localdate(), BillingResult()
         )
+        BillingService._emit_fiscal(self.order, emissoes, BillingResult())
         return {
             t.category: t.empresa
             for t in ReceivableDocument.objects.filter(service_order_id=self.order.pk)

@@ -47,7 +47,7 @@ from apps.fiscal.proprio.nfe_xml import (
     montar_nfe,
     novo_cnf,
 )
-from apps.fiscal.proprio.nfse_nacional import NfseNacionalEmissor, RespostaEmissor
+from apps.fiscal.proprio.nfse_nacional import NfseNacionalEmissor, RespostaEmissor, _mascarar
 
 if TYPE_CHECKING:
     from apps.fiscal.models import FiscalConfigModel, FiscalDocument
@@ -81,7 +81,8 @@ _CAMPOS_RESPOSTA: tuple[str, ...] = (
 class FiscalService:
     """Serviço de emissão e gerenciamento de documentos fiscais.
 
-    Todos os métodos de emissão são @transaction.atomic.
+    Emissão de NFS-e é @transaction.atomic. NF-e/NFC-e não: o documento e a chave são
+    gravados e confirmados antes do envio, que roda sem transação aberta.
     _raise_for_http() é o único ponto de mapeamento HTTP → exceção de domínio.
     """
 
@@ -698,7 +699,6 @@ class FiscalService:
     # ── NF-e de Produto (Ciclo 07A) ──────────────────────────────────────────
 
     @classmethod
-    @transaction.atomic
     def emit_nfe(
         cls,
         service_order: Any,
@@ -710,7 +710,8 @@ class FiscalService:
 
         Idempotente como ``emit_nfse``: autorizada → ``FiscalDocumentAlreadyAuthorized``;
         pendente → devolve a existente. Rejeitada → reaproveita o mesmo documento (série e
-        número), para não deixar buraco na numeração.
+        número), para não deixar buraco na numeração. Sem transação própria: a decisão final
+        (com a OS travada) é refeita em ``_emitir_nfe_proprio``, junto da numeração.
 
         Raises:
             FiscalDocumentAlreadyAuthorized: OS já tem NF-e autorizada.
@@ -723,23 +724,10 @@ class FiscalService:
         if config is None:
             config = cls.get_config()
 
-        cls._travar_os(service_order)
-        existing = (
-            FiscalDocument.objects.filter(
-                service_order=service_order,
-                document_type=FiscalDocument.DocumentType.NFE,
-            )
-            .select_for_update()
-            .order_by("-created_at")
-            .first()
-        )
-        if existing:
-            if existing.status == FiscalDocument.Status.AUTHORIZED:
-                raise FiscalDocumentAlreadyAuthorized(
-                    f"OS #{service_order.number} já possui NF-e autorizada (doc pk={existing.pk})."
-                )
-            if existing.status == FiscalDocument.Status.PENDING:
-                return existing
+        # prévia sem trava: não monta nota para OS já resolvida
+        existing = cls._nfe_da_os(service_order)
+        if existing is not None and existing.status == FiscalDocument.Status.PENDING:
+            return existing
 
         person = cls._get_person_for_os(service_order)
         items = cls._items_from_os(service_order)
@@ -762,7 +750,6 @@ class FiscalService:
         )
 
     @classmethod
-    @transaction.atomic
     def emit_manual_nfe(
         cls,
         input_data: dict[str, Any],
@@ -841,7 +828,6 @@ class FiscalService:
     # ── NFC-e Cupom Fiscal (Modelo 65) ──────────────────────────────────────
 
     @classmethod
-    @transaction.atomic
     def emit_nfce(
         cls,
         items_data: list[dict],
@@ -912,7 +898,6 @@ class FiscalService:
         )
 
     @classmethod
-    @transaction.atomic
     def emit_manual_nfce(
         cls,
         input_data: dict,
@@ -1001,6 +986,30 @@ class FiscalService:
         )
 
     @classmethod
+    def _nfe_da_os(
+        cls, service_order: Any, *, travar: bool = False
+    ) -> "FiscalDocument | None":
+        """Última NF-e da OS; com ``travar``, trava a OS e a nota até o fim da transação.
+
+        Raises:
+            FiscalDocumentAlreadyAuthorized: OS já tem NF-e autorizada.
+        """
+        from apps.fiscal.models import FiscalDocument
+
+        notas = FiscalDocument.objects.filter(
+            service_order=service_order, document_type=FiscalDocument.DocumentType.NFE
+        ).order_by("-created_at")
+        if travar:
+            cls._travar_os(service_order)
+            notas = notas.select_for_update()
+        existing = notas.first()
+        if existing is not None and existing.status == FiscalDocument.Status.AUTHORIZED:
+            raise FiscalDocumentAlreadyAuthorized(
+                f"OS #{service_order.number} já possui NF-e autorizada (doc pk={existing.pk})."
+            )
+        return existing
+
+    @classmethod
     def _emitir_nfe_proprio(
         cls,
         document_type: str,
@@ -1011,16 +1020,26 @@ class FiscalService:
         reaproveitar: "FiscalDocument | None" = None,
         **campos: Any,
     ) -> "FiscalDocument":
-        """Numera, grava o documento ANTES do envio e manda a NF-e/NFC-e à SEFAZ-AM.
+        """Valida, numera e grava o documento com a chave ANTES do envio; envia sem transação.
 
-        Documento novo: número = próxima ``seq_nfe``/``seq_nfce`` (travada até o fim da
-        transação), série do emissor. ``reaproveitar`` (NF-e rejeitada da mesma OS): mesmo
-        número e série; a chave só muda se mudou o mês (AAMM). Resposta 202 deixa o documento
-        ``pending`` e agenda a consulta pela chave; nunca troca o número dele.
+        - Fase 0 (sem transação, nada gravado): monta, assina e valida no XSD com numeração
+          provisória (a atual da sequência, ou a do documento a reaproveitar). Recusa local
+          levanta sem numerar.
+        - Fase A (transação curta): trava a OS (se houver) e refaz a busca da NF-e dela;
+          numera (próxima ``seq_nfe``/``seq_nfce``, série do emissor) ou reaproveita a NF-e
+          rejeitada da OS (mesmo número e série; a chave só muda se mudou o mês, AAMM); grava o
+          documento ``pending`` e o ``EMIT_REQUEST``. O commit deixa a chave durável.
+        - Fase B (sem transação): envia à SEFAZ-AM.
+        - Fase C (transação curta): grava a resposta, sem regredir documento que uma consulta
+          paralela já resolveu. 202 deixa ``pending`` e agenda a consulta pela chave.
 
         Raises:
-            EmissorValidationError: recusada antes do envio (nada foi enviado; desfaz tudo).
-            EmissorServerError: XML não pôde ser guardado (nada foi enviado; desfaz tudo).
+            EmissorValidationError: recusada localmente (na fase 0 nada foi gravado; depois da
+                fase A o documento fica ``rejected`` e o número volta a ser reaproveitável).
+            EmissorServerError: XML não pôde ser guardado (nada foi enviado; documento
+                ``rejected``, número reaproveitável).
+            Exception: falha inesperada no envio; o documento fica ``pending`` (pode ter
+                chegado à SEFAZ) e a varredura de pendentes o consulta.
         """
         from apps.fiscal.models import FiscalDocument, FiscalEvent
         from apps.fiscal.services.ref_generator import next_fiscal_ref
@@ -1028,79 +1047,129 @@ class FiscalService:
         cls._exigir_producao_liberada(config)
         nfce = document_type == FiscalDocument.DocumentType.NFCE
         modelo = "65" if nfce else "55"
-        if reaproveitar is not None:
-            doc = reaproveitar
-            dados = cls._dados_emissao(config, modelo, doc.series, int(doc.number))
-            if doc.key[2:6] == dados.chave[2:6]:  # mesmo AAMM: mesma chave
-                cnf = str((doc.payload_enviado or {}).get("cnf", ""))
-                dados = cls._dados_emissao(config, modelo, doc.series, int(doc.number), cnf)
-            payload = {**payload, "cnf": dados.cnf}
-            doc.key = dados.chave
-            doc.payload_enviado = payload
-            doc.status = FiscalDocument.Status.PENDING
-            doc.mensagem_sefaz = ""
-            doc.natureza_rejeicao = ""
-            for campo, valor in campos.items():
-                setattr(doc, campo, valor)
-            doc.save()
-        else:
-            ref, seq = next_fiscal_ref(config, "NFCE" if nfce else "NFE")
-            serie = config.serie_nfce if nfce else config.serie_nfe
-            dados = cls._dados_emissao(config, modelo, serie, seq)
-            payload = {**payload, "cnf": dados.cnf}
-            doc = FiscalDocument.objects.create(
-                document_type=document_type,
-                status=FiscalDocument.Status.PENDING,
-                ref=ref,
-                config=config,
-                number=str(seq),
-                series=serie,
-                key=dados.chave,
-                payload_enviado=payload,
-                environment=config.environment,
-                **campos,
-            )
-
-        FiscalEvent.objects.create(
-            document=doc,
-            event_type=FiscalEvent.EventType.EMIT_REQUEST,
-            payload=payload,
-            triggered_by=triggered_by,
-        )
         with cls._make_nfe_client(config, modelo) as client:
-            resp = client.emitir(payload, dados)
-        FiscalEvent.objects.create(
-            document=doc,
-            event_type=FiscalEvent.EventType.EMIT_RESPONSE,
-            http_status=resp.status_code,
-            response=resp.data or {"raw": resp.raw_text},
-            duration_ms=resp.duration_ms,
-            triggered_by=triggered_by,
-        )
+            # Fase 0: recusa local antes de numerar
+            if reaproveitar is not None:
+                serie, numero = reaproveitar.series, int(reaproveitar.number)
+            else:
+                serie = config.serie_nfce if nfce else config.serie_nfe
+                numero = config.seq_nfce if nfce else config.seq_nfe
+            provisorio = cls._dados_emissao(config, modelo, serie, numero)
+            recusa = client.validar({**payload, "cnf": provisorio.cnf}, provisorio)
+            if recusa is not None:
+                cls._raise_for_http(recusa)
 
-        data = resp.data or {}
-        if resp.status_code != 202:  # 202: SEFAZ sem resposta → pendente, consultar
-            cls._raise_for_http(resp)
-        doc.ultima_resposta = data
-        novo_status = _STATUS_MAP.get(data.get("status", ""), "")
-        if novo_status and novo_status != "pending":
-            doc.status = novo_status
-            cls._aplicar_resposta(doc, data)
-        else:
-            doc.mensagem_sefaz = str(data.get("mensagem_sefaz", ""))
-        doc.save(update_fields=["ultima_resposta", "status", *_CAMPOS_RESPOSTA])
+            # Fase A: numera e grava; o commit deixa a chave durável antes do envio
+            with transaction.atomic():
+                service_order = campos.get("service_order")
+                if service_order is not None:
+                    existente = cls._nfe_da_os(service_order, travar=True)
+                    if existente is not None and existente.status == FiscalDocument.Status.PENDING:
+                        return existente
+                    reaproveitar = existente if cls._reaproveitavel(existente, config) else None
+                if reaproveitar is not None:
+                    doc = reaproveitar
+                    dados = cls._dados_emissao(config, modelo, doc.series, int(doc.number))
+                    if doc.key[2:6] == dados.chave[2:6]:  # mesmo AAMM: mesma chave
+                        cnf = str((doc.payload_enviado or {}).get("cnf", ""))
+                        dados = cls._dados_emissao(
+                            config, modelo, doc.series, int(doc.number), cnf
+                        )
+                    payload = {**payload, "cnf": dados.cnf}
+                    doc.key = dados.chave
+                    doc.payload_enviado = payload
+                    doc.status = FiscalDocument.Status.PENDING
+                    doc.mensagem_sefaz = ""
+                    doc.natureza_rejeicao = ""
+                    for campo, valor in campos.items():
+                        setattr(doc, campo, valor)
+                    doc.save()
+                else:
+                    ref, seq = next_fiscal_ref(config, "NFCE" if nfce else "NFE")
+                    serie = config.serie_nfce if nfce else config.serie_nfe
+                    dados = cls._dados_emissao(config, modelo, serie, seq)
+                    payload = {**payload, "cnf": dados.cnf}
+                    doc = FiscalDocument.objects.create(
+                        document_type=document_type,
+                        status=FiscalDocument.Status.PENDING,
+                        ref=ref,
+                        config=config,
+                        number=str(seq),
+                        series=serie,
+                        key=dados.chave,
+                        payload_enviado=payload,
+                        environment=config.environment,
+                        **campos,
+                    )
+                FiscalEvent.objects.create(
+                    document=doc,
+                    event_type=FiscalEvent.EventType.EMIT_REQUEST,
+                    payload=payload,
+                    triggered_by=triggered_by,
+                )
 
-        if doc.status == FiscalDocument.Status.PENDING:
-            from django.db import connection
+            # Fase B: envio sem transação aberta
+            try:
+                resp = client.emitir(payload, dados)
+            except Exception as exc:
+                logger.error(
+                    "NF-e %s nº %s: falha no envio (%s); fica pendente para consulta",
+                    modelo,
+                    doc.number,
+                    type(exc).__name__,
+                )
+                raise
 
-            from apps.fiscal.tasks import poll_fiscal_document
-
-            schema = getattr(connection.tenant, "schema_name", "public")
-            doc_id = str(doc.pk)
-            # depois do commit: Redis fora do ar não pode desfazer uma nota já enviada
-            transaction.on_commit(
-                lambda: poll_fiscal_document.apply_async(args=[doc_id, schema], countdown=10)
+        # Fase C: grava a resposta
+        with transaction.atomic():
+            doc = FiscalDocument.objects.select_for_update().get(pk=doc.pk)
+            FiscalEvent.objects.create(
+                document=doc,
+                event_type=FiscalEvent.EventType.EMIT_RESPONSE,
+                http_status=resp.status_code,
+                response=resp.data or {"raw": resp.raw_text},
+                duration_ms=resp.duration_ms,
+                triggered_by=triggered_by,
             )
+            if doc.status != FiscalDocument.Status.PENDING:
+                return doc  # uma consulta paralela já resolveu: não regride
+
+            data = resp.data or {}
+            if resp.status_code in (400, 503):
+                # nada foi enviado: rejeitada, o número volta a ser reaproveitável
+                erro = cls._primeiro_erro(resp)
+                doc.status = FiscalDocument.Status.REJECTED
+                doc.natureza_rejeicao = str(erro.get("codigo") or "NAO_ENVIADA")
+                doc.mensagem_sefaz = _mascarar(str(erro.get("mensagem", "")))
+                doc.ultima_resposta = data
+                doc.save(update_fields=[
+                    "status", "natureza_rejeicao", "mensagem_sefaz", "ultima_resposta",
+                ])
+            elif resp.status_code in (200, 202):  # 202: SEFAZ sem resposta → consultar
+                doc.ultima_resposta = data
+                novo_status = _STATUS_MAP.get(data.get("status", ""), "")
+                if novo_status and novo_status != "pending":
+                    doc.status = novo_status
+                    cls._aplicar_resposta(doc, data)
+                else:
+                    doc.mensagem_sefaz = str(data.get("mensagem_sefaz", ""))
+                doc.save(update_fields=["ultima_resposta", "status", *_CAMPOS_RESPOSTA])
+
+                if doc.status == FiscalDocument.Status.PENDING:
+                    from django.db import connection
+
+                    from apps.fiscal.tasks import poll_fiscal_document
+
+                    schema = getattr(connection.tenant, "schema_name", "public")
+                    doc_id = str(doc.pk)
+                    # depois do commit: Redis fora do ar não pode desfazer uma nota já enviada
+                    transaction.on_commit(
+                        lambda: poll_fiscal_document.apply_async(
+                            args=[doc_id, schema], countdown=10
+                        )
+                    )
+            # outro código: fica pendente (pode ter sido enviada); a varredura consulta
+        cls._raise_for_http(resp)
         return doc
 
     @staticmethod

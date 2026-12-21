@@ -168,6 +168,25 @@ def test_autorizada_grava_procnfe_e_pdf(config_nfe, certificado_ativo, nota55, s
 
 
 @pytest.mark.django_db
+def test_validar_devolve_a_mesma_recusa_do_emitir_sem_gravar_nem_enviar(
+    config_nfe, certificado_ativo, nota55, storage_memoria
+):
+    payload, dados = nota55
+    sessao = SessaoFalsa()  # sem respostas: qualquer chamada à SEFAZ quebraria o teste
+    sem_itens = {k: v for k, v in payload.items() if k != "items"}
+    outro_modelo = _dados("65", config_nfe)
+    with _emissor(config_nfe, sessao) as em:
+        assert em.validar(payload, dados) is None
+        for pl, dd in ((sem_itens, dados), (payload, outro_modelo)):
+            recusa = em.validar(pl, dd)
+            assert recusa is not None and recusa.status_code == 400
+            assert recusa.data == em.emitir(pl, dd).data
+
+    assert sessao.chamadas == []
+    assert not default_storage.exists(f"fiscal-proprio/nfe/homologacao/{dados.chave}-NFe.xml")
+
+
+@pytest.mark.django_db
 def test_rejeicao_devolve_erro_mascarado(config_nfe, certificado_ativo, nota55, storage_memoria):
     payload, dados = nota55
     motivo = "Rejeicao: CNPJ do destinatario 12345678000199 invalido"

@@ -129,9 +129,10 @@ class BillingPersonResolutionTestCase(TenantTestCase):
         result = BillingResult()
         items = [{"recipient_type": "insurer", "category": "services", "amount": "700.00"}]
 
-        BillingService._create_receivables_and_emit_fiscal(
+        emissoes = BillingService._create_receivables(
             order, items, self.user, timezone.now().date(), result
         )
+        BillingService._emit_fiscal(order, emissoes, result)
 
         assert getattr(order, "destinatario_id", None) is None
         assert len(result.receivables) == 1 and result.fiscal_documents == []

@@ -41,9 +41,10 @@ class BillingReceivablesTestCase(TenantTestCase):
         result = BillingResult()
         items = [{"recipient_type": "customer", "category": "deductible", "amount": "300.00"}]
 
-        BillingService._create_receivables_and_emit_fiscal(
+        emissoes = BillingService._create_receivables(
             order, items, self.user, timezone.now().date(), result
         )
+        BillingService._emit_fiscal(order, emissoes, result)
 
         assert len(result.receivables) == 1
         assert result.receivables[0].origin in ReceivableOrigin.values
@@ -67,9 +68,10 @@ class BillingReceivablesTestCase(TenantTestCase):
         # 2a tentativa com valor corrigido: o mesmo titulo passa a valer 750, sem sobrar o de 700
         for valor in ("700.00", "750.00"):
             items = [{"recipient_type": "insurer", "category": "services", "amount": valor}]
-            BillingService._create_receivables_and_emit_fiscal(
+            emissoes = BillingService._create_receivables(
                 order, items, self.user, timezone.now().date(), BillingResult()
             )
+            BillingService._emit_fiscal(order, emissoes, BillingResult())
 
         titulos = ReceivableDocument.objects.filter(service_order_id=order.pk)
         assert [t.amount for t in titulos] == [Decimal("750.00")]
@@ -84,9 +86,10 @@ class BillingReceivablesTestCase(TenantTestCase):
             {"recipient_type": "insurer", "category": "services", "amount": "900.00"},
             {"recipient_type": "customer", "category": "deductible", "amount": "300.00"},
         ]
-        BillingService._create_receivables_and_emit_fiscal(
+        emissoes = BillingService._create_receivables(
             order, items, self.user, timezone.now().date(), BillingResult()
         )
+        BillingService._emit_fiscal(order, emissoes, BillingResult())
         gravados = set(
             ReceivableDocument.objects.filter(service_order_id=order.pk).values_list(
                 "payer_type", "category"
@@ -112,9 +115,10 @@ class BillingReceivablesTestCase(TenantTestCase):
         with patch.object(FiscalService, "get_config", return_value=None), patch.object(
             FiscalService, "emit_nfse", return_value=rejeitada
         ):
-            BillingService._create_receivables_and_emit_fiscal(
+            emissoes = BillingService._create_receivables(
                 order, items, self.user, timezone.now().date(), result
             )
+            BillingService._emit_fiscal(order, emissoes, result)
         BillingService._mark_order_billed(order, result)
 
         assert len(result.receivables) == 1

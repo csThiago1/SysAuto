@@ -134,3 +134,61 @@ def sincronizar_notas_recebidas_todos_tenants(self) -> None:  # type: ignore[no-
     )
     for schema in schemas:
         sincronizar_notas_recebidas.delay(schema)
+
+
+# Varredura: NF-e/NFC-e pendente parada há mais disso é consultada (processo morto no envio)
+PENDENTE_PARADA_HA_MINUTOS: int = 3
+PENDENTES_POR_EXECUCAO: int = 50
+
+
+def consultar_nfe_pendentes(tenant_schema: str) -> int:
+    """Consulta pela chave as NF-e/NFC-e ``pending`` paradas de um tenant.
+
+    Rede de segurança para processo morto entre gravar o documento e gravar a resposta da
+    SEFAZ. Um erro numa nota não para as outras.
+
+    Args:
+        tenant_schema: Schema do tenant (ex: "tenant_dscar").
+
+    Returns:
+        Quantidade de notas consultadas sem erro.
+    """
+    from datetime import timedelta
+
+    from django.utils import timezone
+    from django_tenants.utils import schema_context
+
+    from apps.fiscal.models import FiscalDocument
+    from apps.fiscal.services.fiscal_service import FiscalService
+
+    limite = timezone.now() - timedelta(minutes=PENDENTE_PARADA_HA_MINUTOS)
+    consultadas = 0
+    with schema_context(tenant_schema):
+        pendentes = FiscalDocument.objects.filter(
+            document_type__in=(FiscalDocument.DocumentType.NFE, FiscalDocument.DocumentType.NFCE),
+            status=FiscalDocument.Status.PENDING,
+            updated_at__lt=limite,
+        ).select_related("config").order_by("updated_at")[:PENDENTES_POR_EXECUCAO]
+        for doc in pendentes:
+            try:
+                FiscalService.consult(doc)
+                consultadas += 1
+            except Exception as exc:  # noqa: BLE001 - uma nota com erro não para as outras
+                logger.warning(
+                    "Varredura de NF-e pendentes: doc %s não consultado (%s)",
+                    doc.pk,
+                    type(exc).__name__,
+                )
+    return consultadas
+
+
+@shared_task
+def consultar_nfe_pendentes_todos_tenants() -> None:
+    """Consulta as NF-e/NFC-e pendentes paradas de cada tenant (ponto de entrada do beat)."""
+    from apps.tenants.models import Company
+
+    schemas = Company.objects.filter(schema_name__startswith="tenant_").values_list(
+        "schema_name", flat=True
+    )
+    for schema in schemas:
+        consultar_nfe_pendentes(schema)

@@ -25,6 +25,7 @@ class EmissorFalso:
         self.chamadas: list[tuple[str, Any]] = []
         self.modelos: list[str] = []
         self.emitir_respostas: list[str] = []  # "autorizado" | "rejeitado" | "timeout"
+        self.validacoes: list[Any] = []
 
     def __call__(self, cls: Any, config: FiscalConfigModel, modelo: str) -> "EmissorFalso":
         self.modelos.append(modelo)
@@ -36,8 +37,19 @@ class EmissorFalso:
     def __exit__(self, *exc: object) -> None:
         return None
 
+    ao_emitir: Any = None  # sonda chamada dentro do emitir (estado do banco no envio)
+    recusa_validar: RespostaEmissor | None = None
+
+    def validar(self, payload: dict, dados: Any) -> RespostaEmissor | None:
+        self.validacoes.append(dados)
+        return self.recusa_validar
+
     def emitir(self, payload: dict, dados: Any) -> RespostaEmissor:
         self.chamadas.append(("emitir", dados))
+        if self.ao_emitir is not None:
+            resposta = self.ao_emitir(payload, dados)
+            if resposta is not None:
+                return resposta
         tipo = self.emitir_respostas.pop(0) if self.emitir_respostas else "autorizado"
         if tipo == "timeout":
             return _ok(
@@ -416,7 +428,8 @@ def test_emissao_trava_a_os_antes_de_procurar_nota_existente(
     sqls = [q["sql"] for q in ctx.captured_queries]
     trava = next(i for i, q in enumerate(sqls) if "FOR UPDATE" in q and "service_order" in q
                  and "fiscal_document" not in q)
-    busca = next(i for i, q in enumerate(sqls) if "fiscal_document" in q)
+    # a busca que decide (travada) vem depois da trava da OS, na mesma transação da numeração
+    busca = next(i for i, q in enumerate(sqls) if "fiscal_document" in q and "FOR UPDATE" in q)
     assert trava < busca
     # sequencial: a 2ª chamada recusa em vez de numerar de novo
     from apps.fiscal.exceptions import FiscalDocumentAlreadyAuthorized
@@ -452,7 +465,7 @@ def test_recusa_local_mostra_a_mensagem_do_emissor(config_nfe, os_com_peca, mana
     def recusa(self, payload, dados):
         return _ok({"erros": [{"codigo": "XSD", "mensagem": "Campo cEAN inválido"}]}, 400)
 
-    monkeypatch.setattr(EmissorFalso, "emitir", recusa)
+    monkeypatch.setattr(EmissorFalso, "validar", recusa)
     falso = EmissorFalso()
     monkeypatch.setattr(FiscalService, "_make_nfe_client", classmethod(falso))
 
@@ -612,3 +625,275 @@ def test_cce_573_consome_a_sequencia_e_avisa_o_usuario(config_nfe, emissor, mana
     assert "envie a carta de novo" in str(r.json())
     doc.refresh_from_db()
     assert doc.cce_count == 1
+
+
+# ── Envio fora da transação: documento e chave gravados antes do envio ─────────────
+
+
+def _sonda_sem_transacao(emissor: EmissorFalso) -> list[tuple[int, bool]]:
+    """Registra, no momento do envio, a profundidade de atomic e se o documento já existe."""
+    from django.db import connection
+
+    vistos: list[tuple[int, bool]] = []
+
+    def sonda(payload: dict, dados: Any) -> None:
+        gravado = FiscalDocument.objects.filter(
+            key=dados.chave, number=str(dados.numero), status="pending"
+        ).exists()
+        vistos.append((len(connection.savepoint_ids), gravado))
+
+    emissor.ao_emitir = sonda
+    return vistos
+
+
+def _nfe_manual(config, user=None):
+    from apps.persons.models import Person
+
+    pessoa = Person.objects.get(full_name="Cliente Fiscal Proprio")
+    item = {"descricao": "Peça", "ncm": "87089990", "quantidade": 1, "valor_unitario": "50.00"}
+    return FiscalService.emit_manual_nfe(
+        {"manual_reason": "Venda balcão", "destinatario_id": str(pessoa.pk), "itens": [item]},
+        user=user, config=config,
+    )
+
+
+def _nfce(config):
+    item = {"descricao": "Peça", "ncm": "87089990", "quantidade": 1, "valor_unitario": "50.00"}
+    return FiscalService.emit_nfce([item], config=config)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("emitir", ["nfe_os", "nfe_manual", "nfce"])
+def test_envio_fora_de_transacao_com_documento_ja_gravado(
+    config_nfe, os_com_peca, emissor, agendadas, emitir
+):
+    from django.db import connection
+
+    profundidade = len(connection.savepoint_ids)
+    vistos = _sonda_sem_transacao(emissor)
+
+    doc = {
+        "nfe_os": lambda: FiscalService.emit_nfe(os_com_peca, config=config_nfe),
+        "nfe_manual": lambda: _nfe_manual(config_nfe),
+        "nfce": lambda: _nfce(config_nfe),
+    }[emitir]()
+
+    assert vistos == [(profundidade, True)]
+    assert doc.status == "authorized"
+    assert len(emissor.validacoes) == 1  # validou antes de numerar
+
+
+@pytest.mark.django_db
+def test_excecao_no_envio_deixa_pendente_e_nao_desfaz_numero(
+    config_nfe, os_com_peca, emissor, agendadas
+):
+    def explode(payload: dict, dados: Any) -> None:
+        raise RuntimeError("conexão caiu no meio do envio")
+
+    emissor.ao_emitir = explode
+
+    with pytest.raises(RuntimeError):
+        FiscalService.emit_nfe(os_com_peca, config=config_nfe)
+
+    doc = FiscalDocument.objects.get()
+    assert (doc.status, doc.number, len(doc.key)) == ("pending", "7", 44)
+    assert FiscalEvent.objects.filter(document=doc, event_type="EMIT_REQUEST").exists()
+    config_nfe.refresh_from_db()
+    assert config_nfe.seq_nfe == 8
+    # pode ter chegado à SEFAZ: nova tentativa devolve o pendente, sem número novo nem envio
+    assert FiscalService.emit_nfe(os_com_peca, config=config_nfe).pk == doc.pk
+    assert len(emissor.chamadas) == 1
+
+
+@pytest.mark.django_db
+def test_recusa_local_antes_de_numerar_nao_grava_nada(config_nfe, os_com_peca, emissor):
+    from apps.fiscal.exceptions import EmissorValidationError
+
+    emissor.recusa_validar = _ok({"erros": [{"codigo": "XSD", "mensagem": "cEAN inválido"}]}, 400)
+
+    with pytest.raises(EmissorValidationError):
+        FiscalService.emit_nfe(os_com_peca, config=config_nfe)
+
+    config_nfe.refresh_from_db()
+    assert config_nfe.seq_nfe == 7
+    assert not FiscalDocument.objects.exists() and not FiscalEvent.objects.exists()
+    assert emissor.chamadas == []
+    # validou com o número provisório (o atual da sequência, sem incrementar)
+    assert emissor.validacoes[0].numero == 7
+
+
+@pytest.mark.django_db
+def test_xml_nao_guardado_rejeita_e_a_proxima_emissao_reusa_o_numero(
+    config_nfe, os_com_peca, emissor, agendadas
+):
+    from apps.fiscal.exceptions import EmissorServerError
+
+    nao_guardou = _ok(
+        {"erros": [{"codigo": "ARMAZENAMENTO",
+                    "mensagem": "Não foi possível guardar o XML; nada foi enviado."}]},
+        503,
+    )
+    emissor.ao_emitir = lambda payload, dados: nao_guardou
+
+    with pytest.raises(EmissorServerError):
+        FiscalService.emit_nfe(os_com_peca, config=config_nfe)
+
+    rejeitada = FiscalDocument.objects.get()
+    assert rejeitada.status == "rejected" and rejeitada.number == "7"
+    assert rejeitada.natureza_rejeicao == "ARMAZENAMENTO"
+    assert "nada foi enviado" in rejeitada.mensagem_sefaz
+    assert FiscalEvent.objects.filter(
+        document=rejeitada, event_type="EMIT_RESPONSE", http_status=503
+    ).exists()
+    assert FiscalService._reaproveitavel(rejeitada, config_nfe)
+
+    emissor.ao_emitir = None
+    doc = FiscalService.emit_nfe(os_com_peca, config=config_nfe)
+
+    assert doc.pk == rejeitada.pk and doc.status == "authorized" and doc.number == "7"
+    config_nfe.refresh_from_db()
+    assert config_nfe.seq_nfe == 8
+
+
+@pytest.mark.django_db
+def test_resposta_sem_codigo_rejeita_como_nao_enviada(config_nfe, emissor, agendadas):
+    from apps.fiscal.exceptions import EmissorValidationError
+
+    emissor.ao_emitir = lambda payload, dados: _ok({}, 400)
+
+    with pytest.raises(EmissorValidationError):
+        _nfce(config_nfe)
+
+    doc = FiscalDocument.objects.get()
+    assert (doc.status, doc.natureza_rejeicao) == ("rejected", "NAO_ENVIADA")
+
+
+@pytest.mark.django_db
+def test_consulta_paralela_ja_resolveu_fase_c_nao_regride(
+    config_nfe, os_com_peca, emissor, agendadas
+):
+    def consulta_paralela_autoriza(payload: dict, dados: Any) -> RespostaEmissor:
+        FiscalDocument.objects.filter(key=dados.chave).update(
+            status="authorized", protocolo=PROTOCOLO, authorized_at=timezone.now()
+        )
+        return _ok({"status": "processando_autorizacao", "chave_nfe": dados.chave,
+                    "mensagem_sefaz": "Sem resposta da SEFAZ; consultando…"}, 202)
+
+    emissor.ao_emitir = consulta_paralela_autoriza
+
+    doc = FiscalService.emit_nfe(os_com_peca, config=config_nfe)
+
+    assert doc.status == "authorized" and doc.protocolo == PROTOCOLO
+    doc.refresh_from_db()
+    assert doc.status == "authorized"
+    assert agendadas == []
+    assert FiscalEvent.objects.filter(document=doc, event_type="EMIT_RESPONSE").count() == 1
+
+
+def _faturar_os_com_pecas(os_com_peca, admin_client, monkeypatch):
+    from apps.service_orders.billing import BillingService
+
+    _fixa_2026(monkeypatch)
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", lambda self, ref, p: _autorizada())
+    monkeypatch.setattr(NfseNacionalEmissor, "consultar_retencoes", lambda s, m, c: [])
+    os_com_peca.refresh_from_db()
+    os_com_peca.services_total = Decimal("250.00")
+    os_com_peca.save(update_fields=["services_total"])
+    os_com_peca.destinatario = os_com_peca.customer
+    items = BillingService.preview(os_com_peca)["items"]
+    return BillingService.bill(
+        order=os_com_peca, items=items, user=admin_client.handler._force_user
+    )
+
+
+@pytest.mark.django_db
+def test_faturamento_emite_nfe_sem_transacao_do_bill_aberta(
+    config_nfe, certificado_ativo, os_com_peca, empresa_teste, admin_client, monkeypatch,
+    emissor, agendadas,
+):
+    from django.db import connection
+
+    from apps.accounts_receivable.models import ReceivableDocument
+
+    profundidade = len(connection.savepoint_ids)
+    vistos: list[tuple[int, int]] = []
+
+    def sonda(payload: dict, dados: Any) -> None:
+        titulos = ReceivableDocument.objects.filter(service_order_id=os_com_peca.pk).count()
+        vistos.append((len(connection.savepoint_ids), titulos))
+
+    emissor.ao_emitir = sonda
+
+    result = _faturar_os_com_pecas(os_com_peca, admin_client, monkeypatch)
+
+    assert vistos == [(profundidade, 2)]  # títulos já confirmados quando a NF-e sai
+    assert result["summary"]["fiscal_documents_count"] == 2
+    nfe = FiscalDocument.objects.get(document_type="nfe")
+    titulo = ReceivableDocument.objects.get(service_order_id=os_com_peca.pk, category="parts")
+    assert titulo.fiscal_document_id == nfe.pk
+    os_com_peca.refresh_from_db()
+    assert os_com_peca.invoice_issued is True
+
+
+@pytest.mark.django_db
+def test_falha_na_transacao_final_do_faturamento_preserva_nota_e_titulo(
+    config_nfe, certificado_ativo, os_com_peca, empresa_teste, admin_client, monkeypatch,
+    emissor, agendadas,
+):
+    from apps.accounts_receivable.models import ReceivableDocument
+    from apps.service_orders.billing import BillingService
+
+    def contabilidade_quebrada(cls, order, user, result):
+        raise RuntimeError("plano de contas indisponível")
+
+    monkeypatch.setattr(
+        BillingService, "_post_accounting_entries", classmethod(contabilidade_quebrada)
+    )
+
+    with pytest.raises(RuntimeError):
+        _faturar_os_com_pecas(os_com_peca, admin_client, monkeypatch)
+
+    nfe = FiscalDocument.objects.get(document_type="nfe")
+    assert nfe.status == "authorized" and nfe.number == "7"
+    assert ReceivableDocument.objects.filter(service_order_id=os_com_peca.pk).count() == 2
+    os_com_peca.refresh_from_db()
+    assert os_com_peca.invoice_issued is False  # a transação 2 foi desfeita inteira
+
+
+@pytest.mark.django_db
+def test_varredura_consulta_so_nfe_pendente_antiga_e_segue_apos_erro(
+    config_nfe, emissor, monkeypatch, tenant
+):
+    from apps.fiscal import tasks
+
+    velho = timezone.now() - timedelta(minutes=4)
+
+    def doc(ref: str, tipo: str = "nfe", status: str = "pending", antigo: bool = True):
+        d = FiscalDocument.objects.create(
+            document_type=tipo, status=status, ref=ref, config=config_nfe,
+            manual_reason="teste", number="7", series="2", key=ref.ljust(44, "0"),
+            environment=config_nfe.environment,
+        )
+        if antigo:
+            FiscalDocument.objects.filter(pk=d.pk).update(updated_at=velho)
+        return d
+
+    quebra, nfe, nfce = doc("1quebra"), doc("2nfe"), doc("3nfce", tipo="nfce")
+    doc("4recente", antigo=False)
+    doc("5nfse", tipo="nfse")
+    doc("6autorizada", status="authorized")
+
+    consultados: list[str] = []
+
+    def consult(cls, d):
+        consultados.append(d.ref)
+        if d.pk == quebra.pk:
+            raise RuntimeError("SEFAZ fora")
+        return d
+
+    monkeypatch.setattr(FiscalService, "consult", classmethod(consult))
+
+    assert tasks.consultar_nfe_pendentes(tenant.schema_name) == 2
+
+    assert sorted(consultados) == ["1quebra", "2nfe", "3nfce"]
+    assert {nfe.ref, nfce.ref} <= set(consultados)

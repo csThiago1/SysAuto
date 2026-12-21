@@ -283,6 +283,44 @@ class NfeSefazEmissor:
 
     # ── operações ───────────────────────────────────────────────────────────────
 
+    def _recusa_de_modelo(self, dados: DadosEmissao, t0: float) -> RespostaEmissor | None:
+        if dados.modelo != self.modelo or dados.ambiente != self.ambiente:
+            return self._recusa(
+                "erro_autorizacao", "Modelo ou ambiente da nota não confere com o emissor.", t0
+            )
+        return None
+
+    def _montar_lote(
+        self, payload: dict[str, Any], dados: DadosEmissao, t0: float
+    ) -> tuple[bytes, bytes] | RespostaEmissor:
+        """Monta, assina e valida no XSD: ``(nfe, lote)`` ou a recusa local (400)."""
+        try:
+            nfe = assinar_nfe(montar_nfe(payload, dados, self.config), self._cert)
+            return nfe, lote_envi(nfe, _id_lote())
+        except NfeXmlInvalido as exc:
+            return _resp(400, _erro("XSD", str(exc)), t0)
+        except KeyError as exc:
+            return _resp(400, _erro("DADOS", f"Campo obrigatório ausente: {exc.args[0]}."), t0)
+        except ValueError:
+            return _resp(400, _erro("DADOS", "Dados inválidos para a nota."), t0)
+
+    def validar(self, payload: dict[str, Any], dados: DadosEmissao) -> RespostaEmissor | None:
+        """Faz a parte local do ``emitir`` (montar, assinar, XSD) sem gravar nem enviar.
+
+        Args:
+            payload: Dicionário do ``NFeBuilder``/``NfceBuilder``.
+            dados: Numeração provisória (nada foi numerado ainda).
+
+        Returns:
+            A mesma resposta 400 que o ``emitir`` daria numa recusa local, ou None se válida.
+        """
+        t0 = time.monotonic()
+        recusa = self._recusa_de_modelo(dados, t0)
+        if recusa is not None:
+            return recusa
+        montado = self._montar_lote(payload, dados, t0)
+        return montado if isinstance(montado, RespostaEmissor) else None
+
     def emitir(self, payload: dict[str, Any], dados: DadosEmissao) -> RespostaEmissor:
         """Monta, assina, valida, guarda e envia a nota (lote síncrono de uma NF-e).
 
@@ -296,25 +334,19 @@ class NfeSefazEmissor:
             se não deu para guardar a NF-e (nada foi enviado).
         """
         t0 = time.monotonic()
-        if dados.modelo != self.modelo or dados.ambiente != self.ambiente:
-            return self._recusa(
-                "erro_autorizacao", "Modelo ou ambiente da nota não confere com o emissor.", t0
-            )
+        recusa = self._recusa_de_modelo(dados, t0)
+        if recusa is not None:
+            return recusa
         caminho_nfe = f"{self._base(dados.chave)}-NFe.xml"
         if default_storage.exists(caminho_nfe):
             # já houve envio desta chave: a nota pode existir (timeout) → só reenvia se 217
             anterior = self.consultar(dados.chave)
             if anterior.status_code != 404:
                 return anterior
-        try:
-            nfe = assinar_nfe(montar_nfe(payload, dados, self.config), self._cert)
-            lote = lote_envi(nfe, _id_lote())
-        except NfeXmlInvalido as exc:
-            return _resp(400, _erro("XSD", str(exc)), t0)
-        except KeyError as exc:
-            return _resp(400, _erro("DADOS", f"Campo obrigatório ausente: {exc.args[0]}."), t0)
-        except ValueError:
-            return _resp(400, _erro("DADOS", "Dados inválidos para a nota."), t0)
+        montado = self._montar_lote(payload, dados, t0)
+        if isinstance(montado, RespostaEmissor):
+            return montado
+        nfe, lote = montado
         try:
             guardar_xml(caminho_nfe, nfe)
         except Exception as exc:  # noqa: BLE001 - sem a NFe guardada não dá para remontar o proc
