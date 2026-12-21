@@ -768,3 +768,75 @@ def test_consulta_paralela_ja_resolveu_a_nfse_fase_c_nao_regride(
     assert doc.status == "authorized"
     assert agendadas == []
     assert doc.events.filter(event_type=FiscalEvent.EventType.EMIT_RESPONSE).count() == 1
+
+
+@pytest.mark.django_db
+def test_consult_vai_a_rede_sem_transacao_aberta(config_propria, monkeypatch):
+    from django.db import connection
+
+    doc = FiscalDocument.objects.create(
+        document_type="nfse", status="pending", ref="ref-sem-tx", config=config_propria,
+        manual_reason="teste",
+    )
+    profundidade = len(connection.savepoint_ids)
+    vistos: list[int] = []
+
+    def _consult(self, ref):
+        vistos.append(len(connection.savepoint_ids))
+        return _autorizada()
+
+    monkeypatch.setattr(NfseNacionalEmissor, "consult_nfse", _consult)
+    doc = FiscalService.consult(doc)
+
+    assert vistos == [profundidade]
+    assert (doc.status, doc.key) == ("authorized", CHAVE)
+
+
+@pytest.mark.django_db
+def test_consult_nao_sobrescreve_nota_resolvida_durante_a_consulta(config_propria, monkeypatch):
+    from django.utils import timezone
+
+    doc = FiscalDocument.objects.create(
+        document_type="nfse", status="pending", ref="ref-paralela", config=config_propria,
+        manual_reason="teste",
+    )
+
+    def _consult(self, ref):
+        FiscalDocument.objects.filter(ref=ref).update(
+            status="authorized", key=CHAVE, authorized_at=timezone.now()
+        )
+        return _outra_nota()
+
+    monkeypatch.setattr(NfseNacionalEmissor, "consult_nfse", _consult)
+    resultado = FiscalService.consult(doc)
+
+    assert (resultado.status, resultado.key) == ("authorized", CHAVE)
+    doc.refresh_from_db()
+    assert doc.status == "authorized"
+    assert doc.events.filter(event_type=FiscalEvent.EventType.CONSULT).count() == 1
+
+
+@pytest.mark.django_db
+def test_consult_com_erro_do_emissor_grava_o_evento_e_levanta(config_propria, monkeypatch):
+    from apps.fiscal.exceptions import EmissorServerError
+
+    doc = FiscalDocument.objects.create(
+        document_type="nfse", status="pending", ref="ref-500", config=config_propria,
+        manual_reason="teste",
+    )
+    monkeypatch.setattr(
+        NfseNacionalEmissor,
+        "consult_nfse",
+        lambda self, ref: RespostaEmissor(
+            status_code=503,
+            data={"erros": [{"codigo": "TIMEOUT", "mensagem": "x"}]},
+            duration_ms=1,
+        ),
+    )
+    with pytest.raises(EmissorServerError):
+        FiscalService.consult(doc)
+    doc.refresh_from_db()
+    assert doc.status == "pending"
+    assert doc.events.filter(
+        event_type=FiscalEvent.EventType.CONSULT, http_status=503
+    ).count() == 1

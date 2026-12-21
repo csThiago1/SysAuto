@@ -508,9 +508,12 @@ class FiscalService:
         return doc
 
     @classmethod
-    @transaction.atomic
     def consult(cls, doc: "FiscalDocument") -> "FiscalDocument":
-        """Consulta o status da NFS-e no emissor próprio e atualiza o FiscalDocument.
+        """Consulta o status da nota no emissor próprio e atualiza o FiscalDocument.
+
+        A consulta (que na NFS-e pode reenviar a DPS) roda sem transação aberta; a resposta
+        é gravada depois, numa transação curta que trava o documento. Se outra chamada
+        mudou o status enquanto a consulta estava na rede, a resposta não sobrescreve.
 
         Mapeamento da resposta → local:
         - "autorizado" / "autorizado_fora_horario" → authorized
@@ -520,10 +523,15 @@ class FiscalService:
 
         Returns:
             FiscalDocument atualizado.
+
+        Raises:
+            EmissorError: resposta não 2xx (o evento CONSULT fica gravado).
         """
-        from apps.fiscal.models import FiscalEvent
+        from apps.fiscal.models import FiscalDocument, FiscalEvent
 
         nfse = doc.document_type == "nfse"
+        status_antes = doc.status
+        # Fase B: consulta sem transação aberta
         if nfse:
             config = doc.config or cls.get_config()
             with cls._make_nfse_client(config) as client:
@@ -532,50 +540,57 @@ class FiscalService:
             with cls._cliente_do_documento(doc) as client:
                 resp = client.consultar(doc.key)
 
-        FiscalEvent.objects.create(
-            document=doc,
-            event_type=FiscalEvent.EventType.CONSULT,
-            http_status=resp.status_code,
-            response=resp.data or {"raw": resp.raw_text},
-            duration_ms=resp.duration_ms,
-            triggered_by=FiscalEvent.TriggeredBy.CELERY,
-        )
-
-        if (
-            doc.status == doc.Status.PENDING
-            and (
-                cls._dps_de_outra_nota(resp)
-                or (
-                    400 <= resp.status_code < 500
-                    and (resp.data or {}).get("status") == "erro_autorizacao"
-                )
+        # Fase C: grava a resposta
+        falhou = False
+        with transaction.atomic():
+            doc = FiscalDocument.objects.select_for_update().get(pk=doc.pk)
+            FiscalEvent.objects.create(
+                document=doc,
+                event_type=FiscalEvent.EventType.CONSULT,
+                http_status=resp.status_code,
+                response=resp.data or {"raw": resp.raw_text},
+                duration_ms=resp.duration_ms,
+                triggered_by=FiscalEvent.TriggeredBy.CELERY,
             )
-        ):
-            return cls._rejeitar_dps_de_outra_nota(doc, resp)
+            if doc.status != status_antes:
+                return doc  # outra chamada já mudou a nota: não sobrescreve
 
-        if resp.status_code == 404:
             if (
-                not nfse
-                and doc.status == doc.Status.PENDING
-                and timezone.now() - doc.updated_at > _ESPERA_217
+                doc.status == doc.Status.PENDING
+                and (
+                    cls._dps_de_outra_nota(resp)
+                    or (
+                        400 <= resp.status_code < 500
+                        and (resp.data or {}).get("status") == "erro_autorizacao"
+                    )
+                )
             ):
-                # cStat 217: a nota não existe na SEFAZ; a reemissão reusa número e chave
                 return cls._rejeitar_dps_de_outra_nota(doc, resp)
-            # Documento ainda não chegou ao emissor — manter pending
-            return doc
 
-        cls._raise_for_http(resp)
+            if resp.status_code == 404:
+                if (
+                    not nfse
+                    and doc.status == doc.Status.PENDING
+                    and timezone.now() - doc.updated_at > _ESPERA_217
+                ):
+                    # cStat 217: a nota não existe na SEFAZ; a reemissão reusa número e chave
+                    return cls._rejeitar_dps_de_outra_nota(doc, resp)
+                # Documento ainda não chegou ao emissor — manter pending
+                return doc
 
-        data = resp.data or {}
-        status_emissor = data.get("status", "")
-        new_status = _STATUS_MAP.get(status_emissor, "")
+            if not 200 <= resp.status_code < 300:
+                falhou = True
+            else:
+                data = resp.data or {}
+                new_status = _STATUS_MAP.get(data.get("status", ""), "")
+                if new_status and new_status != doc.status:
+                    doc.status = new_status
+                    cls._aplicar_resposta(doc, data)
+                    doc.ultima_resposta = data
+                    doc.save(update_fields=["status", *_CAMPOS_RESPOSTA, "ultima_resposta"])
 
-        if new_status and new_status != doc.status:
-            doc.status = new_status
-            cls._aplicar_resposta(doc, data)
-            doc.ultima_resposta = data
-            doc.save(update_fields=["status", *_CAMPOS_RESPOSTA, "ultima_resposta"])
-
+        if falhou:
+            cls._raise_for_http(resp)
         return doc
 
     @classmethod
