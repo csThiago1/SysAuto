@@ -10,7 +10,6 @@ P1:  sempre usar item.valor_unitario_com_tributos, nunca valor_unitario_bruto.
 """
 
 import logging
-from datetime import date
 from decimal import Decimal
 
 from django.db import transaction
@@ -132,71 +131,14 @@ class NFeIngestaoService:
             nfe.status = NFeEntrada.Status.ESTOQUE_GERADO
             nfe.save(update_fields=["estoque_gerado", "status"])
 
-        # ── S4: Auto-create Conta a Pagar ─────────────────────────────────
-        if not nfe.payable_document_id:
-            try:
-                from apps.accounts_payable.services import PayableDocumentService
-                from apps.authentication.models import GlobalUser
-                from apps.persons.models import (
-                    Person, PersonRole, PersonDocument, RolePessoa, TipoPessoa,
-                )
-                from apps.persons.utils import sha256_hex
-                from datetime import timedelta
+        # ── S4: Conta a Pagar ─────────────────────────────────────────────
+        # a conta a pagar nasce da nota recebida (manifesto), não da entrada no estoque:
+        # aqui só liga a entrada às contas que já existem
+        from apps.accounts_payable.models import PayableDocument
 
-                # Resolve user object (required by PayableDocumentService.create_payable)
-                realizado_por = None
-                if realizado_por_id:
-                    try:
-                        realizado_por = GlobalUser.objects.get(pk=realizado_por_id)
-                    except GlobalUser.DoesNotExist:
-                        pass
-
-                # Get or create supplier Person by CNPJ
-                cnpj_hash = sha256_hex(nfe.emitente_cnpj) if nfe.emitente_cnpj else ""
-                supplier = None
-                if cnpj_hash:
-                    doc = PersonDocument.objects.filter(
-                        doc_type="CNPJ", value_hash=cnpj_hash
-                    ).first()
-                    if doc:
-                        supplier = doc.person
-                if supplier is None:
-                    supplier = Person.objects.create(
-                        person_kind=TipoPessoa.JURIDICA,
-                        full_name=nfe.emitente_nome or nfe.emitente_cnpj,
-                    )
-                    PersonRole.objects.create(
-                        person=supplier, role=RolePessoa.FORNECEDOR
-                    )
-                    if nfe.emitente_cnpj:
-                        PersonDocument.objects.create(
-                            person=supplier,
-                            doc_type="CNPJ",
-                            value=nfe.emitente_cnpj,
-                            value_hash=cnpj_hash,
-                            is_primary=True,
-                        )
-
-                emissao_date = nfe.data_emissao if nfe.data_emissao else date.today()
-                payable = PayableDocumentService.create_payable(
-                    supplier_id=str(supplier.pk),
-                    description=f"NF-e {nfe.numero}/{nfe.serie} — {nfe.emitente_nome}",
-                    amount=nfe.valor_total,
-                    due_date=emissao_date + timedelta(days=30),
-                    competence_date=emissao_date,
-                    origin="NFE_E",
-                    document_number=nfe.chave_acesso[-8:] if nfe.chave_acesso else (nfe.numero or ""),
-                    user=realizado_por,
-                )
-                nfe.payable_document = payable
-                nfe.save(update_fields=["payable_document"])
-                logger.info(
-                    "Auto-AP created for NFeEntrada %s: AP %s", nfe.pk, payable.pk
-                )
-            except Exception as e:
-                logger.warning(
-                    "Auto-AP creation failed for NFeEntrada %s: %s", nfe.pk, e
-                )
+        PayableDocument.objects.filter(
+            nota_recebida__nfe_entrada=nfe, nfe_entrada__isnull=True
+        ).update(nfe_entrada=nfe)
 
         # ── S4: Auto-match with Purchase Order ────────────────────────────
         if not nfe.purchase_order_id and nfe.emitente_cnpj:

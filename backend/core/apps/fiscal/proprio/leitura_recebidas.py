@@ -7,7 +7,7 @@ import base64
 import gzip
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
@@ -61,6 +61,15 @@ class ItemCompra:
 
 
 @dataclass
+class Duplicata:
+    """Parcela do grupo de cobrança da NF-e (``cobr/dup``)."""
+
+    numero: str
+    vencimento: date | None
+    valor: Decimal
+
+
+@dataclass
 class DadosNFe:
     """NF-e recebida: resumo (resNFe) ou completa (procNFe)."""
 
@@ -78,6 +87,7 @@ class DadosNFe:
     tipo_operacao: str = ""
     situacao: str = ""
     itens: list[ItemCompra] = field(default_factory=list)
+    duplicatas: list[Duplicata] = field(default_factory=list)
 
 
 @dataclass
@@ -104,6 +114,7 @@ class DadosNFSe:
     tomador_cnpj: str
     data_emissao: datetime | None
     valor_total: Decimal
+    valor_liquido: Decimal = Decimal("0")
 
 
 @dataclass
@@ -201,6 +212,14 @@ def ler_res_nfe(xml: bytes) -> DadosNFe:
     )
 
 
+def _duplicata(dup: etree._Element) -> Duplicata:
+    try:
+        vencimento = date.fromisoformat(_t(dup, "dVenc")[:10])
+    except ValueError:
+        vencimento = None
+    return Duplicata(numero=_t(dup, "nDup"), vencimento=vencimento, valor=_d(dup, "vDup"))
+
+
 def ler_proc_nfe(xml: bytes) -> DadosNFe:
     """Lê a NF-e completa (nfeProc/procNFe 4.00)."""
     r = _raiz(xml, "nfeProc")
@@ -209,6 +228,7 @@ def ler_proc_nfe(xml: bytes) -> DadosNFe:
         raise DocumentoIlegivel("NFe/infNFe ausente")
     prot = _no(r, "protNFe/infProt")
     dest = _no(inf, "dest")
+    cobr = _no(inf, "cobr")
     return DadosNFe(
         chave=_chave_ok(_t(prot, "chNFe") or (inf.get("Id") or "")[3:], _CHAVE_NFE),
         completo=True,
@@ -220,6 +240,10 @@ def ler_proc_nfe(xml: bytes) -> DadosNFe:
         valor_total=_d(inf, "total/ICMSTot/vNF"), tipo_operacao=_t(inf, "ide/tpNF"),
         situacao="autorizada",
         itens=[_item(d) for d in inf if isinstance(d.tag, str) and etree.QName(d).localname == "det"],
+        duplicatas=[
+            _duplicata(d) for d in (cobr if cobr is not None else [])
+            if isinstance(d.tag, str) and etree.QName(d).localname == "dup"
+        ],
     )
 
 
@@ -251,6 +275,7 @@ def ler_nfse(xml: bytes) -> DadosNFSe:
         prestador_cnpj=_t(inf, "emit/CNPJ"), prestador_nome=_t(inf, "emit/xNome"),
         tomador_cnpj=_t(dps, "toma/CNPJ"), data_emissao=_dt(dps, "dhEmi") or _dt(inf, "dhProc"),
         valor_total=_d(dps, "valores/vServPrest/vServ") or _d(inf, "valores/vLiq"),
+        valor_liquido=_d(inf, "valores/vLiq"),
     )
 
 

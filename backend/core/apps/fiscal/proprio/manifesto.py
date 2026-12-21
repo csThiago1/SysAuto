@@ -153,10 +153,13 @@ def _registrar_nfse(
         nota = NotaRecebida.objects.create(
             chave=dados.chave, ambiente=ambiente, empresa_cnpj=empresa_cnpj, **campos
         )
-        return nota
-    for nome, valor in campos.items():
-        setattr(nota, nome, valor)  # situação fica: reentrega não "desfaz" cancelamento
-    nota.save()
+    else:
+        for nome, valor in campos.items():
+            setattr(nota, nome, valor)  # situação fica: reentrega não "desfaz" cancelamento
+        nota.save()
+    from apps.accounts_payable.da_nota import criar_conta_da_nfse
+
+    criar_conta_da_nfse(nota, dados)  # não repete: só cria se a nota ainda não tem conta
     return nota
 
 
@@ -188,6 +191,9 @@ def _registrar_evento_nfse(
     if nota.situacao != situacao:
         nota.situacao = situacao
         nota.save(update_fields=["situacao", "updated_at"])
+        from apps.accounts_payable.da_nota import cancelar_contas_da_nota
+
+        cancelar_contas_da_nota(nota, f"NFS-e {nota.get_situacao_display().lower()}")
     return evento
 
 
@@ -244,6 +250,10 @@ def _registrar_nota(
         nota.save()
     if dados.completo:
         importar_entrada(nota, dados)
+        nota.refresh_from_db(fields=["nfe_entrada"])
+        from apps.accounts_payable.da_nota import criar_contas_da_nfe
+
+        criar_contas_da_nfe(nota, dados)
     return nota
 
 
@@ -291,6 +301,9 @@ def _registrar_evento(
             nota.situacao = CANCELADA
             nota.save(update_fields=["situacao", "updated_at"])
             _entrada_cancelada(nota)
+            from apps.accounts_payable.da_nota import cancelar_contas_da_nota
+
+            cancelar_contas_da_nota(nota, "NF-e cancelada pelo emitente")
     evento.save()
     return evento
 

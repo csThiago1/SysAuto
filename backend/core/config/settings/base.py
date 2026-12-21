@@ -238,6 +238,12 @@ CELERY_TASK_ROUTES = {
 # Só NF-e emitidas a partir desta data viram entrada de compra automática (antes: lançadas à mão)
 FISCAL_ENTRADA_AUTOMATICA_DESDE = date(2026, 12, 18)
 
+# Conta a pagar nasce sozinha da nota recebida emitida a partir desta data (dia da virada do
+# Contas a Pagar do findscar). Sem a variável, nenhuma conta é criada pelo manifesto.
+AP_AUTOMATICO_DESDE = config(
+    "AP_AUTOMATICO_DESDE", default="", cast=lambda v: date.fromisoformat(v) if v else None
+)
+
 # NF-e/NFC-e próprias só falam com a SEFAZ-AM de produção depois de liberadas de propósito
 FISCAL_NFE_PRODUCAO_LIBERADA = config("FISCAL_NFE_PRODUCAO_LIBERADA", default=False, cast=bool)
 

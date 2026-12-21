@@ -183,6 +183,10 @@ def _gravar(
             nota.manifestacao_justificativa = justificativa if evento == "nao_realizada" else ""
             nota.manifestacao_por = usuario
             nota.save()
+            if evento in ("desconhecimento", "nao_realizada"):
+                from apps.accounts_payable.da_nota import cancelar_contas_da_nota
+
+                cancelar_contas_da_nota(nota, f"NF-e: {descricao}")
         if proc_xml is None:
             return
         caminho = guardar_xml(
