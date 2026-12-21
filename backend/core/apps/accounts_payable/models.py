@@ -25,6 +25,7 @@ class PayableOrigin(models.TextChoices):
     PAYROLL = "FOLHA", "Folha de Pagamento"
     NFE_IN = "NFE_E", "NF-e de Entrada"
     AUTO = "AUTO", "Automatico"
+    IMPORT = "IMP", "Importado do findscar"
 
 
 class DocumentStatus(models.TextChoices):
@@ -43,6 +44,37 @@ class PaymentMethod(models.TextChoices):
     CASH = "cash", "Dinheiro"
     CREDIT_CARD = "credit_card", "Cartao de Credito"
     DEBIT_CARD = "debit_card", "Cartao de Debito"
+    OTHER = "other", "Nao informada"
+
+
+class PayableCategory(PaddockBaseModel):
+    """Categoria de despesa do Contas a Pagar (OFICINA, IMPOSTO...), cadastrada pelo financeiro."""
+
+    name = models.CharField(_("Nome"), max_length=60)
+    default_expense_account = models.ForeignKey(
+        "accounting.ChartOfAccount",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Conta de despesa padrao"),
+        help_text=_("Preenche a conta de despesa do titulo novo desta categoria."),
+    )
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name"],
+                condition=models.Q(is_active=True),
+                name="uniq_payable_category_name_ativa",
+            )
+        ]
+        verbose_name = _("Categoria de despesa")
+        verbose_name_plural = _("Categorias de despesa")
+
+    def __str__(self) -> str:
+        return self.name
 
 
 class PayableDocument(PaddockBaseModel):
@@ -119,6 +151,34 @@ class PayableDocument(PaddockBaseModel):
         _("Motivo do cancelamento"), max_length=200, blank=True, default=""
     )
 
+    category = models.ForeignKey(
+        PayableCategory,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="payables",
+        verbose_name=_("Categoria"),
+    )
+    barcode = models.CharField(_("Codigo do boleto"), max_length=48, blank=True, default="")
+    needs_review = models.BooleanField(
+        _("Conferir"),
+        default=False,
+        help_text=_("Criado sozinho sem todos os dados (ex.: nota sem parcelas): conferir."),
+    )
+    # importação do findscar: id da conta lá e quando a importação gravou este título
+    external_ref = models.CharField(
+        _("Id no findscar"), max_length=40, blank=True, default="", db_index=True
+    )
+    imported_at = models.DateTimeField(_("Importado em"), null=True, blank=True)
+    nota_recebida = models.ForeignKey(
+        "fiscal.NotaRecebida",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="contas_a_pagar",
+        verbose_name=_("Nota recebida"),
+    )
+
     # ── S4: Vínculo com NF-e de entrada ───────────────────────────────────
     nfe_entrada = models.ForeignKey(
         "fiscal.NFeEntrada",
@@ -134,6 +194,13 @@ class PayableDocument(PaddockBaseModel):
         indexes = [
             models.Index(fields=["status", "due_date"]),
             models.Index(fields=["supplier", "status"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["external_ref"],
+                condition=~models.Q(external_ref=""),
+                name="uniq_payable_external_ref",
+            )
         ]
         verbose_name = _("Titulo a Pagar")
         verbose_name_plural = _("Titulos a Pagar")
@@ -167,6 +234,19 @@ class PayablePayment(PaddockBaseModel):
     bank_account = models.CharField(_("Conta bancaria"), max_length=100, blank=True, default="")
     notes = models.TextField(_("Observacoes"), blank=True, default="")
     journal_entry_id = models.UUIDField(_("Lancamento contabil"), null=True, blank=True)
+    imported = models.BooleanField(_("Importado do findscar"), default=False)
+    reversed_at = models.DateTimeField(_("Estornado em"), null=True, blank=True)
+    reversed_by = models.ForeignKey(
+        GlobalUser,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reversed_payable_payments",
+        verbose_name=_("Estornado por"),
+    )
+    reverse_reason = models.CharField(
+        _("Motivo do estorno"), max_length=200, blank=True, default=""
+    )
 
     class Meta:
         ordering = ["-payment_date"]

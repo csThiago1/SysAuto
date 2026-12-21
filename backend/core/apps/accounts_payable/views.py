@@ -10,6 +10,7 @@ from decimal import Decimal
 from typing import Any
 
 from django.db.models import F, Q, Sum
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.types import OpenApiTypes
@@ -25,12 +26,18 @@ from apps.accounting.services.account_suggestion_service import remember as reme
 from apps.authentication.permissions import IsConsultantOrAbove, IsManagerOrAbove
 
 from .filters import PayableDocumentFilter
-from .models import DocumentStatus, PayableDocument
+from .models import DocumentStatus, PayableCategory, PayableDocument
 from .serializers import (
     CreatePayableDocumentSerializer,
+    CreateSeriesSerializer,
+    PayableCategorySerializer,
     PayableDocumentListSerializer,
     PayableDocumentSerializer,
+    PayablePaymentSerializer,
+    RecordPaymentBatchSerializer,
     RecordPaymentSerializer,
+    ReopenBatchSerializer,
+    ReversePaymentSerializer,
 )
 from .services import PayableDocumentService
 
@@ -92,7 +99,7 @@ class PayableDocumentViewSet(ModelViewSet):
 
     queryset = (
         PayableDocument.objects.filter(is_active=True)
-        .select_related("supplier", "cost_center", "cancelled_by", "empresa")
+        .select_related("supplier", "cost_center", "cancelled_by", "empresa", "category")
         .prefetch_related("payments")
     )
     permission_classes = [IsAuthenticated, IsConsultantOrAbove]
@@ -155,6 +162,9 @@ class PayableDocumentViewSet(ModelViewSet):
             ),
             notes=data.get("notes", ""),
             empresa_id=data.get("empresa_id"),
+            category_id=data.get("category_id"),
+            barcode=data.get("barcode", ""),
+            paid_on=data.get("paid_on"),
             user=request.user,
         )
 
@@ -238,36 +248,30 @@ class PayableDocumentViewSet(ModelViewSet):
     )
     def create_installments_action(self, request: Request) -> Response:
         """
-        Cria N titulos a pagar com vencimentos escalonados (parcelamento).
+        Parcelado mensal (mesmo dia) ou assinatura.
 
         POST /accounts-payable/documents/installments/
-        Body: campos de CreatePayableDocumentSerializer + num_parcelas + interval_days
+        Body: campos de CreatePayableDocumentSerializer + num_parcelas + mode
+        (total | per_installment | subscription)
 
         Args:
-            request: Request com dados base do titulo + num_parcelas e interval_days.
+            request: Request com dados base do titulo + num_parcelas e mode.
 
         Returns:
             Response com lista de PayableDocumentListSerializer dos titulos criados.
         """
-        data = request.data.copy()
-        num_parcelas = int(data.pop("num_parcelas", 1))
-        interval_days = int(data.pop("interval_days", 30))
-
-        if num_parcelas < 1 or num_parcelas > 12:
-            return Response(
-                {"num_parcelas": "Deve ser entre 1 e 12."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        serializer = CreatePayableDocumentSerializer(data=data)
+        serializer = CreateSeriesSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        base_data = serializer.validated_data
+        base_data = dict(serializer.validated_data)
+        count = base_data.pop("num_parcelas")
+        mode = base_data.pop("mode", "total")
+        base_data["supplier_id"] = str(base_data["supplier_id"])
+        for key in ("cost_center_id", "expense_account_id"):
+            if base_data.get(key):
+                base_data[key] = str(base_data[key])
 
-        parcelas = PayableDocumentService.create_installments(
-            base_data=base_data,
-            num_parcelas=num_parcelas,
-            interval_days=interval_days,
-            user=request.user,
+        parcelas = PayableDocumentService.create_series(
+            base_data=base_data, count=count, mode=mode, user=request.user
         )
         return Response(
             PayableDocumentListSerializer(parcelas, many=True).data,
@@ -308,8 +312,6 @@ class PayableDocumentViewSet(ModelViewSet):
             user=request.user,
         )
 
-        from .serializers import PayablePaymentSerializer
-
         return Response(
             PayablePaymentSerializer(payment).data,
             status=status.HTTP_201_CREATED,
@@ -349,3 +351,96 @@ class PayableDocumentViewSet(ModelViewSet):
         )
 
         return Response(PayableDocumentSerializer(document).data)
+
+    @action(
+        methods=["post"],
+        detail=False,
+        url_path="pay-batch",
+        permission_classes=[IsAuthenticated, IsManagerOrAbove],
+    )
+    def pay_batch(self, request: Request) -> Response:
+        """
+        Paga varios titulos pelo saldo numa transacao so (todos ou nenhum).
+
+        POST /accounts-payable/documents/pay-batch/
+        Body: { document_ids, payment_date, payment_method, bank_account, notes }
+        """
+        serializer = RecordPaymentBatchSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        payments = PayableDocumentService.record_payments_batch(
+            **serializer.validated_data, user=request.user
+        )
+        return Response(
+            {
+                "count": len(payments),
+                "total": str(sum((p.amount for p in payments), Decimal("0.00"))),
+                "payments": PayablePaymentSerializer(payments, many=True).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+    @action(
+        methods=["post"],
+        detail=False,
+        url_path="reopen-batch",
+        permission_classes=[IsAuthenticated, IsManagerOrAbove],
+    )
+    def reopen_batch(self, request: Request) -> Response:
+        """
+        Reabre varios titulos estornando as baixas ativas deles (todos ou nenhum).
+
+        POST /accounts-payable/documents/reopen-batch/
+        Body: { document_ids, reason }
+        """
+        serializer = ReopenBatchSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        documents = PayableDocumentService.reopen_batch(
+            **serializer.validated_data, user=request.user
+        )
+        return Response({"count": len(documents)})
+
+    @action(
+        methods=["post"],
+        detail=True,
+        url_path=r"payments/(?P<payment_id>[0-9a-f-]{36})/reverse",
+        permission_classes=[IsAuthenticated, IsManagerOrAbove],
+    )
+    def reverse_payment(
+        self, request: Request, pk: str | None = None, payment_id: str | None = None
+    ) -> Response:
+        """
+        Estorna uma baixa do titulo (fica inativa, nunca apagada).
+
+        POST /accounts-payable/documents/{id}/payments/{payment_id}/reverse/
+        Body: { "reason": "..." }
+        """
+        document = self.get_object()
+        get_object_or_404(document.payments, id=payment_id)
+        serializer = ReversePaymentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        PayableDocumentService.reverse_payment(
+            document_id=str(document.id),
+            payment_id=str(payment_id),
+            reason=serializer.validated_data["reason"],
+            user=request.user,
+        )
+        return Response(PayableDocumentSerializer(self.get_object()).data)
+
+
+class PayableCategoryViewSet(ModelViewSet):
+    """
+    Categorias de despesa do Contas a Pagar.
+
+    GET/POST /accounts-payable/categories/ ; PATCH /{id}/ ; DELETE /{id}/ desativa.
+    """
+
+    serializer_class = PayableCategorySerializer
+    permission_classes = [IsAuthenticated, IsConsultantOrAbove]
+    queryset = PayableCategory.objects.filter(is_active=True)
+    pagination_class = None
+    http_method_names = ["get", "post", "patch", "delete"]
+
+    def perform_destroy(self, instance: PayableCategory) -> None:
+        """Nunca apaga: so desativa (titulos antigos continuam com a categoria)."""
+        instance.is_active = False
+        instance.save(update_fields=["is_active", "updated_at"])

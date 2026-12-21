@@ -3,7 +3,7 @@ Paddock Solutions — Accounts Payable Admin
 """
 from django.contrib import admin
 
-from .models import PayableDocument, PayablePayment
+from .models import PayableCategory, PayableDocument, PayablePayment
 
 # Supplier removido — fornecedores agora em /admin/persons/person/ (role=SUPPLIER)
 
@@ -72,3 +72,12 @@ class PayablePaymentAdmin(admin.ModelAdmin):
     ordering = ["-payment_date"]
     readonly_fields = ["id", "journal_entry_id", "created_at", "updated_at", "created_by"]
     raw_id_fields = ["document"]
+
+
+@admin.register(PayableCategory)
+class PayableCategoryAdmin(admin.ModelAdmin):
+    """Admin de categorias de despesa."""
+
+    list_display = ["name", "default_expense_account", "is_active"]
+    list_filter = ["is_active"]
+    search_fields = ["name"]
