@@ -294,7 +294,8 @@ class BillingService:
         A NF enviada à SEFAZ nunca depende de transação aberta:
         1. Transação 1: trava a OS, valida, cria/atualiza os títulos e prepara as emissões.
         2. Sem transação: emite NFS-e/NF-e (cada emissão confirma o próprio documento).
-        3. Transação 2: vincula título ↔ nota, marca a OS faturada, contabiliza e registra.
+        3. Transação 2: vincula título ↔ nota e, se outro faturamento simultâneo ainda não o
+           fez, marca a OS faturada, contabiliza e registra.
 
         Args:
             order: ServiceOrder instance.
@@ -323,10 +324,18 @@ class BillingService:
         vinculos = cls._emit_fiscal(order, emissoes, result)
 
         with transaction.atomic():
+            ja_faturada = (
+                type(order)._default_manager.select_for_update()
+                .values_list("invoice_issued", flat=True)
+                .get(pk=order.pk)
+            )
             for receivable, fiscal_doc in vinculos:
                 if hasattr(receivable, "fiscal_document"):
                     receivable.fiscal_document = fiscal_doc
                     receivable.save(update_fields=["fiscal_document"])
+            if ja_faturada:
+                # um faturamento simultâneo já marcou a OS e contabilizou: não repetir
+                return result.to_dict()
             cls._mark_order_billed(order, result)
             cls._post_accounting_entries(order, user, result)
             cls._log_activity(order, user, result)
@@ -539,6 +548,39 @@ class BillingService:
             emissoes.append(_Emissao(receivable, label, is_services, config, destinatario))
         return emissoes
 
+    @staticmethod
+    def _emitir_ou_autorizada(order: Any, emissao: _Emissao) -> Any:
+        """Emite a nota do item; se a OS já tem a nota autorizada, devolve essa.
+
+        Nova tentativa depois de queda entre a emissão e a transação 2: a nota saiu, mas
+        não ficou vinculada nem a OS faturada.
+
+        Raises:
+            FiscalDocumentAlreadyAuthorized: autorizada sem documento achado (não esperado).
+        """
+        from apps.fiscal.exceptions import FiscalDocumentAlreadyAuthorized
+        from apps.fiscal.models import FiscalDocument
+        from apps.fiscal.services.fiscal_service import FiscalService
+
+        tipo = "nfse" if emissao.is_services else "nfe"
+        try:
+            if emissao.is_services:
+                return FiscalService.emit_nfse(
+                    order, emissao.config, triggered_by="BILLING", parts_as_service=False
+                )
+            return FiscalService.emit_nfe(order, config=emissao.config)
+        except FiscalDocumentAlreadyAuthorized:
+            autorizada = (
+                FiscalDocument.objects.filter(
+                    service_order_id=order.pk, document_type=tipo, status="authorized"
+                )
+                .order_by("-created_at")
+                .first()
+            )
+            if autorizada is None:
+                raise
+            return autorizada
+
     @classmethod
     def _emit_fiscal(
         cls, order: Any, emissoes: list[_Emissao], result: BillingResult
@@ -551,8 +593,6 @@ class BillingService:
         Returns:
             Pares (título, documento fiscal) a vincular.
         """
-        from apps.fiscal.services.fiscal_service import FiscalService
-
         vinculos: list[tuple[Any, Any]] = []
         for emissao in emissoes:
             if emissao.erro:
@@ -562,15 +602,7 @@ class BillingService:
                 order.destinatario_id = emissao.destinatario.pk
                 order.destinatario = emissao.destinatario
             try:
-                if emissao.is_services:
-                    fiscal_doc = FiscalService.emit_nfse(
-                        order,
-                        emissao.config,
-                        triggered_by="BILLING",
-                        parts_as_service=False,
-                    )
-                else:
-                    fiscal_doc = FiscalService.emit_nfe(order, config=emissao.config)
+                fiscal_doc = cls._emitir_ou_autorizada(order, emissao)
                 if fiscal_doc.status not in ("authorized", "pending"):
                     # Rejeitada não conta como emitida: título fica, sem vínculo nem OS faturada.
                     result.errors.append(

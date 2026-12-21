@@ -868,11 +868,13 @@ def test_varredura_consulta_so_nfe_pendente_antiga_e_segue_apos_erro(
 
     velho = timezone.now() - timedelta(minutes=4)
 
-    def doc(ref: str, tipo: str = "nfe", status: str = "pending", antigo: bool = True):
+    def doc(ref: str, tipo: str = "nfe", status: str = "pending", antigo: bool = True,
+            chave: str | None = None, ambiente: str | None = None):
         d = FiscalDocument.objects.create(
             document_type=tipo, status=status, ref=ref, config=config_nfe,
-            manual_reason="teste", number="7", series="2", key=ref.ljust(44, "0"),
-            environment=config_nfe.environment,
+            manual_reason="teste", number="7", series="2",
+            key=ref.ljust(44, "0") if chave is None else chave,
+            environment=ambiente or config_nfe.environment,
         )
         if antigo:
             FiscalDocument.objects.filter(pk=d.pk).update(updated_at=velho)
@@ -882,6 +884,8 @@ def test_varredura_consulta_so_nfe_pendente_antiga_e_segue_apos_erro(
     doc("4recente", antigo=False)
     doc("5nfse", tipo="nfse")
     doc("6autorizada", status="authorized")
+    doc("7sem_chave", chave="")  # nunca consultável: não pode tomar a vaga das outras
+    doc("8outro_ambiente", ambiente="producao")  # o emissor mudou de ambiente
 
     consultados: list[str] = []
 
@@ -897,3 +901,108 @@ def test_varredura_consulta_so_nfe_pendente_antiga_e_segue_apos_erro(
 
     assert sorted(consultados) == ["1quebra", "2nfe", "3nfce"]
     assert {nfe.ref, nfce.ref} <= set(consultados)
+
+
+@pytest.mark.django_db
+def test_varredura_enfileira_uma_task_por_tenant(tenant, monkeypatch):
+    from apps.fiscal import tasks
+    from apps.tenants.models import Company
+
+    # sem save(): não cria schema; a linha some com a transação do teste
+    Company.objects.bulk_create([
+        Company(schema_name="tenant_a", name="A", slug="tenant-a"),
+        Company(schema_name="tenant_b", name="B", slug="tenant-b"),
+    ])
+    enfileiradas: list[str] = []
+    monkeypatch.setattr(tasks.consultar_nfe_pendentes, "delay", enfileiradas.append)
+
+    tasks.consultar_nfe_pendentes_todos_tenants()
+
+    assert sorted(enfileiradas) == ["tenant_a", "tenant_b"]
+
+
+@pytest.mark.django_db
+def test_faturamento_simultaneo_nao_contabiliza_duas_vezes(
+    config_nfe, certificado_ativo, os_com_peca, empresa_teste, admin_client, monkeypatch,
+    emissor, agendadas,
+):
+    from apps.accounting.services.journal_entry_service import JournalEntryService
+    from apps.accounts_receivable.models import ReceivableDocument
+    from apps.service_orders.models import ServiceOrder, ServiceOrderActivityLog
+
+    lancamentos: list[Any] = []
+    monkeypatch.setattr(
+        JournalEntryService, "create_from_service_order",
+        classmethod(lambda cls, order, user=None: lancamentos.append(order.pk)),
+    )
+
+    def outro_faturamento_termina(payload: dict, dados: Any) -> None:
+        # o faturamento paralelo recebeu a nota pendente, marcou a OS e contabilizou
+        ServiceOrder.objects.filter(pk=os_com_peca.pk).update(invoice_issued=True)
+
+    emissor.ao_emitir = outro_faturamento_termina
+
+    _faturar_os_com_pecas(os_com_peca, admin_client, monkeypatch)
+
+    assert lancamentos == []
+    assert not ServiceOrderActivityLog.objects.filter(
+        service_order_id=os_com_peca.pk, activity_type="invoice_issued"
+    ).exists()
+    nfe = FiscalDocument.objects.get(document_type="nfe")
+    titulo = ReceivableDocument.objects.get(service_order_id=os_com_peca.pk, category="parts")
+    assert titulo.fiscal_document_id == nfe.pk  # o vínculo deste faturamento fica
+
+
+@pytest.mark.django_db
+def test_nova_tentativa_apos_queda_vincula_nota_ja_autorizada(
+    config_nfe, certificado_ativo, os_com_peca, empresa_teste, admin_client, monkeypatch,
+    emissor, agendadas,
+):
+    from apps.accounts_receivable.models import ReceivableDocument
+    from apps.service_orders.billing import BillingService
+
+    original = BillingService.__dict__["_post_accounting_entries"]
+
+    def queda(cls, order, user, result):
+        raise RuntimeError("processo morto antes de confirmar a transação 2")
+
+    monkeypatch.setattr(BillingService, "_post_accounting_entries", classmethod(queda))
+    with pytest.raises(RuntimeError):
+        _faturar_os_com_pecas(os_com_peca, admin_client, monkeypatch)
+    assert not ReceivableDocument.objects.filter(
+        service_order_id=os_com_peca.pk, fiscal_document__isnull=False
+    ).exists()
+    monkeypatch.setattr(BillingService, "_post_accounting_entries", original)
+
+    result = _faturar_os_com_pecas(os_com_peca, admin_client, monkeypatch)
+
+    assert [e for e in result["summary"]["fiscal_errors"] if "NF" in e] == []
+    assert result["summary"]["fiscal_documents_count"] == 2
+    vinculos = dict(
+        ReceivableDocument.objects.filter(service_order_id=os_com_peca.pk).values_list(
+            "category", "fiscal_document__document_type"
+        )
+    )
+    assert vinculos == {"services": "nfse", "parts": "nfe"}
+    assert FiscalDocument.objects.count() == 2 and len(emissor.chamadas) == 1
+    os_com_peca.refresh_from_db()
+    assert os_com_peca.invoice_issued is True
+
+
+@pytest.mark.django_db
+def test_nfce_manual_grava_o_autor_mesmo_se_o_envio_cair(
+    config_nfe, emissor, agendadas, admin_client
+):
+    user = admin_client.handler._force_user
+
+    def explode(payload: dict, dados: Any) -> None:
+        raise RuntimeError("conexão caiu no meio do envio")
+
+    emissor.ao_emitir = explode
+    item = {"descricao": "Peça", "ncm": "87089990", "quantidade": 1, "valor_unitario": "50.00"}
+
+    with pytest.raises(RuntimeError):
+        FiscalService.emit_manual_nfce({"itens": [item]}, user=user, config=config_nfe)
+
+    doc = FiscalDocument.objects.get()
+    assert doc.status == "pending" and doc.created_by_id == user.pk

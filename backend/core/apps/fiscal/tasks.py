@@ -141,6 +141,7 @@ PENDENTE_PARADA_HA_MINUTOS: int = 3
 PENDENTES_POR_EXECUCAO: int = 50
 
 
+@shared_task
 def consultar_nfe_pendentes(tenant_schema: str) -> int:
     """Consulta pela chave as NF-e/NFC-e ``pending`` paradas de um tenant.
 
@@ -155,6 +156,7 @@ def consultar_nfe_pendentes(tenant_schema: str) -> int:
     """
     from datetime import timedelta
 
+    from django.db.models import F
     from django.utils import timezone
     from django_tenants.utils import schema_context
 
@@ -164,11 +166,21 @@ def consultar_nfe_pendentes(tenant_schema: str) -> int:
     limite = timezone.now() - timedelta(minutes=PENDENTE_PARADA_HA_MINUTOS)
     consultadas = 0
     with schema_context(tenant_schema):
-        pendentes = FiscalDocument.objects.filter(
-            document_type__in=(FiscalDocument.DocumentType.NFE, FiscalDocument.DocumentType.NFCE),
-            status=FiscalDocument.Status.PENDING,
-            updated_at__lt=limite,
-        ).select_related("config").order_by("updated_at")[:PENDENTES_POR_EXECUCAO]
+        # sem chave ou de outro ambiente a consulta nunca resolve: tomaria a vaga das outras
+        pendentes = (
+            FiscalDocument.objects.filter(
+                document_type__in=(
+                    FiscalDocument.DocumentType.NFE,
+                    FiscalDocument.DocumentType.NFCE,
+                ),
+                status=FiscalDocument.Status.PENDING,
+                updated_at__lt=limite,
+                environment=F("config__environment"),
+            )
+            .exclude(key="")
+            .select_related("config")
+            .order_by("updated_at")[:PENDENTES_POR_EXECUCAO]
+        )
         for doc in pendentes:
             try:
                 FiscalService.consult(doc)
@@ -184,11 +196,11 @@ def consultar_nfe_pendentes(tenant_schema: str) -> int:
 
 @shared_task
 def consultar_nfe_pendentes_todos_tenants() -> None:
-    """Consulta as NF-e/NFC-e pendentes paradas de cada tenant (ponto de entrada do beat)."""
+    """Enfileira ``consultar_nfe_pendentes`` por tenant (ponto de entrada do beat)."""
     from apps.tenants.models import Company
 
     schemas = Company.objects.filter(schema_name__startswith="tenant_").values_list(
         "schema_name", flat=True
     )
     for schema in schemas:
-        consultar_nfe_pendentes(schema)
+        consultar_nfe_pendentes.delay(schema)

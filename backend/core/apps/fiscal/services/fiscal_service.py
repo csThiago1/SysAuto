@@ -837,6 +837,7 @@ class FiscalService:
         nome_destinatario: str = "",
         observacoes: str = "",
         triggered_by: str = "USER",
+        created_by: Any = None,
     ) -> "FiscalDocument":
         """Emite NFC-e (cupom fiscal eletrônico) no emissor próprio (SEFAZ-AM).
 
@@ -848,6 +849,7 @@ class FiscalService:
             nome_destinatario: nome do consumidor (opcional).
             observacoes: texto livre.
             triggered_by: origem da emissão ("USER", "USER_MANUAL").
+            created_by: usuário autor (gravado já na criação do documento).
 
         Returns:
             FiscalDocument criado.
@@ -895,6 +897,7 @@ class FiscalService:
             triggered_by=triggered_by,
             manual_reason="NFC-e emissão direta",
             total_value=total_value,
+            created_by=created_by,
         )
 
     @classmethod
@@ -927,10 +930,8 @@ class FiscalService:
             nome_destinatario=input_data.get("nome_destinatario", ""),
             observacoes=input_data.get("observacoes", ""),
             triggered_by="USER_MANUAL",
+            created_by=user,
         )
-        if user:
-            doc.created_by = user
-            doc.save(update_fields=["created_by"])
         return doc
 
     # ── NF-e/NFC-e próprias: numeração, envio, inutilização e prévia ────────
