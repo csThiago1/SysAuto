@@ -566,5 +566,20 @@ class NfseNacionalEmissor:
         logger.info("Sefin cancelamento ref=%s status=%s", ref, r.status_code)
         if 200 <= r.status_code < 300:
             return _resp(r.status_code, {"status": "cancelado"}, inicio)
+        if self._cancelamento_registrado(doc.key):
+            # Pedido repetido (p.ex. depois de um timeout): o cancelamento já vale na Receita.
+            logger.info("Sefin cancelamento ref=%s já estava registrado", ref)
+            return _resp(200, {"status": "cancelado"}, inicio)
         data = {"status": "erro_cancelamento", "erros": _erros(_corpo(r), r.status_code)}
         return _resp(r.status_code, data, inicio)
+
+    def _cancelamento_registrado(self, chave: str) -> bool:
+        """True se a Sefin já tem o evento de cancelamento (101101, sequência 1) da nota."""
+        try:
+            r = self._req("GET", f"/nfse/{chave}/eventos/101101/1")
+        except (requests.Timeout, requests.ConnectionError):
+            return False
+        if r.status_code != 200:
+            return False
+        eventos = _corpo(r).get("eventos")  # a Sefin responde 404 quando não há o evento
+        return isinstance(eventos, list) and len(eventos) > 0

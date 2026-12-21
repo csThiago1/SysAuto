@@ -835,3 +835,50 @@ def test_validar_payload_valido_devolve_none_sem_rede(
     with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
         assert em.validar(payload_particular) is None
     assert sessao.chamadas == []
+
+
+@pytest.mark.django_db
+def test_cancelamento_repetido_ja_registrado_na_sefin_conta_como_cancelado(
+    fiscal_config, certificado_ativo, payload_particular
+):
+    _doc(fiscal_config, payload_particular)
+    sessao = FakeSession(
+        {
+            ("POST", f"/nfse/{CHAVE}/eventos"): FakeResp(
+                400, {"erros": [{"Codigo": "E0840", "Descricao": "já existe evento"}]}
+            ),
+            ("GET", f"/nfse/{CHAVE}/eventos/101101/1"): FakeResp(
+                200, {"eventos": [{"tipoEvento": "101101", "arquivoXml": "H4sI"}]}
+            ),
+        }
+    )
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.cancel_nfse("ref-doc", "Erro na emissão da nota fiscal")
+    assert (resp.status_code, resp.data) == (200, {"status": "cancelado"})
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "consulta",
+    [FakeResp(404, {"erros": []}), FakeResp(200, {"eventos": []}), requests.Timeout()],
+    ids=["sem-evento", "lista-vazia", "timeout"],
+)
+def test_cancelamento_recusado_sem_evento_na_sefin_mantem_a_recusa(
+    fiscal_config, certificado_ativo, payload_particular, consulta
+):
+    _doc(fiscal_config, payload_particular)
+    sessao = FakeSession(
+        {
+            ("POST", f"/nfse/{CHAVE}/eventos"): FakeResp(
+                400, {"erros": [{"Codigo": "E1", "Descricao": "não"}]}
+            ),
+            ("GET", f"/nfse/{CHAVE}/eventos/101101/1"): consulta,
+        }
+    )
+    with NfseNacionalEmissor(fiscal_config, session=sessao) as em:
+        resp = em.cancel_nfse("ref-doc", "Erro na emissão da nota fiscal")
+    assert resp.status_code == 400
+    assert resp.data["erros"] == [{"codigo": "E1", "mensagem": "não"}]
+    assert ("GET", f"/nfse/{CHAVE}/eventos/101101/1") in [
+        (m, u[-len(f"/nfse/{CHAVE}/eventos/101101/1"):]) for m, u, _ in sessao.chamadas
+    ]
