@@ -866,28 +866,36 @@ def test_varredura_consulta_so_nota_pendente_antiga_e_segue_apos_erro(
 ):
     from apps.fiscal import tasks
 
-    velho = timezone.now() - timedelta(minutes=4)
+    agora = timezone.now()
 
-    def doc(ref: str, tipo: str = "nfe", status: str = "pending", antigo: bool = True,
-            chave: str | None = None, ambiente: str | None = None):
+    def doc(ref: str, tipo: str = "nfe", status: str = "pending",
+            parada: timedelta | None = timedelta(minutes=6),
+            chave: str | None = None, ambiente: str | None = None,
+            criada: timedelta | None = None):
         d = FiscalDocument.objects.create(
             document_type=tipo, status=status, ref=ref, config=config_nfe,
             manual_reason="teste", number="7", series="2",
             key=ref.ljust(44, "0") if chave is None else chave,
             environment=ambiente or config_nfe.environment,
         )
-        if antigo:
-            FiscalDocument.objects.filter(pk=d.pk).update(updated_at=velho)
+        if parada is not None:
+            FiscalDocument.objects.filter(pk=d.pk).update(updated_at=agora - parada)
+        if criada is not None:
+            FiscalDocument.objects.filter(pk=d.pk).update(created_at=agora - criada)
         return d
 
     quebra, nfe, nfce = doc("1quebra"), doc("2nfe"), doc("3nfce", tipo="nfce")
-    doc("4recente", antigo=False)
+    doc("4recente", parada=None)
+    doc("4quatro_minutos", parada=timedelta(minutes=4))  # o envio pode durar ~3,5 min
     doc("5nfse", tipo="nfse")
     doc("6autorizada", status="authorized")
     doc("7sem_chave", chave="")  # nunca consultável: não pode tomar a vaga das outras
     doc("8outro_ambiente", ambiente="producao")  # o emissor mudou de ambiente
     doc("9nfse_sem_chave", tipo="nfse", chave="")  # NFS-e é consultada pelo ref
     doc("Anfse_outro_ambiente", tipo="nfse", chave="", ambiente="producao")
+    # abandonadas há mais de 7 dias: a DPS sairia com a data de emissão antiga
+    doc("Bnfse_8_dias", tipo="nfse", chave="", criada=timedelta(days=8))
+    doc("Cnfe_8_dias", criada=timedelta(days=8))
 
     consultados: list[str] = []
 

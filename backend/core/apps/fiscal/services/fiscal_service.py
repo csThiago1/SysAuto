@@ -238,8 +238,7 @@ class FiscalService:
         Raises:
             FiscalDocumentAlreadyAuthorized: OS já tem NFS-e autorizada.
             NfseBuilderError: dados insuficientes para construir o payload.
-            EmissorValidationError: DPS inválida rejeitada.
-            EmissorServerError: erro 5xx do emissor.
+            EmissorValidationError: DPS inválida (nada gravado) ou rejeitada (``rejected``).
         """
         from apps.fiscal.models import FiscalDocument
         from apps.fiscal.services.manaus_nfse import ManausNfseBuilder

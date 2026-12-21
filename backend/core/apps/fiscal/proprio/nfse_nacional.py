@@ -40,7 +40,7 @@ from apps.fiscal.proprio.certificado import (
     certificado_do_emissor,
 )
 from apps.fiscal.proprio.danfse import gerar_danfse_pdf
-from apps.fiscal.proprio.dps import dps_id, montar_cancelamento, montar_dps
+from apps.fiscal.proprio.dps import Dps, dps_id, montar_cancelamento, montar_dps
 from apps.fiscal.proprio.mtls import SessaoMtls
 
 logger = logging.getLogger(__name__)
@@ -419,7 +419,9 @@ class NfseNacionalEmissor:
         inicio = time.monotonic()
         return self._enviar(ref, payload, inicio)
 
-    def _montar_valida(self, payload: dict[str, Any], inicio: float) -> Any:
+    def _montar_valida(
+        self, payload: dict[str, Any], inicio: float
+    ) -> Dps | RespostaEmissor:
         """Monta a DPS e confere XSD e prestador: a DPS, ou a recusa local (400, sem rede)."""
         try:
             dps = montar_dps(payload, self.ambiente)

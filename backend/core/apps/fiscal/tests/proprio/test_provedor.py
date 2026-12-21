@@ -656,6 +656,26 @@ def test_excecao_no_envio_da_nfse_deixa_pendente_e_propaga(
 
 
 @pytest.mark.django_db
+def test_excecao_no_envio_da_nfse_manual_deixa_pendente_e_propaga(
+    config_propria, os_particular, monkeypatch, agendadas
+):
+    def _explode(self, ref, payload):
+        raise RuntimeError("conexão caiu no meio do envio")
+
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", _explode)
+
+    with pytest.raises(RuntimeError):
+        _emissao("manual", config_propria, os_particular)()
+
+    doc = FiscalDocument.objects.get()
+    assert (doc.status, doc.payload_enviado["numero_dps"]) == ("pending", "1")
+    assert doc.service_order_id is None and doc.manual_reason == "teste"
+    assert doc.events.filter(event_type=FiscalEvent.EventType.EMIT_REQUEST).exists()
+    config_propria.refresh_from_db()
+    assert config_propria.seq_nfse == 2
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("alvo", ["os", "manual"])
 def test_recusa_local_da_nfse_antes_de_numerar_nao_grava_nada(
     config_propria, os_particular, monkeypatch, agendadas, alvo

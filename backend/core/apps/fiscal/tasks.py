@@ -137,7 +137,10 @@ def sincronizar_notas_recebidas_todos_tenants(self) -> None:  # type: ignore[no-
 
 
 # Varredura: nota pendente parada há mais disso é consultada (processo morto no envio)
-PENDENTE_PARADA_HA_MINUTOS: int = 3
+# 5 min: o envio (fase B) pode durar ~3,5 min com TIMEOUT=(10, 60) e a consulta de adoção
+PENDENTE_PARADA_HA_MINUTOS: int = 5
+# Abandonada há mais disso não é consultada: a DPS sem chave sairia com a data antiga
+PENDENTE_CRIADA_HA_DIAS: int = 7
 PENDENTES_POR_EXECUCAO: int = 50
 
 
@@ -163,7 +166,9 @@ def consultar_nfe_pendentes(tenant_schema: str) -> int:
     from apps.fiscal.models import FiscalDocument
     from apps.fiscal.services.fiscal_service import FiscalService
 
-    limite = timezone.now() - timedelta(minutes=PENDENTE_PARADA_HA_MINUTOS)
+    agora = timezone.now()
+    limite = agora - timedelta(minutes=PENDENTE_PARADA_HA_MINUTOS)
+    criada_desde = agora - timedelta(days=PENDENTE_CRIADA_HA_DIAS)
     consultadas = 0
     with schema_context(tenant_schema):
         # NF-e sem chave ou de outro ambiente nunca resolve: tomaria a vaga das outras.
@@ -180,6 +185,7 @@ def consultar_nfe_pendentes(tenant_schema: str) -> int:
                 | Q(document_type=FiscalDocument.DocumentType.NFSE),
                 status=FiscalDocument.Status.PENDING,
                 updated_at__lt=limite,
+                created_at__gte=criada_desde,
                 environment=F("config__environment"),
             )
             .select_related("config")
