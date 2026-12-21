@@ -909,3 +909,20 @@ def test_cancel_nao_reprocessa_nota_cancelada_durante_o_pedido(config_propria, m
     doc = FiscalService.cancel(doc, "Cancelamento de teste com justificativa")
 
     assert (doc.status, doc.cancelled_at) == ("cancelled", antes)
+
+
+@pytest.mark.django_db
+def test_cancel_recusado_porque_outro_pedido_ja_cancelou_nao_levanta(config_propria, monkeypatch):
+    doc = _autorizada_para_cancelar(config_propria, "ref-canc-dup")
+
+    def _cancel(self, ref, justificativa):
+        FiscalDocument.objects.filter(ref=ref).update(status="cancelled")
+        return RespostaEmissor(
+            status_code=400,
+            data={"status": "erro_cancelamento", "erros": [{"codigo": "E", "mensagem": "Ja"}]},
+            duration_ms=1,
+        )
+
+    monkeypatch.setattr(NfseNacionalEmissor, "cancel_nfse", _cancel)
+    doc = FiscalService.cancel(doc, "Cancelamento de teste com justificativa")
+    assert doc.status == "cancelled"

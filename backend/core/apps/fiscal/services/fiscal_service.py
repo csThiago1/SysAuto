@@ -658,7 +658,9 @@ class FiscalService:
                 duration_ms=resp.duration_ms,
                 triggered_by=FiscalEvent.TriggeredBy.USER,
             )
-            if aceito and doc.status != FiscalDocument.Status.CANCELLED:
+            if doc.status == FiscalDocument.Status.CANCELLED:
+                return doc  # outro pedido já cancelou: a recusa por duplicidade não é erro
+            if aceito:
                 doc.status = FiscalDocument.Status.CANCELLED
                 doc.cancelled_at = timezone.now()
                 doc.ultima_resposta = resp.data or {}
