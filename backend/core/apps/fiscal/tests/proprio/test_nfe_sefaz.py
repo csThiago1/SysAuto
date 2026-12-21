@@ -68,7 +68,7 @@ def _prot(chave: str, cstat: str = "100", motivo: str = "Autorizado o uso da NF-
         f'<protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><verAplic>AM4.00</verAplic>'
         f"<chNFe>{chave}</chNFe><dhRecbto>2026-12-18T10:31:00-04:00</dhRecbto>"
         + (
-            f"<nProt>{PROT}</nProt><digVal>AAAAAAAAAAAAAAAAAAAAAAAAAAA=</digVal>"
+            f"<nProt>{PROT}</nProt>"
             if autorizado
             else ""
         )
@@ -105,6 +105,18 @@ def _ret_evento(chave: str, tp: str, cstat: str = "135", seq: str = "1") -> str:
         "<dhRegEvento>2026-12-18T11:00:05-04:00</dhRegEvento>"
         "<nProt>113260000000099</nProt></infEvento></retEvento></retEnvEvento>"
     )
+
+
+@pytest.fixture
+def logs(caplog):
+    """Captura o logger do emissor (o logger ``apps`` não propaga para o root)."""
+    import logging
+
+    from apps.fiscal.proprio import nfe_sefaz
+
+    nfe_sefaz.logger.addHandler(caplog.handler)
+    yield caplog
+    nfe_sefaz.logger.removeHandler(caplog.handler)
 
 
 @pytest.fixture
@@ -481,20 +493,24 @@ def test_consulta_100_com_evento_de_cancelamento(
 
 
 @pytest.mark.django_db
-def test_cce_duplicidade_573_aceita(config_nfe, certificado_ativo, nota55, storage_memoria):
+def test_cce_duplicidade_573_nao_vale_como_registrada(
+    config_nfe, certificado_ativo, nota55, storage_memoria
+):
     _, dados = nota55
     sessao = SessaoFalsa(RecepcaoEvento4=[_ret_evento(dados.chave, "110110", "573", "1")])
     with _emissor(config_nfe, sessao) as em:
         resp = em.carta_correcao(dados.chave, "Corrigir o endereco de entrega para a Rua B", 1)
-    assert resp.status_code == 200
-    assert resp.data["status"] == "autorizado"
-    assert resp.data["caminho_xml_carta_correcao"] == ""
+    assert resp.status_code == 422
+    assert resp.data["sequencia_consumida"] == 1
+    erro = resp.data["erros"][0]
+    assert erro["codigo"] == "CCE_SEQUENCIA_DUPLICADA"
+    assert "envie a carta de novo" in erro["mensagem"]
 
 
 @pytest.mark.django_db
-def test_539_chave_diferente(config_nfe, certificado_ativo, nota55, storage_memoria):
+def test_539_chave_diferente(config_nfe, certificado_ativo, nota55, storage_memoria, logs):
     payload, dados = nota55
-    motivo = "Rejeicao: Duplicidade de NF-e com diferenca na Chave de Acesso"
+    motivo = f"Rejeicao: Duplicidade de NF-e com diferenca na Chave de Acesso [chNFe:{dados.chave}]"
     sessao = SessaoFalsa(NfeAutorizacao4=[_ret_envi(dados.chave, "539", motivo)])
     with _emissor(config_nfe, sessao) as em:
         resp = em.emitir(payload, dados)
@@ -503,4 +519,62 @@ def test_539_chave_diferente(config_nfe, certificado_ativo, nota55, storage_memo
     assert resp.data["status"] == "erro_autorizacao"
     erro = resp.data["erros"][0]
     assert erro["codigo"] == "CHAVE_DIFERENTE"
-    assert "outra chave" in erro["mensagem"]
+    assert "já está em uso por outra NF-e" in erro["mensagem"]
+    assert "suporte" in erro["mensagem"] and "inutilize" not in erro["mensagem"]
+    assert dados.chave in logs.text
+
+
+def _digest_da_nfe(config, payload, dados) -> str:
+    from apps.fiscal.proprio.nfe_xml import assinar_nfe, montar_nfe
+
+    cert = NfeSefazEmissor(config, "55", session=SessaoFalsa())._cert
+    nfe = etree.fromstring(assinar_nfe(montar_nfe(payload, dados, config), cert))
+    return nfe.findtext(".//ds:DigestValue", namespaces=NSS)
+
+
+def _com_digval(ret: str, dig: str) -> str:
+    return ret.replace(f"<nProt>{PROT}</nProt>", f"<nProt>{PROT}</nProt><digVal>{dig}</digVal>")
+
+
+@pytest.mark.django_db
+def test_digval_de_outro_documento_nao_autoriza_o_xml_guardado(
+    config_nfe, certificado_ativo, nota55, storage_memoria, logs
+):
+    payload, dados = nota55
+    _nfe_guardada(config_nfe, payload, dados)
+    ret = _com_digval(_ret_cons(dados.chave), "AAAAAAAAAAAAAAAAAAAAAAAAAAA=")
+    with _emissor(config_nfe, SessaoFalsa(NfeConsulta4=[ret])) as em:
+        resp = em.consultar(dados.chave)
+    assert resp.status_code == 202
+    assert resp.data["status"] == "processando_autorizacao"
+    assert not default_storage.exists(f"fiscal-proprio/nfe/homologacao/{dados.chave}-procNFe.xml")
+    assert "digVal" in logs.text
+
+
+@pytest.mark.django_db
+def test_digval_igual_ao_do_xml_guardado_autoriza(
+    config_nfe, certificado_ativo, nota55, storage_memoria
+):
+    payload, dados = nota55
+    _nfe_guardada(config_nfe, payload, dados)
+    ret = _com_digval(_ret_cons(dados.chave), _digest_da_nfe(config_nfe, payload, dados))
+    with _emissor(config_nfe, SessaoFalsa(NfeConsulta4=[ret])) as em:
+        resp = em.consultar(dados.chave)
+    assert resp.status_code == 200 and resp.data["status"] == "autorizado"
+
+
+@pytest.mark.django_db
+def test_erro_de_xsd_do_evento_sai_mascarado(
+    config_nfe, certificado_ativo, nota55, storage_memoria, monkeypatch
+):
+    from apps.fiscal.proprio import nfe_sefaz
+
+    _, dados = nota55
+    monkeypatch.setattr(nfe_sefaz, "validar_xsd", lambda *a, **k: ["valor 12345678000199 ruim"])
+    with _emissor(config_nfe, SessaoFalsa()) as em:
+        resp = em.cancelar(
+            dados.chave, PROT, "Cliente desistiu da compra",
+            autorizada_em=timezone.now() - timedelta(hours=1),
+        )
+    assert resp.status_code == 400
+    assert "12345678000199" not in str(resp.data) and "***" in str(resp.data)

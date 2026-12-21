@@ -17,7 +17,9 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
+from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.fiscal.exceptions import (
@@ -133,6 +135,18 @@ class FiscalService:
         """
         return NfeSefazEmissor(config, modelo)
 
+    @staticmethod
+    def _exigir_producao_liberada(config: "FiscalConfigModel") -> None:
+        """Recusa NF-e/NFC-e própria em produção enquanto ``FISCAL_NFE_PRODUCAO_LIBERADA`` é falso.
+
+        Raises:
+            FiscalValidationError: produção ainda não liberada (nada foi numerado nem enviado).
+        """
+        if config.environment == "producao" and not getattr(
+            settings, "FISCAL_NFE_PRODUCAO_LIBERADA", False
+        ):
+            raise FiscalValidationError("NF-e/NFC-e própria ainda não liberada em produção.")
+
     @classmethod
     def _cliente_do_documento(cls, doc: "FiscalDocument") -> NfeSefazEmissor:
         """Emissor da NF-e/NFC-e já emitida, no ambiente em que ela foi emitida.
@@ -141,6 +155,7 @@ class FiscalService:
             FiscalValidationError: o emissor mudou de ambiente desde a emissão.
         """
         config = doc.config or cls.get_config()
+        cls._exigir_producao_liberada(config)
         if doc.environment != config.environment:
             raise FiscalValidationError(
                 "O emissor mudou de ambiente desde a emissão desta nota."
@@ -668,6 +683,12 @@ class FiscalService:
             http_status=resp.status_code,
             duration_ms=resp.duration_ms,
         )
+        consumida = (resp.data or {}).get("sequencia_consumida")
+        if consumida:  # 573: a sequência já existe na SEFAZ; o texto novo não foi registrado
+            FiscalDocument.objects.filter(pk=doc.pk, cce_count__lt=consumida).update(
+                cce_count=consumida
+            )
+            doc.refresh_from_db(fields=["cce_count"])
         cls._raise_evento(resp)
 
         FiscalDocument.objects.filter(pk=doc.pk).update(cce_count=F("cce_count") + 1)
@@ -1004,6 +1025,7 @@ class FiscalService:
         from apps.fiscal.models import FiscalDocument, FiscalEvent
         from apps.fiscal.services.ref_generator import next_fiscal_ref
 
+        cls._exigir_producao_liberada(config)
         nfce = document_type == FiscalDocument.DocumentType.NFCE
         modelo = "65" if nfce else "55"
         if reaproveitar is not None:
@@ -1081,6 +1103,47 @@ class FiscalService:
             )
         return doc
 
+    @staticmethod
+    def _conferir_faixa_inutilizacao(
+        config: "FiscalConfigModel", modelo: str, serie: str, inicio: int, fim: int
+    ) -> None:
+        """Recusa faixa que queimaria número futuro ou cobriria nota viva.
+
+        Raises:
+            FiscalValidationError: faixa invertida, grande demais, ainda não alcançada pela
+                numeração ou com número de nota autorizada, pendente, cancelada ou denegada.
+        """
+        from apps.fiscal.models import FiscalDocument
+
+        if inicio > fim:
+            raise FiscalValidationError("O número inicial é maior que o final.")
+        if fim - inicio + 1 > 1000:
+            raise FiscalValidationError("A faixa de inutilização é de no máximo 1000 números.")
+        proximo = config.seq_nfce if modelo == "65" else config.seq_nfe
+        if fim >= proximo:
+            raise FiscalValidationError(
+                f"O número {fim} ainda não foi usado (o próximo é o {proximo}); "
+                "inutilizar agora queimaria numeração futura."
+            )
+        viva = (
+            FiscalDocument.objects.filter(
+                config=config,
+                document_type="nfce" if modelo == "65" else "nfe",
+                series=str(serie),
+                number__in=[str(n) for n in range(inicio, fim + 1)],
+            )
+            .filter(
+                Q(status__in=["authorized", "pending", "cancelled"])
+                | Q(ultima_resposta__status="denegado")
+            )
+            .exists()
+        )
+        if viva:
+            raise FiscalValidationError(
+                "A faixa tem número de nota autorizada, pendente, cancelada ou denegada; "
+                "só se inutiliza número que não virou nota."
+            )
+
     @classmethod
     def inutilizar(
         cls,
@@ -1104,6 +1167,8 @@ class FiscalService:
         """
         from apps.fiscal.models import FiscalEvent
 
+        cls._exigir_producao_liberada(config)
+        cls._conferir_faixa_inutilizacao(config, modelo, serie, inicio, fim)
         ano = timezone.now().astimezone(ZoneInfo("America/Manaus")).year
         with cls._make_nfe_client(config, modelo) as client:
             resp = client.inutilizar(serie, inicio, fim, justificativa, ano)

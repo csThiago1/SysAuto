@@ -59,6 +59,13 @@ def test_cadeia_contem_raiz_icp():
     assert shas(certifi.where()) <= bundle
 
 
+def test_cadeia_ca_refaz_o_arquivo_apagado():
+    primeiro = Path(sefaz_am.cadeia_ca())
+    primeiro.unlink()
+    segundo = Path(sefaz_am.cadeia_ca())
+    assert segundo.exists() and segundo.stat().st_size > 0
+
+
 def test_status_servico_le_cstat():
     ret = (
         f'<retConsStatServ xmlns="{NS}" versao="4.00"><tpAmb>2</tpAmb><verAplic>AM</verAplic>'

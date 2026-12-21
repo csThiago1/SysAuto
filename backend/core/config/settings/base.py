@@ -238,6 +238,9 @@ CELERY_TASK_ROUTES = {
 # Só NF-e emitidas a partir desta data viram entrada de compra automática (antes: lançadas à mão)
 FISCAL_ENTRADA_AUTOMATICA_DESDE = date(2026, 12, 18)
 
+# NF-e/NFC-e próprias só falam com a SEFAZ-AM de produção depois de liberadas de propósito
+FISCAL_NFE_PRODUCAO_LIBERADA = config("FISCAL_NFE_PRODUCAO_LIBERADA", default=False, cast=bool)
+
 CELERY_BEAT_SCHEDULE = {
     # Fiscal — notas emitidas contra os CNPJs do grupo (Distribuição DF-e + ADN)
     "fiscal-notas-recebidas": {

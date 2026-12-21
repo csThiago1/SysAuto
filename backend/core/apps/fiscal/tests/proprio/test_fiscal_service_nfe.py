@@ -84,6 +84,12 @@ class EmissorFalso:
 
     def carta_correcao(self, chave: str, texto: str, sequencia: int) -> RespostaEmissor:
         self.chamadas.append(("carta_correcao", (chave, texto, sequencia)))
+        if getattr(self, "cce_573", False):
+            return _ok({"status": "erro_carta_correcao", "sequencia_consumida": sequencia,
+                        "erros": [{"codigo": "CCE_SEQUENCIA_DUPLICADA",
+                                   "mensagem": "Já havia uma carta de correção com essa "
+                                   "sequência registrada na SEFAZ; envie a carta de novo para "
+                                   "registrar este texto."}]}, 422)
         return _ok({"status": "autorizado", "chave_nfe": chave, "sequencia": sequencia,
                     "protocolo": "113260000000099"})
 
@@ -457,3 +463,152 @@ def test_recusa_local_mostra_a_mensagem_do_emissor(config_nfe, os_com_peca, mana
     assert r.status_code == 400
     assert r.json() == {"detail": "Campo cEAN inválido"}
     assert FiscalDocument.objects.count() == 0
+
+
+# ── Trava de produção e guardas da inutilização (revisão final) ─────────────────────
+
+
+@pytest.mark.django_db
+def test_producao_travada_recusa_antes_de_numerar(config_nfe, os_com_peca, emissor, settings):
+    from apps.fiscal.services.fiscal_service import FiscalValidationError
+
+    settings.FISCAL_NFE_PRODUCAO_LIBERADA = False
+    config_nfe.environment = "producao"
+    config_nfe.save(update_fields=["environment"])
+
+    with pytest.raises(FiscalValidationError, match="ainda não liberada em produção"):
+        FiscalService.emit_nfe(os_com_peca, config=config_nfe)
+    with pytest.raises(FiscalValidationError, match="ainda não liberada em produção"):
+        FiscalService.inutilizar(config_nfe, "55", "2", 1, 1, "Numero abandonado por erro")
+
+    config_nfe.refresh_from_db()
+    assert config_nfe.seq_nfe == 7
+    assert emissor.modelos == [] and not FiscalDocument.objects.exists()
+
+
+@pytest.mark.django_db
+def test_producao_liberada_segue(config_nfe, os_com_peca, emissor, agendadas, settings):
+    settings.FISCAL_NFE_PRODUCAO_LIBERADA = True
+    config_nfe.environment = "producao"
+    config_nfe.save(update_fields=["environment"])
+
+    doc = FiscalService.emit_nfe(os_com_peca, config=config_nfe)
+
+    assert doc.status == "authorized" and doc.number == "7"
+
+
+@pytest.mark.django_db
+def test_faturar_em_producao_travada_fatura_sem_nfe(
+    config_nfe, certificado_ativo, os_com_peca, empresa_teste, admin_client, monkeypatch,
+    emissor, agendadas, settings,
+):
+    from apps.service_orders.billing import BillingService
+
+    settings.FISCAL_NFE_PRODUCAO_LIBERADA = False
+    config_nfe.environment = "producao"
+    config_nfe.save(update_fields=["environment"])
+    _fixa_2026(monkeypatch)
+    monkeypatch.setattr(NfseNacionalEmissor, "emit_nfse", lambda self, ref, p: _autorizada())
+    monkeypatch.setattr(NfseNacionalEmissor, "consultar_retencoes", lambda s, m, c: [])
+    os_com_peca.refresh_from_db()
+    os_com_peca.services_total = Decimal("250.00")
+    os_com_peca.save(update_fields=["services_total"])
+    os_com_peca.destinatario = os_com_peca.customer
+    items = BillingService.preview(os_com_peca)["items"]
+
+    result = BillingService.bill(
+        order=os_com_peca, items=items, user=admin_client.handler._force_user
+    )
+
+    assert result["summary"]["receivables_count"] == 2
+    assert any("ainda não liberada em produção" in e for e in result["summary"]["fiscal_errors"])
+    assert not FiscalDocument.objects.filter(document_type="nfe").exists()
+
+
+def _inutilizar(config, inicio: int, fim: int):
+    return FiscalService.inutilizar(config, "55", "2", inicio, fim, "Numero abandonado por erro")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("inicio", "fim", "mensagem"),
+    [
+        (7, 7, "ainda não foi usado"),  # seq_nfe = 7: número futuro
+        (6, 9, "ainda não foi usado"),
+        (5, 3, "inicial é maior"),
+    ],
+)
+def test_inutilizacao_recusa_faixa_invalida(config_nfe, emissor, inicio, fim, mensagem):
+    from apps.fiscal.services.fiscal_service import FiscalValidationError
+
+    with pytest.raises(FiscalValidationError, match=mensagem):
+        _inutilizar(config_nfe, inicio, fim)
+    assert emissor.chamadas == [] and not FiscalEvent.objects.exists()
+
+
+@pytest.mark.django_db
+def test_inutilizacao_recusa_faixa_grande(config_nfe, emissor):
+    from apps.fiscal.services.fiscal_service import FiscalValidationError
+
+    config_nfe.seq_nfe = 5000
+    config_nfe.save(update_fields=["seq_nfe"])
+    with pytest.raises(FiscalValidationError, match="1000"):
+        _inutilizar(config_nfe, 1, 1001)
+    assert emissor.chamadas == []
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("status", ["authorized", "pending", "cancelled"])
+def test_inutilizacao_recusa_numero_de_nota_viva(config_nfe, emissor, status):
+    from apps.fiscal.services.fiscal_service import FiscalValidationError
+
+    FiscalDocument.objects.create(
+        document_type="nfe", status=status, ref=f"r-{status}", config=config_nfe,
+        number="5", series="2", key="1" * 44, environment=config_nfe.environment,
+        manual_reason="teste",
+    )
+    with pytest.raises(FiscalValidationError, match="nota"):
+        _inutilizar(config_nfe, 4, 6)
+    assert emissor.chamadas == [] and not FiscalEvent.objects.exists()
+
+
+@pytest.mark.django_db
+def test_inutilizacao_recusa_numero_de_nota_denegada(config_nfe, emissor):
+    from apps.fiscal.services.fiscal_service import FiscalValidationError
+
+    FiscalDocument.objects.create(
+        document_type="nfe", status="rejected", ref="r-den", config=config_nfe,
+        number="5", series="2", key="1" * 44, environment=config_nfe.environment,
+        manual_reason="teste",
+        ultima_resposta={"status": "denegado"},
+    )
+    with pytest.raises(FiscalValidationError, match="nota"):
+        _inutilizar(config_nfe, 5, 5)
+    assert emissor.chamadas == []
+
+
+@pytest.mark.django_db
+def test_inutilizacao_aceita_faixa_ja_usada_sem_nota_viva(config_nfe, emissor):
+    FiscalDocument.objects.create(
+        document_type="nfe", status="rejected", ref="r-rej", config=config_nfe,
+        number="5", series="2", key="1" * 44, environment=config_nfe.environment,
+        manual_reason="teste",
+    )
+    _inutilizar(config_nfe, 5, 6)
+    assert emissor.chamadas[-1][0] == "inutilizar"
+
+
+@pytest.mark.django_db
+def test_cce_573_consome_a_sequencia_e_avisa_o_usuario(config_nfe, emissor, manager_client):
+    doc = _doc_autorizado(config_nfe, timezone.now())
+    emissor.cce_573 = True
+
+    r = manager_client.post(
+        f"/api/v1/fiscal/documents/{doc.pk}/cce/",
+        {"correcao": "Corrigir o endereço do destinatário"}, format="json",
+    )
+
+    assert r.status_code == 400, r.json()
+    assert "envie a carta de novo" in str(r.json())
+    doc.refresh_from_db()
+    assert doc.cce_count == 1

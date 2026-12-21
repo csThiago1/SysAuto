@@ -1,7 +1,7 @@
 """Endereços, cadeia TLS e chamadas à SEFAZ-AM para NF-e (55) e NFC-e (65)."""
 import logging
+import os
 import tempfile
-from functools import lru_cache
 from pathlib import Path
 
 import certifi
@@ -47,17 +47,21 @@ def url(modelo: str, ambiente: str, servico: str) -> str:
     return f"{URLS[(modelo, ambiente)]}/{SERVICOS[servico][0]}"
 
 
-@lru_cache(maxsize=None)
-def cadeia_ca() -> str:
-    """Caminho de um bundle ``certifi`` + raiz ICP-Brasil v10, criado uma vez por processo."""
-    from cryptography import x509
-    from cryptography.hazmat.primitives import serialization
+_BUNDLE = Path(tempfile.gettempdir()) / f"paddock-cadeia-{os.getpid()}.pem"
 
-    raiz = x509.load_pem_x509_certificate(_RAIZ_ICP.read_bytes())
-    pem = raiz.public_bytes(serialization.Encoding.PEM)
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".pem", prefix="cadeia-") as tmp:
-        tmp.write(Path(certifi.where()).read_bytes() + b"\n" + pem)
-    return tmp.name
+
+def cadeia_ca() -> str:
+    """Caminho de um bundle ``certifi`` + raiz ICP-Brasil v10; refeito se a limpeza do tmp o apagou."""
+    if not _BUNDLE.exists():
+        from cryptography import x509
+        from cryptography.hazmat.primitives import serialization
+
+        raiz = x509.load_pem_x509_certificate(_RAIZ_ICP.read_bytes())
+        pem = raiz.public_bytes(serialization.Encoding.PEM)
+        parcial = _BUNDLE.with_suffix(".tmp")
+        parcial.write_bytes(Path(certifi.where()).read_bytes() + b"\n" + pem)
+        parcial.replace(_BUNDLE)  # atômico: outro worker nunca lê bundle pela metade
+    return str(_BUNDLE)
 
 
 def chamar_sefaz_am(

@@ -80,6 +80,7 @@ X_COND_USO = (
     "emissao ou de saida."
 )
 _NS = {"n": NS_NFE}
+_NS_DS = {"ds": "http://www.w3.org/2000/09/xmldsig#"}
 _MANAUS = ZoneInfo("America/Manaus")
 
 
@@ -248,6 +249,20 @@ class NfeSefazEmissor:
         if not autorizada:
             data.update(_erro(cstat, motivo))
         logger.info("NF-e %s nº %s: cStat %s", self.modelo, data["numero"], cstat)
+        dig_nfe = _t(prot, "n:infProt/n:digVal")
+        dig_xml = etree.fromstring(nfe).findtext(".//ds:DigestValue", namespaces=_NS_DS)
+        if dig_nfe and dig_nfe != dig_xml:
+            logger.error(
+                "NF-e %s nº %s: digVal do protocolo difere do XML guardado; precisa de conferência",
+                self.modelo,
+                data["numero"],
+            )
+            return self._processando(
+                chave,
+                t0,
+                "O protocolo da SEFAZ não confere com o XML guardado; fale com o suporte "
+                "antes de emitir de novo.",
+            )
         try:
             proc = montar_nfe_proc(nfe, prot)
         except NfeXmlInvalido:
@@ -333,15 +348,19 @@ class NfeSefazEmissor:
             consulta = self.consultar(dados.chave)
             return consulta if consulta.status_code != 404 else self._processando(dados.chave, t0)
         if cstat_nfe == "539":
-            logger.warning(
-                "NF-e %s nº %s: número já usado por outra chave", self.modelo, dados.numero
+            # a chave que a SEFAZ cita no motivo (44 dígitos) não é dado pessoal
+            logger.error(
+                "NF-e %s nº %s: número já usado por outra NF-e na SEFAZ: %s",
+                self.modelo,
+                dados.numero,
+                _mascarar(motivo_nfe),
             )
             data = {"status": "erro_autorizacao", "mensagem_sefaz": _mascarar(motivo_nfe)}
             data.update(
                 _erro(
                     "CHAVE_DIFERENTE",
-                    f"O número {dados.numero} da série {dados.serie} já foi usado por outra chave "
-                    "na SEFAZ; inutilize ou renumere antes de emitir.",
+                    f"O número {dados.numero} da série {dados.serie} já está em uso por outra "
+                    "NF-e na SEFAZ. Fale com o suporte.",
                 )
             )
             return _resp(200, data, t0)
@@ -444,7 +463,8 @@ class NfeSefazEmissor:
         erros = validar_xsd(env, xsd)
         if erros:
             logger.error("XSD recusou o evento %s (%d erro(s))", tp, len(erros))
-            return self._recusa(status_erro, f"Evento inválido: {erros[0]}", t0, "XSD"), None, b""
+            msg = _mascarar(f"Evento inválido: {erros[0]}")
+            return self._recusa(status_erro, msg, t0, "XSD"), None, b""
         try:
             ret = self._chamar("evento", env)
         except FalhaTransporte as exc:
@@ -563,13 +583,22 @@ class NfeSefazEmissor:
         )
         if erro is not None:
             return erro
+        if _t(inf_ret, "n:cStat") == "573":  # a sequência já existe: este texto NÃO foi registrado
+            data = {"status": status_erro, "sequencia_consumida": sequencia}
+            data.update(
+                _erro(
+                    "CCE_SEQUENCIA_DUPLICADA",
+                    "Já havia uma carta de correção com essa sequência registrada na SEFAZ; "
+                    "envie a carta de novo para registrar este texto.",
+                )
+            )
+            return _resp(422, data, t0)
         base = f"{self._base(chave)}-110110-{sequencia:02d}"
         data = {
             "status": "autorizado",
             "chave_nfe": chave,
             "sequencia": sequencia,
             "protocolo": _t(inf_ret, "n:nProt"),
-            # 573: a CC-e já estava registrada (retentativa); sem procEvento para guardar
             "caminho_xml_carta_correcao": self._guardar(f"{base}.xml", proc) if proc else "",
             "caminho_pdf_carta_correcao": "",
         }
