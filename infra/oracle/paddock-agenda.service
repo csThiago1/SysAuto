@@ -1,0 +1,20 @@
+# /etc/systemd/system/paddock-agenda.service
+# ponytail: o worker e o beat do Celery não cabem na E2.1.Micro (parados desde 08/2026).
+# Este serviço roda uma vez e sai, disparado pelo paddock-agenda.timer: executa no próprio
+# processo as tarefas do CELERY_BEAT_SCHEDULE que venceram (manifesto, NF-e pendentes,
+# vencidos, despesas recorrentes, retornos, Cilia, FIPE). Sem processo parado na memória.
+[Unit]
+Description=Paddock DS Car — tarefas agendadas (sem Celery)
+After=network-online.target redis.service paddock-api.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=opc
+WorkingDirectory=/opt/paddock
+EnvironmentFile=/opt/paddock/.env
+ExecStart=/opt/paddock/venv/bin/python manage.py rodar_agenda
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=400M
+TimeoutStartSec=50min

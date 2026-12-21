@@ -1,0 +1,12 @@
+# /etc/systemd/system/paddock-agenda.timer
+# A cada 5 min; o comando decide o que venceu pelo horário de cada tarefa (fuso de Manaus).
+# Enquanto uma passada roda, o systemd não começa outra.
+[Unit]
+Description=Paddock DS Car — tarefas agendadas a cada 5 min
+
+[Timer]
+OnCalendar=*:0/5
+Persistent=true
+
+[Install]
+WantedBy=timers.target
