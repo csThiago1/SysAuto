@@ -7,6 +7,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from apps.authentication.views_health import healthz
+from apps.pricing_profile.urls import empresas_urlpatterns
 from apps.service_orders.views.checklist_public import ChecklistConfirmPdfView, ChecklistConfirmView
 
 urlpatterns = [
@@ -64,6 +65,10 @@ urlpatterns = [
         name="swagger-ui",
     ),
 ]
+
+# Empresas do grupo ficam fora da trava do motor de precificação: o cadastro de empresas, as
+# notas recebidas e o financeiro dependem delas em produção.
+urlpatterns += [path("api/v1/pricing/", include(empresas_urlpatterns))]
 
 if settings.REALTIME_ENABLED:
     # Tempo real só em dev local; produção não expõe a rota.
