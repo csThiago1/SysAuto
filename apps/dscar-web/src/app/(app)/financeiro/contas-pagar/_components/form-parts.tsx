@@ -6,9 +6,14 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useAccountSuggestion } from "@/hooks/useAccounting";
-import { usePayableCategories, useCreatePayableCategory, useSuppliers } from "@/hooks/useFinanceiro";
+import {
+  usePayableCategories,
+  useCreatePayableCategory,
+  useSuppliers,
+} from "@/hooks/useFinanceiro";
 import { lerBoleto } from "@/lib/boleto";
 import { Button } from "@/components/ui/button";
+import { BoletoArquivo } from "./boleto-arquivo";
 
 export function FormField({
   label,
@@ -139,11 +144,7 @@ export function CategorySelect({
         >
           Criar
         </Button>
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={() => setAdding(false)}
-        >
+        <Button variant="ghost" type="button" onClick={() => setAdding(false)}>
           Voltar
         </Button>
       </div>
@@ -152,14 +153,18 @@ export function CategorySelect({
   return (
     <NativeSelect
       value={value}
-      onChange={(e) => (e.target.value === "__nova" ? setAdding(true) : onChange(e.target.value))}
+      onChange={(e) =>
+        e.target.value === "__nova" ? setAdding(true) : onChange(e.target.value)
+      }
     >
       <option value="">Sem categoria</option>
-      {(data ?? []).filter((c) => c.is_active).map((c) => (
-        <option key={c.id} value={c.id}>
-          {c.name}
-        </option>
-      ))}
+      {(data ?? [])
+        .filter((c) => c.is_active)
+        .map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
       <option value="__nova">+ nova categoria</option>
     </NativeSelect>
   );
@@ -170,44 +175,65 @@ export function BoletoInput({
   value,
   onChange,
   onRead,
+  docId,
+  onBeneficiario,
 }: {
   value: string;
   onChange: (v: string) => void;
   onRead: (valor: number | null, vencimento: string | null) => void;
+  /** tela de edição: id da conta aberta */
+  docId?: string;
+  /** nome de quem recebe, lido do arquivo do boleto */
+  onBeneficiario?: (nome: string) => void;
 }): React.ReactElement {
+  const aplicar = (texto: string): void => {
+    const b = lerBoleto(texto);
+    if (b) {
+      onChange(b.codigo);
+      onRead(b.valor, b.vencimento);
+    } else onChange(texto);
+  };
   const digits = value.replace(/\D/g, "");
   const lido = digits.length >= 44 ? lerBoleto(value) : null;
   return (
-    <FormField
-      label="Código do boleto"
-      hint={
-        digits.length >= 44 ? (
-          lido ? (
-            <p className="text-xs text-success-400">
-              {lido.arrecadacao ? "Conta de consumo/tributo: código guardado." : "Código confere: valor e vencimento vêm do boleto."}
-            </p>
+    <div className="space-y-2">
+      <FormField
+        label="Código do boleto"
+        hint={
+          digits.length >= 44 ? (
+            lido ? (
+              <p className="text-xs text-success-400">
+                {lido.arrecadacao
+                  ? "Conta de consumo/tributo: código guardado."
+                  : "Código confere: valor e vencimento vêm do boleto."}
+              </p>
+            ) : (
+              <p className="text-xs text-warning-400">
+                Código não confere. Confira os números.
+              </p>
+            )
           ) : (
-            <p className="text-xs text-warning-400">Código não confere. Confira os números.</p>
+            <p className="text-xs text-muted-foreground">
+              Cole ou digite a linha digitável.
+            </p>
           )
-        ) : (
-          <p className="text-xs text-muted-foreground">Cole ou digite a linha digitável.</p>
-        )
-      }
-    >
-      <Input
-        value={value}
-        inputMode="numeric"
-        onChange={(e) => {
-          const next = e.target.value;
-          const b = lerBoleto(next);
-          if (b) {
-            onChange(b.codigo);
-            onRead(b.valor, b.vencimento);
-          } else onChange(next);
+        }
+      >
+        <Input
+          value={value}
+          inputMode="numeric"
+          onChange={(e) => aplicar(e.target.value)}
+          placeholder="00000.00000 00000.000000 00000.000000 0 00000000000000"
+          className="font-mono"
+        />
+      </FormField>
+      <BoletoArquivo
+        docId={docId}
+        onLido={(r) => {
+          if (r.codigo) aplicar(r.codigo);
+          if (r.beneficiario_nome) onBeneficiario?.(r.beneficiario_nome);
         }}
-        placeholder="00000.00000 00000.000000 00000.000000 0 00000000000000"
-        className="font-mono"
       />
-    </FormField>
+    </div>
   );
 }

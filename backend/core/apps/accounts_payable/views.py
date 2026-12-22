@@ -15,7 +15,7 @@ from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
-from rest_framework import filters, status
+from rest_framework import filters, parsers, status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
@@ -25,6 +25,7 @@ from rest_framework.viewsets import ModelViewSet
 from apps.accounting.services.account_suggestion_service import remember as remember_account
 from apps.authentication.permissions import IsConsultantOrAbove, IsManagerOrAbove
 
+from . import boleto
 from .filters import PayableDocumentFilter
 from .models import DocumentStatus, PayableCategory, PayableDocument
 from .serializers import (
@@ -425,6 +426,62 @@ class PayableDocumentViewSet(ModelViewSet):
             user=request.user,
         )
         return Response(PayableDocumentSerializer(self.get_object()).data)
+
+    @extend_schema(request=OpenApiTypes.BINARY, responses=OpenApiTypes.OBJECT)
+    @action(
+        methods=["post"],
+        detail=False,
+        url_path="read-boleto",
+        parser_classes=[parsers.MultiPartParser],
+    )
+    def read_boleto(self, request: Request) -> Response:
+        """
+        Le o boleto de um PDF ou foto e aponta a conta em aberto a que ele pertence.
+
+        POST /accounts-payable/documents/read-boleto/  multipart: file
+        Nao grava nada: devolve o codigo conferido, o beneficiario impresso, a conta que ja
+        tem este codigo (se houver) e as contas em aberto sem boleto que podem ser dele.
+        """
+        arquivo = request.FILES.get("file")
+        if arquivo is None or arquivo.content_type not in boleto.TIPOS_ACEITOS:
+            return Response(
+                {"detail": "Envie o boleto em PDF ou foto (JPG/PNG)."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if arquivo.size > boleto.TAMANHO_MAXIMO:
+            return Response(
+                {"detail": "Arquivo grande demais (limite de 4 MB)."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            impresso = boleto.transcrever(arquivo.read(), arquivo.content_type)
+        except boleto.LeituraIndisponivel as exc:
+            logger.error("Leitura de boleto por arquivo falhou: %s", exc)
+            return Response(
+                {"detail": "Não consegui ler o arquivo agora. Digite ou cole o código."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        lido = boleto.ler_codigo(impresso["linha_digitavel"])
+        contas = boleto.contas_do_boleto(lido, impresso["beneficiario_cnpj"])
+        candidatas = PayableDocumentListSerializer(contas["candidatas"], many=True).data
+        for item, doc in zip(candidatas, contas["candidatas"]):
+            item["beneficiario_confere"] = contas["confere"][doc.id]
+        return Response(
+            {
+                "codigo": lido.codigo if lido else impresso["linha_digitavel"],
+                "valido": lido is not None,
+                "valor": str(lido.valor) if lido and lido.valor else None,
+                "vencimento": lido.vencimento if lido else None,
+                "beneficiario_nome": impresso["beneficiario_nome"],
+                "beneficiario_cnpj": impresso["beneficiario_cnpj"],
+                "ja_lancado": (
+                    PayableDocumentListSerializer(contas["ja_lancado"]).data
+                    if contas["ja_lancado"]
+                    else None
+                ),
+                "candidatas": candidatas,
+            }
+        )
 
 
 class PayableCategoryViewSet(ModelViewSet):

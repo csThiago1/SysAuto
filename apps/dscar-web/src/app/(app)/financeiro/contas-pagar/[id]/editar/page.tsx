@@ -66,6 +66,7 @@ function EditForm({ doc }: { doc: PayableDocument }): React.ReactElement {
         <BoletoInput
           value={f.barcode}
           onChange={set("barcode")}
+          docId={doc.id}
           onRead={(valor, venc) => {
             if (valor !== null) set("amount")(valor.toFixed(2));
             if (venc) set("due_date")(venc);
