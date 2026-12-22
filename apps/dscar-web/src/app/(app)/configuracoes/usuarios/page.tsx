@@ -210,7 +210,7 @@ export default function UsuariosPage() {
     <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
       {/* Header */}
       <PageHeader
-        title="Usuarios"
+        title="Usuários"
         description="Gerencie acessos, convites e permissoes dos usuarios do sistema."
         actions={
           <Button onClick={() => setInviteOpen(true)}>

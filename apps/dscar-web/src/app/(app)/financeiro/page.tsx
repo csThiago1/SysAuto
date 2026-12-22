@@ -70,10 +70,10 @@ export default function FinanceiroDashboardPage(): React.ReactElement {
         {/* Vencidos + Notas */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { label: "A Receber Vencidos", count: data?.ar_vencidos.count, total: data?.ar_vencidos.total, badge: "warning" as const },
-            { label: "A Pagar Vencidos", count: data?.ap_vencidos.count, total: data?.ap_vencidos.total, badge: "destructive" as const },
-            { label: "Notas Emitidas", count: data?.notas_emitidas.total_count, total: data?.notas_emitidas.total_value, badge: "default" as const },
-            { label: "Notas Recebidas", count: data?.notas_recebidas.count, total: data?.notas_recebidas.total, badge: "default" as const },
+            { label: "A Receber Vencidos", count: data?.ar_vencidos.count, total: data?.ar_vencidos.total, tone: "bg-warning-500/10 text-warning-400 border border-warning-500/20" },
+            { label: "A Pagar Vencidos", count: data?.ap_vencidos.count, total: data?.ap_vencidos.total, tone: "bg-error-500/10 text-error-400 border border-error-500/20" },
+            { label: "Notas Emitidas", count: data?.notas_emitidas.total_count, total: data?.notas_emitidas.total_value, tone: "bg-primary/10 text-primary border border-primary/20" },
+            { label: "Notas Recebidas", count: data?.notas_recebidas.count, total: data?.notas_recebidas.total, tone: "bg-primary/10 text-primary border border-primary/20" },
           ].map((c) => (
             <div key={c.label} className="rounded-md bg-muted/50 shadow-card p-4">
               <p className="text-xs text-muted-foreground font-medium">{c.label}</p>
@@ -81,7 +81,7 @@ export default function FinanceiroDashboardPage(): React.ReactElement {
                 <>
                   <p className="text-xl font-bold text-foreground mt-0.5 tabular-nums">{formatCurrency(c.total)}</p>
                   {(c.count ?? 0) > 0 && (
-                    <Badge variant={c.badge} className="mt-2">{c.count} título{(c.count ?? 0) !== 1 ? "s" : ""}</Badge>
+                    <Badge variant="outline" className={`mt-2 ${c.tone}`}>{c.count} título{(c.count ?? 0) !== 1 ? "s" : ""}</Badge>
                   )}
                 </>
               )}
@@ -90,18 +90,40 @@ export default function FinanceiroDashboardPage(): React.ReactElement {
         </div>
 
         {/* Cash flow 4 weeks */}
-        <div className="rounded-md bg-muted/50 shadow-card p-5">
+        <div className="rounded-md bg-muted/50 shadow-card p-3 md:p-5">
           <h2 className="text-sm font-semibold text-foreground mb-4">Fluxo de Caixa — 4 Semanas</h2>
           {isLoading ? (
             <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
           ) : data?.fluxo_caixa_30d?.length ? (
-            <div className="overflow-x-auto">
+            <>
+            <div className="md:hidden space-y-2">
+              {data.fluxo_caixa_30d.map((r) => (
+                <div key={r.semana} className="rounded-[11px] bg-muted/50 px-3 py-2.5">
+                  <p className="text-xs font-semibold text-foreground tabular-nums">
+                    S{r.semana} · {formatDate(r.inicio)} a {formatDate(r.fim)}
+                  </p>
+                  <dl className="mt-1.5 grid grid-cols-3 gap-2">
+                    {[
+                      { label: "Entradas", value: r.entradas, color: "text-success-400" },
+                      { label: "Saídas", value: r.saidas, color: "text-error-400" },
+                      { label: "Saldo", value: r.saldo, color: "font-semibold text-foreground" },
+                    ].map((v) => (
+                      <div key={v.label} className="min-w-0">
+                        <dt className="text-[11px] text-muted-foreground">{v.label}</dt>
+                        <dd className={`font-mono text-xs tabular-nums ${v.color}`}>{formatCurrency(v.value)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
               <Table>
                 <TableHeader><TableRow>
                   <TableHead>Semana</TableHead>
-                  <TableHead>Periodo</TableHead>
+                  <TableHead>Período</TableHead>
                   <TableHead className="text-right">Entradas</TableHead>
-                  <TableHead className="text-right">Saidas</TableHead>
+                  <TableHead className="text-right">Saídas</TableHead>
                   <TableHead className="text-right">Saldo</TableHead>
                 </TableRow></TableHeader>
                 <TableBody>{data.fluxo_caixa_30d.map((r) => (
@@ -115,7 +137,8 @@ export default function FinanceiroDashboardPage(): React.ReactElement {
                 ))}</TableBody>
               </Table>
             </div>
-          ) : <p className="text-sm text-muted-foreground">Sem dados para o periodo.</p>}
+            </>
+          ) : <p className="text-sm text-muted-foreground">Sem dados para o período.</p>}
         </div>
 
         {/* Aging AR + AP */}

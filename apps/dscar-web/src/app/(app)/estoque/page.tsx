@@ -1,6 +1,7 @@
 "use client"
 
 import { PageHeader } from "@/components/ui/page-header"
+import { KpiStrip } from "@/components/ui/kpi-strip"
 import {
   Package,
   Warehouse,
@@ -121,52 +122,14 @@ export default function EstoquePage() {
         description="Controle de armazéns, peças, insumos e movimentações."
       />
 
-      {/* 4 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Peças Disponíveis */}
-        <div className="bg-muted/50 border border-border rounded-lg p-5">
-          <div className="label-mono mb-2">PEÇAS DISPONÍVEIS</div>
-          <div className="text-3xl font-bold text-foreground font-mono">
-            {stats?.pecas_disponiveis ?? "—"}
-          </div>
-          <div className="text-xs text-muted-foreground mt-1">em estoque</div>
-        </div>
-
-        {/* Valor em Estoque */}
-        <div className="bg-muted/50 border border-border rounded-lg p-5">
-          <div className="label-mono mb-2">VALOR EM ESTOQUE</div>
-          <div className="text-3xl font-bold text-foreground font-mono">
-            {stats ? formatCompactCurrency(stats.valor_em_estoque) : "—"}
-          </div>
-          <div className="text-xs text-muted-foreground mt-1">custo NF</div>
-        </div>
-
-        {/* Reservadas p/ OS */}
-        <div className="bg-muted/50 border border-border rounded-lg p-5">
-          <div className="label-mono mb-2">RESERVADAS P/ OS</div>
-          <div
-            className={`text-3xl font-bold font-mono ${
-              reservadas > 0 ? "text-warning-400" : "text-foreground"
-            }`}
-          >
-            {stats ? reservadas : "—"}
-          </div>
-          <div className="text-xs text-muted-foreground mt-1">aguardando consumo</div>
-        </div>
-
-        {/* Aprovações Pendentes */}
-        <div className="bg-muted/50 border border-border rounded-lg p-5">
-          <div className="label-mono mb-2">APROVAÇÕES PENDENTES</div>
-          <div
-            className={`text-3xl font-bold font-mono ${
-              pendentes > 0 ? "text-error-400" : "text-foreground"
-            }`}
-          >
-            {stats ? pendentes : "—"}
-          </div>
-          <div className="text-xs text-muted-foreground mt-1">perdas aguardando</div>
-        </div>
-      </div>
+      <KpiStrip
+        items={[
+          { label: "Peças disponíveis", value: stats ? String(stats.pecas_disponiveis) : "—", icon: <Package className="h-3.5 w-3.5" />, iconClass: "bg-muted text-muted-foreground" },
+          { label: "Valor em estoque (custo NF)", value: stats ? formatCompactCurrency(stats.valor_em_estoque) : "—", icon: <Layers className="h-3.5 w-3.5" />, iconClass: "bg-muted text-muted-foreground" },
+          { label: "Reservadas p/ OS", value: stats ? String(reservadas) : "—", icon: <ClipboardList className="h-3.5 w-3.5" />, iconClass: "bg-warning-500/10 text-warning-400", valueClass: reservadas > 0 ? "text-warning-400" : undefined },
+          { label: "Aprovações pendentes", value: stats ? String(pendentes) : "—", icon: <FileText className="h-3.5 w-3.5" />, iconClass: "bg-error-500/10 text-error-400", valueClass: pendentes > 0 ? "text-error-400" : undefined },
+        ]}
+      />
 
       {/* Section divider */}
       <div className="section-divider">SUBMÓDULOS</div>

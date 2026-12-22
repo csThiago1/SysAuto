@@ -7,6 +7,7 @@
 import React from "react";
 import Link from "next/link";
 import type { Route } from "next";
+import { Plus } from "lucide-react";
 import { useEmployees } from "@/hooks";
 import { useDebounce } from "@/hooks";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -44,7 +45,7 @@ export default function ColaboradoresPage(): React.ReactElement {
           description={`${data?.count ?? "—"} colaborador${(data?.count ?? 0) !== 1 ? "es" : ""}`}
           actions={
             <Button asChild>
-              <Link href={"/rh/colaboradores/novo" as Route}>+ Admitir</Link>
+              <Link href={"/rh/colaboradores/novo" as Route}><Plus className="h-4 w-4" />Admitir</Link>
             </Button>
           }
         />

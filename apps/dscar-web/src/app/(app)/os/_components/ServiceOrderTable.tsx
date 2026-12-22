@@ -185,7 +185,7 @@ export function ServiceOrderTable({ orders, ordering, onOrderingChange }: Servic
             <TableHead className={cn("w-[130px] label-mono text-muted-foreground", sortableClass)} onClick={() => toggleSort("entry_date")}>
               DATAS<SortIcon field="entry_date" ordering={ordering} />
             </TableHead>
-            <TableHead className="w-[50px] label-mono text-muted-foreground">$</TableHead>
+            <TableHead className="w-[50px] label-mono text-muted-foreground"><span className="sr-only">Faturamento</span></TableHead>
             <TableHead className="w-[50px]"></TableHead>
           </TableRow>
         </TableHeader>

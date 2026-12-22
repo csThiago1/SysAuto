@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/ui/page-header"
 import { NativeSelect } from "@/components/ui/native-select";
 import { useState } from "react"
-import { Plus } from "lucide-react"
+import { CheckCircle2, CircleDollarSign, FilePen, Plus, Send } from "lucide-react"
+import { KpiStrip } from "@/components/ui/kpi-strip"
 import Link from "next/link"
 import type { Route } from "next"
 import { useOrcamentos } from "@/hooks/useQuotes"
@@ -43,20 +44,14 @@ export default function OrcamentosPage() {
         }
       />
 
-      {/* KPI cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[
-          { label: "Rascunhos",  value: rascunhos,  color: "text-muted-foreground" },
-          { label: "Enviados",   value: enviados,   color: "text-info-400" },
-          { label: "Aprovados",  value: aprovados,  color: "text-success-400" },
-          { label: "Volume",     value: formatBRL(totalValue), color: "text-warning-400" },
-        ].map((kpi) => (
-          <div key={kpi.label} className="rounded-lg border border-border bg-muted/50 p-4">
-            <p className="text-xs text-muted-foreground">{kpi.label}</p>
-            <p className={`text-xl font-semibold mt-1 ${kpi.color}`}>{kpi.value}</p>
-          </div>
-        ))}
-      </div>
+      <KpiStrip
+        items={[
+          { label: "Rascunhos", value: String(rascunhos), icon: <FilePen className="h-3.5 w-3.5" />, iconClass: "bg-muted text-muted-foreground" },
+          { label: "Enviados", value: String(enviados), icon: <Send className="h-3.5 w-3.5" />, iconClass: "bg-info-500/10 text-info-400" },
+          { label: "Aprovados", value: String(aprovados), icon: <CheckCircle2 className="h-3.5 w-3.5" />, iconClass: "bg-success-500/10 text-success-400" },
+          { label: "Volume", value: formatBRL(totalValue), icon: <CircleDollarSign className="h-3.5 w-3.5" />, iconClass: "bg-warning-500/10 text-warning-400" },
+        ]}
+      />
 
       {/* Filtros */}
       <div className="flex items-center gap-3">

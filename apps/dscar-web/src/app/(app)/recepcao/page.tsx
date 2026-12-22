@@ -217,7 +217,7 @@ export default function RecepcaoPage(): React.ReactElement {
         </Button>
       )}
 
-      <div className="flex gap-2">
+      <div className="flex gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-2 max-md:bg-background max-md:px-2 max-md:py-2">
         {step > 0 && (
           <Button
             type="button"

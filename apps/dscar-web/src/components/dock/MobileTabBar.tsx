@@ -23,7 +23,7 @@ import {
 import { AccountSheetBlock } from "./DockActions";
 import { Placar } from "./Placar";
 import { AreaSwitcher } from "./AreaSwitcher";
-import { sectionsForArea } from "./areas";
+import { sectionsForArea , areaOfPath } from "./areas";
 import { useActiveArea } from "./useActiveArea";
 import { cn } from "@/lib/utils";
 
@@ -82,6 +82,8 @@ export function MobileTabBar(): React.ReactElement {
 
   const fabVisible =
     level >= ROLE_HIERARCHY.CONSULTANT &&
+    // fora da oficina ele cobria valores de listas (Contas a Pagar) sem ter relação com a tela
+    (areaOfPath(pathname) === "oficina" || pathname === "/dashboard") &&
     !FAB_HIDDEN_SUBPATHS.some((p) => pathname.includes(p));
 
   function go(item: NavItem) {

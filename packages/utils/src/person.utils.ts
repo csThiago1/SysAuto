@@ -52,12 +52,12 @@ export const PERSON_KIND_LABEL: Record<PersonKind, string> = {
 // ─── Classes Tailwind por role ─────────────────────────────────────────────────
 
 export const PERSON_ROLE_BADGE: Record<PersonRole, string> = {
-  CLIENT:   "bg-blue-50 text-blue-700 border-blue-200",
-  INSURER:  "bg-purple-50 text-purple-700 border-purple-200",
-  BROKER:   "bg-amber-50 text-amber-700 border-amber-200",
-  EMPLOYEE: "bg-green-50 text-green-700 border-green-200",
-  SUPPLIER: "bg-orange-50 text-orange-700 border-orange-200",
-  EXPERT:   "bg-cyan-50 text-cyan-700 border-cyan-200",
+  CLIENT:   "bg-info-500/10 text-info-400 border-info-500/20",
+  INSURER:  "bg-purple-500/10 text-purple-400 border-purple-500/20",
+  BROKER:   "bg-warning-500/10 text-warning-400 border-warning-500/20",
+  EMPLOYEE: "bg-success-500/10 text-success-400 border-success-500/20",
+  SUPPLIER: "bg-orange-500/10 text-orange-400 border-orange-500/20",
+  EXPERT:   "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
 } as const;
 
 // ─── Choices de Funcionário ───────────────────────────────────────────────────

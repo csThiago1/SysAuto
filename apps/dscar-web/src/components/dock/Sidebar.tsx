@@ -153,7 +153,7 @@ export function Sidebar(): React.ReactElement {
 
       {/* Fora da rolagem do menu: dentro dela, aparecia cortado pela metade. */}
       <AreaSwitcher area={area} areas={areas} className="border-b border-border px-2 py-3" />
-      <nav aria-label="Módulos" className="flex-1 space-y-0.5 overflow-y-auto p-3">
+      <nav aria-label="Módulos" className="flex-1 space-y-0.5 overflow-y-auto p-3 pb-8 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]">
         {items.map((i) => (
           <Item key={i.id} item={i} pathname={pathname} counts={counts} />
         ))}

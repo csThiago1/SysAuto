@@ -11,7 +11,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import React from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { PlusCircle, TrendingDown, AlertCircle, CheckCircle2, Clock } from "lucide-react";
+import { PlusCircle, TrendingDown, AlertCircle, CheckCircle2, Clock, SlidersHorizontal } from "lucide-react";
 import {
   usePayableDocuments,
   usePayableSummary,
@@ -107,6 +107,10 @@ export default function ContasPagarPage(): React.ReactElement {
   const [dueDateGte, setDueDateGte] = React.useState("");
   const [dueDateLte, setDueDateLte] = React.useState("");
   const [empresa, setEmpresa] = React.useState("");
+  // celular: os filtros secundários ficam recolhidos
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const activeFilters = [status, category, origin, empresa, review, !month && (dueDateGte || dueDateLte)]
+    .filter(Boolean).length;
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -426,89 +430,111 @@ export default function ContasPagarPage(): React.ReactElement {
               setDueDateGte("");
               setDueDateLte("");
             }}
-            className="w-auto capitalize"
+            className="w-auto"
             wrapperClassName="w-auto"
             aria-label="Mês do vencimento"
           >
             <option value="">Todos os meses</option>
             {monthOptions(today).map((m) => (
               <option key={m.value} value={m.value}>
-                {m.label}
+                {m.label.charAt(0).toUpperCase() + m.label.slice(1)}
               </option>
             ))}
           </NativeSelect>
+          <Button
+            type="button"
+            variant="outline"
+            className={cn("md:hidden", activeFilters > 0 && "border-primary/40 bg-primary/10 text-primary")}
+            aria-expanded={filtersOpen}
+            aria-controls="filtros-contas-pagar"
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            Filtros
+            {activeFilters > 0 && (
+              <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+                {activeFilters}
+              </span>
+            )}
+          </Button>
           <Input
             placeholder="Buscar fornecedor, descrição ou nº..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-60 max-md:min-w-0 max-md:flex-1"
+            className="w-60 max-md:min-w-0 max-md:basis-full"
           />
-          <NativeSelect
-            value={status}
-            onChange={(e) => setStatus(e.target.value as FilterStatus)}
-            className="w-auto"
-            wrapperClassName="w-auto"
-            aria-label="Status"
+          {/* md:contents: no desktop os controles continuam na mesma linha dos demais */}
+          <div
+            id="filtros-contas-pagar"
+            className={cn("w-full flex-wrap gap-2 md:contents", filtersOpen ? "flex" : "hidden")}
           >
-            <option value="">Todos os status</option>
-            {STATUS_OPTIONS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </NativeSelect>
-          <NativeSelect
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="w-auto"
-            wrapperClassName="w-auto"
-            aria-label="Categoria"
-          >
-            <option value="">Todas as categorias</option>
-            {(categories ?? []).filter((c) => c.is_active).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </NativeSelect>
-          <NativeSelect
-            value={origin}
-            onChange={(e) => setOrigin(e.target.value as FilterOrigin)}
-            className="w-auto"
-            wrapperClassName="w-auto"
-            aria-label="Origem"
-          >
-            <option value="">Todas as origens</option>
-            {ORIGIN_OPTIONS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </NativeSelect>
-          <EmpresaSelect value={empresa} onChange={setEmpresa} emptyLabel="Todos os CNPJs" />
-          <label className="flex cursor-pointer items-center gap-2 px-1 text-xs text-muted-foreground">
-            <Checkbox checked={review} onCheckedChange={(v) => setReview(v === true)} />
-            Só para conferir
-          </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="whitespace-nowrap text-xs text-muted-foreground">Venc. de</span>
-            <DateField
-              className="w-40"
-              value={dueDateGte}
-              onChange={(v) => {
-                setDueDateGte(v);
-                if (v) setMonth("");
-              }}
-            />
-            <span className="whitespace-nowrap text-xs text-muted-foreground">até</span>
-            <DateField
-              className="w-40"
-              value={dueDateLte}
-              onChange={(v) => {
-                setDueDateLte(v);
-                if (v) setMonth("");
-              }}
-            />
+            <NativeSelect
+              value={status}
+              onChange={(e) => setStatus(e.target.value as FilterStatus)}
+              className="w-auto"
+              wrapperClassName="w-auto"
+              aria-label="Status"
+            >
+              <option value="">Todos os status</option>
+              {STATUS_OPTIONS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </NativeSelect>
+            <NativeSelect
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="w-auto"
+              wrapperClassName="w-auto"
+              aria-label="Categoria"
+            >
+              <option value="">Todas as categorias</option>
+              {(categories ?? []).filter((c) => c.is_active).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </NativeSelect>
+            <NativeSelect
+              value={origin}
+              onChange={(e) => setOrigin(e.target.value as FilterOrigin)}
+              className="w-auto"
+              wrapperClassName="w-auto"
+              aria-label="Origem"
+            >
+              <option value="">Todas as origens</option>
+              {ORIGIN_OPTIONS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </NativeSelect>
+            <EmpresaSelect value={empresa} onChange={setEmpresa} emptyLabel="Todos os CNPJs" />
+            <label className="flex cursor-pointer items-center gap-2 px-1 text-xs text-muted-foreground">
+              <Checkbox checked={review} onCheckedChange={(v) => setReview(v === true)} />
+              Só para conferir
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="whitespace-nowrap text-xs text-muted-foreground">Venc. de</span>
+              <DateField
+                className="w-40"
+                value={dueDateGte}
+                onChange={(v) => {
+                  setDueDateGte(v);
+                  if (v) setMonth("");
+                }}
+              />
+              <span className="whitespace-nowrap text-xs text-muted-foreground">até</span>
+              <DateField
+                className="w-40"
+                value={dueDateLte}
+                onChange={(v) => {
+                  setDueDateLte(v);
+                  if (v) setMonth("");
+                }}
+              />
+            </div>
           </div>
         </div>
 

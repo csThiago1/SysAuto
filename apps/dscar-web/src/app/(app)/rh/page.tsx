@@ -15,10 +15,11 @@ import {
   Palmtree,
   FileWarning,
   ArrowRight,
+  Plus,
 } from "lucide-react";
 import { useEmployees } from "@/hooks";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { StatCard } from "@/app/(app)/dashboard/_components/StatCard";
+import { KpiStrip } from "@/components/ui/kpi-strip";
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/ui/page-header"
 
@@ -51,42 +52,20 @@ export default function RHDashboardPage(): React.ReactElement {
           description="Gestão de colaboradores, ponto, metas e folha"
           actions={
             <Button asChild>
-              <Link href={"/rh/colaboradores/novo" as Route}>+ Admitir colaborador</Link>
+              <Link href={"/rh/colaboradores/novo" as Route}><Plus className="h-4 w-4" />Admitir colaborador</Link>
             </Button>
           }
         />
 
         {/* Headcount stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {isLoading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <StatCard.Skeleton key={i} />
-            ))
-          ) : (
-            <>
-              <StatCard
-                label="Headcount total"
-                value={totalHeadcount}
-                icon={<Users className="h-5 w-5 text-primary" />}
-              />
-              <StatCard
-                label="Ativos"
-                value={totalActive}
-                icon={<UserCheck className="h-5 w-5 text-success-400" />}
-              />
-              <StatCard
-                label="Afastados"
-                value={totalLeave}
-                icon={<UserMinus className="h-5 w-5 text-warning-400" />}
-              />
-              <StatCard
-                label="Férias"
-                value={totalVacation}
-                icon={<Palmtree className="h-5 w-5 text-muted-foreground" />}
-              />
-            </>
-          )}
-        </div>
+        <KpiStrip
+          items={[
+            { label: "Headcount total", value: isLoading ? "—" : String(totalHeadcount), icon: <Users className="h-3.5 w-3.5" />, iconClass: "bg-muted text-muted-foreground" },
+            { label: "Ativos", value: isLoading ? "—" : String(totalActive), icon: <UserCheck className="h-3.5 w-3.5" />, iconClass: "bg-success-500/10 text-success-400" },
+            { label: "Afastados", value: isLoading ? "—" : String(totalLeave), icon: <UserMinus className="h-3.5 w-3.5" />, iconClass: "bg-warning-500/10 text-warning-400" },
+            { label: "Férias", value: isLoading ? "—" : String(totalVacation), icon: <Palmtree className="h-3.5 w-3.5" />, iconClass: "bg-info-500/10 text-info-400" },
+          ]}
+        />
 
         {/* Quick links */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

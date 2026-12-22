@@ -146,7 +146,18 @@ export function Cadastros(): React.ReactElement {
       </div>
 
       {/* Content */}
-      {isLoading && <TableSkeleton columns={5} />}
+      {isLoading && (
+        <>
+          <div className="hidden md:block">
+            <TableSkeleton columns={5} />
+          </div>
+          <div className="space-y-2 md:hidden">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-[84px] w-full rounded-[11px]" />
+            ))}
+          </div>
+        </>
+      )}
 
       {isError && (
         <EmptyState 

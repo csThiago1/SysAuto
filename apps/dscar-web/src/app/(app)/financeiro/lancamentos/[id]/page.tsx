@@ -187,7 +187,7 @@ export default function LancamentoDetailPage(): React.ReactElement {
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Periodo Fiscal</dt>
+              <dt className="text-muted-foreground">Período Fiscal</dt>
               <dd className="font-medium text-foreground mt-0.5">
                 {entry.fiscal_period_label}
               </dd>

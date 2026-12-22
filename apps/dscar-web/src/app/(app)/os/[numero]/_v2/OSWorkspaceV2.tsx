@@ -245,17 +245,17 @@ export function OSWorkspaceV2({ order }: OSWorkspaceV2Props) {
 
           <div className="flex min-w-0 flex-1 items-stretch">
             <h1
-              className="page-title flex shrink-0 flex-col justify-center bg-primary py-2 pl-3 pr-6 text-primary-foreground [clip-path:polygon(0_0,100%_0,calc(100%-14px)_100%,0_100%)]"
+              className="page-title flex shrink-0 flex-col justify-center bg-primary py-1.5 pl-2.5 pr-5 text-primary-foreground md:py-2 md:pl-3 md:pr-6 [clip-path:polygon(0_0,100%_0,calc(100%-14px)_100%,0_100%)]"
               aria-label={`OS ${order.number}`}
             >
               <span className="text-[11px] font-semibold uppercase leading-none tracking-[0.12em] opacity-90">OS</span>
-              <span className="font-cond text-[40px] font-extrabold leading-[0.9] tabular-nums">{order.number}</span>
+              <span className="font-cond text-[28px] font-extrabold leading-[0.9] tabular-nums md:text-[40px]">{order.number}</span>
             </h1>
 
-            <div className="flex min-w-0 flex-col justify-center gap-1 px-4 py-2">
+            <div className="flex min-w-0 flex-col justify-center gap-1 px-3 py-2 md:px-4">
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                 {order.plate && <PlacaMercosul plate={order.plate} size="md" />}
-                <span className="truncate font-cond text-[24px] font-bold uppercase leading-none tracking-[0.01em]">
+                <span className="min-w-0 font-cond text-[18px] font-bold uppercase leading-none tracking-[0.01em] md:truncate md:text-[24px]">
                   {vehicle || "Veículo sem modelo"}
                 </span>
               </div>

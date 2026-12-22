@@ -262,11 +262,11 @@ export default function ComprasPage() {
           <TableHeader>
             <TableRow className="border-border">
               <TableHead className="py-3">OS</TableHead>
-              <TableHead className="py-3">Veiculo</TableHead>
+              <TableHead className="py-3">Veículo</TableHead>
               <TableHead className="py-3">Tipo</TableHead>
-              <TableHead className="py-3">Pecas</TableHead>
+              <TableHead className="py-3">Peças</TableHead>
               <TableHead className="py-3">Status</TableHead>
-              <TableHead className="py-3">Acao</TableHead>
+              <TableHead className="py-3">Ação</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
