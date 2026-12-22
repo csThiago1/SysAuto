@@ -44,6 +44,11 @@ class EmpresaViewSet(PermissionsByActionMixin, viewsets.ModelViewSet):
     write_permission = IsAdminOrAbove
     read_permission = IsManagerOrAbove
 
+    def perform_destroy(self, instance: Empresa) -> None:
+        """Desativa em vez de apagar: títulos, notas e orçamentos apontam para a empresa."""
+        instance.is_active = False
+        instance.save(update_fields=["is_active", "updated_at"])
+
 
 class SegmentoVeicularViewSet(PermissionsByActionMixin, viewsets.ModelViewSet):
     """CRUD de Segmentos Veiculares."""
