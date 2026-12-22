@@ -9,7 +9,7 @@
  */
 import { defaultCache } from "@serwist/next/worker"
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist"
-import { NetworkFirst, Serwist } from "serwist"
+import { NetworkFirst, NetworkOnly, Serwist } from "serwist"
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -19,12 +19,25 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope
 
+// Último segmento de rota que devolve arquivo (…/pdf/, …/xml/, …/download/ etc.)
+const ARQUIVO = /\/(pdf|xml|danfe|danfse|download|xlsx|zip|csv)\/?$/
+
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: [
+    {
+      // Arquivos (PDF, XML, download): só rede. O PDF gerado na hora passa dos 10s do
+      // NetworkFirst no celular/VM lenta e caía num cache vazio ("no-response"); e nota
+      // fiscal com CPF não deve ficar guardada no cache do navegador.
+      matcher: ({ url, request }) =>
+        request.method === "GET" &&
+        url.pathname.startsWith("/api/proxy/") &&
+        ARQUIVO.test(url.pathname),
+      handler: new NetworkOnly(),
+    },
     {
       // GETs da API: rede primeiro, cache como rede de segurança offline
       matcher: ({ url, request }) =>
