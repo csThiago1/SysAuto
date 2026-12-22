@@ -14,5 +14,6 @@ ALLOWED_HOSTS = [
     "147.15.19.48",
 ]
 
-# Produção: empresa só com certificado recebe as notas reais (Distribuição DF-e e ADN)
+# Produção: as notas recebidas são as reais (Distribuição DF-e, ADN e manifestação)
 FISCAL_AMBIENTE_PADRAO = config("FISCAL_AMBIENTE_PADRAO", default="producao")
+assert FISCAL_AMBIENTE_PADRAO in ("homologacao", "producao"), FISCAL_AMBIENTE_PADRAO

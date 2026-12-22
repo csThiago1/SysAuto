@@ -366,8 +366,10 @@ def test_destinatarios_inclui_empresa_so_com_certificado(
     fiscal_config, certificado_ativo, settings
 ):
     settings.FISCAL_AMBIENTE_PADRAO = "producao"
-    assert [(c.cnpj, c.environment, c.pk is not None) for c in manifesto.destinatarios()] == [
-        (fiscal_config.cnpj, fiscal_config.environment, True)  # com emissor, vale o dele
+    assert fiscal_config.environment == "homologacao"
+    # emissor de homologação não desvia o recebimento do ambiente padrão
+    assert [(c.cnpj, c.environment, c.pk) for c in manifesto.destinatarios()] == [
+        (fiscal_config.cnpj, "producao", None)
     ]
     fiscal_config.is_active = False
     fiscal_config.save(update_fields=["is_active"])

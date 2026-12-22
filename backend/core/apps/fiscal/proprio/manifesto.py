@@ -400,24 +400,29 @@ def importar_entrada(nota: NotaRecebida, dados: DadosNFe) -> NFeEntrada | None:
 def destinatarios(cnpj: str | None = None) -> list[FiscalConfigModel]:
     """CNPJs do grupo que recebem notas: emissores ativos e empresas com certificado ativo.
 
-    Receber nota não exige emissor: a empresa só com certificado entra como um
-    ``FiscalConfigModel`` não salvo, com o CNPJ e o ``FISCAL_AMBIENTE_PADRAO`` (o manifesto
-    só lê ``cnpj`` e ``environment``). Com emissor, vale o ambiente dele.
+    Receber nota não exige emissor. Cada CNPJ vira um ``FiscalConfigModel`` não salvo, no
+    ``FISCAL_AMBIENTE_PADRAO`` (o manifesto só lê ``cnpj`` e ``environment``). O ambiente do
+    emissor não conta: um emissor de homologação criado em produção não pode desviar o
+    recebimento das notas reais.
 
     Args:
         cnpj: Só este CNPJ; ``None`` = todos.
     """
     from apps.fiscal.models import CertificadoDigital
 
-    por_cnpj = {c.cnpj: c for c in FiscalConfigModel.objects.filter(is_active=True)}
-    com_certificado = CertificadoDigital.objects.filter(
-        ativo=True, empresa__is_active=True
-    ).values_list("empresa__cnpj", flat=True)
-    for c in com_certificado:
-        por_cnpj.setdefault(
-            c, FiscalConfigModel(cnpj=c, environment=settings.FISCAL_AMBIENTE_PADRAO)
+    cnpjs = set(
+        FiscalConfigModel.objects.filter(is_active=True).values_list("cnpj", flat=True)
+    ) | set(
+        CertificadoDigital.objects.filter(ativo=True, empresa__is_active=True).values_list(
+            "empresa__cnpj", flat=True
         )
-    return [por_cnpj[c] for c in sorted(por_cnpj) if not cnpj or c == cnpj]
+    )
+    ambiente = settings.FISCAL_AMBIENTE_PADRAO
+    return [
+        FiscalConfigModel(cnpj=c, environment=ambiente)
+        for c in sorted(cnpjs)
+        if not cnpj or c == cnpj
+    ]
 
 
 def sincronizar_empresas(cnpj: str | None = None) -> list["ResultadoSincronizacao"]:
