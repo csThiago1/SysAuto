@@ -213,8 +213,9 @@ def test_assinatura_usa_c14n_inclusiva_de_verdade(pfx_teste):
     root = etree.fromstring(assinar(xml, "ID1", cert, "sha1", "inclusiva"))
     inf = root.xpath("//*[local-name()='infEvento']")[0]
     digest = base64.b64decode(root.xpath("//d:DigestValue", namespaces={"d": DS})[0].text)
-    incl = etree.tostring(inf, method="c14n", exclusive=False)
-    excl = etree.tostring(inf, method="c14n", exclusive=True)
+    isolado = etree.fromstring(etree.tostring(inf, with_tail=False))  # lxml erra dentro da árvore
+    incl = etree.tostring(isolado, method="c14n", exclusive=False)
+    excl = etree.tostring(isolado, method="c14n", exclusive=True)
     assert b'xmlns:x="urn:y"' in incl and incl != excl
     assert digest == hashlib.sha1(incl).digest() != hashlib.sha1(excl).digest()
 

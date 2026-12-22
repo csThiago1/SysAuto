@@ -104,6 +104,13 @@ def test_dps_assinada_valida_no_xsd_1_02(pfx_teste, payload_particular):
     _verificar(out, cert, hashes.SHA1, hashlib.sha1)
 
 
+def _c14n_ref(el: etree._Element, exclusiva: bool = False) -> bytes:
+    """C14N de referência: o elemento isolado (o lxml erra o inclusivo dentro da árvore)."""
+    return etree.tostring(
+        etree.fromstring(etree.tostring(el, with_tail=False)), method="c14n", exclusive=exclusiva
+    )
+
+
 C14N_INCL = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315"
 C14N_EXCL = "http://www.w3.org/2001/10/xml-exc-c14n#"
 XML_EVENTO = (
@@ -122,11 +129,11 @@ def test_c14n_inclusiva_marca_algoritmo(pfx_teste):
     # digest e assinatura conferem sobre o C14N inclusivo
     alvo = root.find("{*}infEvento")
     digest = base64.b64decode(info.find(f"{{{DS}}}Reference/{{{DS}}}DigestValue").text)
-    assert digest == hashlib.sha1(etree.tostring(alvo, method="c14n", exclusive=False)).digest()
+    assert digest == hashlib.sha1(_c14n_ref(alvo)).digest()
     valor = base64.b64decode(root[-1].find(f"{{{DS}}}SignatureValue").text)
     cert.certificate.public_key().verify(
         valor,
-        etree.tostring(info, method="c14n", exclusive=False),
+        _c14n_ref(info),
         padding.PKCS1v15(),
         hashes.SHA1(),
     )
@@ -137,3 +144,18 @@ def test_padrao_continua_exclusivo(pfx_teste):
     root = etree.fromstring(assinar(XML, "DPS1", cert))
     info = root[-1].find(f"{{{DS}}}SignedInfo")
     assert info.find(f"{{{DS}}}CanonicalizationMethod").get("Algorithm") == C14N_EXCL
+
+
+def test_c14n_inclusiva_sem_xmlns_vazio_nos_netos(pfx_teste):
+    """Regressão do 297/202: o digest é o do infEvento canônico de verdade, montado à parte."""
+    cert = carregar_pfx(*pfx_teste)
+    ns = "http://www.portalfiscal.inf.br/nfe"
+    inf = f'<infEvento Id="ID1"><detEvento versao="1.00"><descEvento>C</descEvento></detEvento></infEvento>'
+    xml = f'<envEvento xmlns="{ns}"><evento versao="1.00">{inf}</evento></envEvento>'.encode()
+    root = etree.fromstring(assinar(xml, "ID1", cert, c14n="inclusiva"))
+    esperado = (
+        f'<infEvento xmlns="{ns}" Id="ID1"><detEvento versao="1.00">'
+        f"<descEvento>C</descEvento></detEvento></infEvento>"
+    ).encode()
+    digest = base64.b64decode(root.find(f".//{{{DS}}}DigestValue").text)
+    assert digest == hashlib.sha1(esperado).digest()

@@ -40,7 +40,10 @@ _ALGORITMOS = {
 
 
 def _c14n(el: etree._Element, exclusiva: bool = True) -> bytes:
-    return etree.tostring(el, method="c14n", exclusive=exclusiva, with_comments=False)
+    # O C14N inclusivo do lxml num elemento dentro da árvore põe um xmlns="" falso nos netos
+    # (SEFAZ-AM 202, AN de produção 297). Isolado, os namespaces herdados vêm declarados nele.
+    isolado = etree.fromstring(etree.tostring(el, with_tail=False))
+    return etree.tostring(isolado, method="c14n", exclusive=exclusiva, with_comments=False)
 
 
 def _sub(pai: etree._Element, nome: str, texto: str | None = None, **attrs: str):

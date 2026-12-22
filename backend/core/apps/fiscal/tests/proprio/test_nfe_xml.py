@@ -257,11 +257,15 @@ def test_assinatura_inclusiva_no_infnfe(config_nfe, pfx_teste) -> None:
     assert info.find("ds:CanonicalizationMethod", NS).get("Algorithm") == inclusiva
     assert info.find("ds:Reference", NS).get("URI") == f"#NFe{dados.chave}"
     digest = info.findtext("ds:Reference/ds:DigestValue", namespaces=NS)
-    c14n = etree.tostring(inf, method="c14n", exclusive=False, with_comments=False)
+    def isolado(el: etree._Element) -> bytes:  # o lxml erra o C14N inclusivo dentro da árvore
+        return etree.tostring(etree.fromstring(etree.tostring(el, with_tail=False)), method="c14n")
+
+    c14n = isolado(inf)
+    assert b'xmlns=""' not in c14n
     assert base64.b64decode(digest) == hashlib.sha1(c14n).digest()
     cert.certificate.public_key().verify(
         base64.b64decode(sig.findtext("ds:SignatureValue", namespaces=NS)),
-        etree.tostring(info, method="c14n", exclusive=False),
+        isolado(info),
         padding.PKCS1v15(),
         hashes.SHA1(),
     )
