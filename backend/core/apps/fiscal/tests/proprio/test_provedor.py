@@ -872,7 +872,7 @@ def test_cancel_vai_a_rede_sem_transacao_aberta(config_propria, monkeypatch):
 
 @pytest.mark.django_db
 def test_cancel_recusado_grava_os_eventos_e_levanta(config_propria, monkeypatch):
-    from apps.fiscal.exceptions import EmissorValidationError
+    from apps.fiscal.exceptions import FiscalValidationError
 
     doc = _autorizada_para_cancelar(config_propria, "ref-canc-recusa")
     monkeypatch.setattr(
@@ -884,7 +884,7 @@ def test_cancel_recusado_grava_os_eventos_e_levanta(config_propria, monkeypatch)
             duration_ms=1,
         ),
     )
-    with pytest.raises(EmissorValidationError):
+    with pytest.raises(FiscalValidationError, match="^Nao$"):
         FiscalService.cancel(doc, "Cancelamento de teste com justificativa")
     doc.refresh_from_db()
     assert doc.status == "authorized"

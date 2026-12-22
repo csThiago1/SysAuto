@@ -28,6 +28,7 @@ import { useFiscalDocuments, useCancelFiscalDoc, useSendFiscalEmail, useSubstitu
 import { usePermission } from "@/hooks/usePermission"
 import type { FiscalDocumentList } from "@/hooks/useFiscal"
 import { cn } from "@/lib/utils"
+import { ApiError } from "@/lib/api"
 import { explainSefazError } from "@/lib/sefaz-errors"
 import { SectionLabel } from "@/components/ui/section-label"
 import { KpiStrip, type KpiItem } from "@/components/ui/kpi-strip"
@@ -848,8 +849,8 @@ export default function FiscalDocumentosPage() {
     try {
       await cancelMutation.mutateAsync({ id, justificativa })
       toast.success("Documento cancelado.")
-    } catch {
-      toast.error("Erro ao cancelar documento.")
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : "Erro ao cancelar documento.")
     }
   }
 

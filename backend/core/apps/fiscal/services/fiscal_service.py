@@ -609,7 +609,7 @@ class FiscalService:
         Raises:
             FiscalInvalidStatus: documento não está em status=authorized.
             FiscalValidationError: justificativa muito curta ou cancelamento recusado.
-            EmissorServerError: erro 5xx do emissor.
+            EmissorError: sem resposta do fisco (5xx/503) ou falha de autenticação.
         """
         from apps.fiscal.models import FiscalDocument, FiscalEvent
 
@@ -674,6 +674,11 @@ class FiscalService:
                                         "caminho_pdf", "caminho_xml_cancelamento"])
 
         if nfse:
+            sc = resp.status_code
+            if 400 <= sc < 500 and sc not in (401, 403, 429):
+                # recusa da Receita: vira mensagem ao usuário, como a recusa da SEFAZ na NF-e
+                mensagem = _mascarar(str(cls._primeiro_erro(resp).get("mensagem", "")))
+                raise FiscalValidationError(mensagem or "A Receita recusou o cancelamento.")
             cls._raise_for_http(resp)
         else:
             cls._raise_evento(resp)

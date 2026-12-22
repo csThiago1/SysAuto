@@ -713,7 +713,11 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
         if not IsManagerOrAbove().has_permission(request, self):
             return Response(status=status.HTTP_403_FORBIDDEN)
 
-        from apps.fiscal.exceptions import FiscalInvalidStatus, FiscalValidationError
+        from apps.fiscal.exceptions import (
+            EmissorError,
+            FiscalInvalidStatus,
+            FiscalValidationError,
+        )
         from apps.fiscal.services.fiscal_service import FiscalService
 
         doc = self.get_object()
@@ -725,6 +729,12 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         except FiscalValidationError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except EmissorError as exc:
+            logger.error("destroy: erro do emissor ao cancelar doc %s: %s", doc.pk, type(exc).__name__)
+            return Response(
+                {"detail": "Sem resposta da Receita/SEFAZ. Tente novamente."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
         except Exception as exc:
             logger.error("FiscalDocumentViewSet.destroy: erro ao cancelar doc %s: %s", doc.pk, exc)
             return Response(
