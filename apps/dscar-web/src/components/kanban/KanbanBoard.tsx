@@ -24,6 +24,7 @@ import {
 } from "@paddock/utils";
 import { apiFetch, ApiError } from "@/lib/api";
 import { TransitionWizard } from "@/components/transition-wizard";
+import { Button } from "@/components/ui/button";
 import { ScrollFade } from "@/components/ui/scroll-fade";
 import { KanbanColumn, KanbanColumnSkeleton } from "./KanbanColumn";
 import { KanbanCardOverlay } from "./KanbanCard";
@@ -256,6 +257,9 @@ export function KanbanBoard({
     ) as ServiceOrderStatus[],
   })).filter((g) => g.statuses.length > 0);
 
+  const phaseCount = (statuses: ServiceOrderStatus[]): number =>
+    statuses.reduce((n, s) => n + (groupedOrders[s]?.length ?? 0), 0);
+
   const jumpToPhase = (groupId: string) => {
     document
       .getElementById(`kanban-phase-${groupId}`)
@@ -269,31 +273,29 @@ export function KanbanBoard({
       onDragEnd={handleDragEnd}
     >
       {/* Pular pra fase — 17 colunas cabem mal em telas estreitas, sem isso é rolar às cegas */}
-      <ScrollFade className="mb-2 shrink-0">
-        <div className="flex gap-1.5 pb-0.5">
+      <ScrollFade className="mb-3 shrink-0">
+        <div className="flex gap-1 pb-0.5">
           {visiblePhaseGroups.map((group) => (
-            <button
+            <Button
               key={group.id}
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => jumpToPhase(group.id)}
-              className="shrink-0 whitespace-nowrap rounded-md border border-border bg-muted/30 px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="shrink-0"
             >
               {group.label}
-            </button>
+              <span className="font-mono text-muted-foreground">{phaseCount(group.statuses)}</span>
+            </Button>
           ))}
         </div>
       </ScrollFade>
 
-      <div className="flex gap-4 overflow-x-auto pb-4 min-h-0 flex-1 items-start">
+      <div className="flex min-h-0 flex-1 items-start gap-8 overflow-x-auto pb-4">
         {visiblePhaseGroups.map((group) => (
-          <div key={group.id} id={`kanban-phase-${group.id}`} className="flex flex-col shrink-0">
-            {/* Phase group header */}
-            <div
-              className={`rounded-t-lg px-3 py-1.5 text-xs font-semibold uppercase tracking-wide ${group.headerClass}`}
-            >
-              {group.label}
-            </div>
-            {/* Columns in this group */}
+          <div key={group.id} id={`kanban-phase-${group.id}`} className="flex shrink-0 flex-col">
+            {/* Fase: título com régua, sem faixa colorida nem caixa em volta das colunas */}
+            <div className="section-divider mb-3 text-[15px]">{group.label}</div>
             <div className="flex gap-3">
               {group.statuses.map((status) => (
                 <KanbanColumn

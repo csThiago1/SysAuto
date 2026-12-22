@@ -1,162 +1,132 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-08-10T00:00:00.000Z",
+  "generatedAt": "2026-12-22T00:00:00.000Z",
   "title": "Design System: DS Car ERP",
   "extensions": {
     "colorMeta": {
       "primary": {
         "role": "primary",
-        "displayName": "Roxo Paddock",
-        "canonical": "hsl(288 68% 48%)",
+        "displayName": "Vermelho DS Car",
+        "canonical": "hsl(2 97% 46%)",
         "tonalRamp": [
-          "hsl(288 68% 15%)",
-          "hsl(288 68% 24%)",
-          "hsl(288 68% 32%)",
-          "hsl(288 68% 40%)",
-          "hsl(288 68% 48%)",
-          "hsl(288 60% 62%)",
-          "hsl(288 55% 76%)",
-          "hsl(288 50% 92%)"
-        ]
-      },
-      "primary-light": {
-        "role": "primary",
-        "displayName": "Roxo Paddock Profundo",
-        "canonical": "hsl(288 55% 36%)",
-        "tonalRamp": [
-          "hsl(288 55% 15%)",
-          "hsl(288 55% 22%)",
-          "hsl(288 55% 29%)",
-          "hsl(288 55% 36%)",
-          "hsl(288 55% 47%)",
-          "hsl(288 50% 62%)",
-          "hsl(288 45% 78%)",
-          "hsl(288 40% 93%)"
+          "#470707",
+          "#831717",
+          "#9e1313",
+          "#c50b02",
+          "#ea0e03",
+          "#f63c3c",
+          "#ffa0a0",
+          "#fff1f1"
         ]
       },
       "surface-base": {
         "role": "neutral",
-        "displayName": "Piche",
-        "canonical": "hsl(0 0% 4%)",
+        "displayName": "Preto de Pista",
+        "canonical": "hsl(0 0% 2%)",
         "tonalRamp": [
-          "hsl(0 0% 4%)",
-          "hsl(0 0% 7%)",
-          "hsl(0 0% 8%)",
-          "hsl(0 0% 14%)",
-          "hsl(0 0% 18%)",
-          "hsl(0 0% 40%)",
-          "hsl(0 0% 55%)",
-          "hsl(0 0% 95%)"
+          "hsl(0 0% 2%)",
+          "hsl(0 0% 6%)",
+          "hsl(0 0% 9%)",
+          "hsl(0 0% 13%)",
+          "hsl(0 0% 19%)",
+          "hsl(0 0% 35%)",
+          "hsl(0 0% 69%)",
+          "hsl(0 0% 91%)"
         ]
       },
       "surface-card": {
         "role": "neutral",
         "displayName": "Chapa",
-        "canonical": "hsl(0 0% 7%)",
+        "canonical": "hsl(0 0% 6%)",
         "tonalRamp": [
-          "hsl(0 0% 4%)",
-          "hsl(0 0% 7%)",
-          "hsl(0 0% 10%)",
-          "hsl(0 0% 14%)",
-          "hsl(0 0% 18%)",
-          "hsl(0 0% 26%)",
-          "hsl(0 0% 55%)",
-          "hsl(0 0% 95%)"
+          "hsl(0 0% 2%)",
+          "hsl(0 0% 6%)",
+          "hsl(0 0% 9%)",
+          "hsl(0 0% 13%)",
+          "hsl(0 0% 19%)",
+          "hsl(0 0% 35%)",
+          "hsl(0 0% 69%)",
+          "hsl(0 0% 91%)"
         ]
       },
       "surface-raised": {
         "role": "neutral",
         "displayName": "Chapa Erguida",
-        "canonical": "hsl(0 0% 8%)",
+        "canonical": "hsl(0 0% 9%)",
         "tonalRamp": [
-          "hsl(0 0% 5%)",
-          "hsl(0 0% 8%)",
-          "hsl(0 0% 12%)",
-          "hsl(0 0% 16%)",
-          "hsl(0 0% 20%)",
-          "hsl(0 0% 30%)",
-          "hsl(0 0% 58%)",
-          "hsl(0 0% 95%)"
+          "hsl(0 0% 4%)",
+          "hsl(0 0% 9%)",
+          "hsl(0 0% 13%)",
+          "hsl(0 0% 19%)",
+          "hsl(0 0% 26%)",
+          "hsl(0 0% 40%)",
+          "hsl(0 0% 69%)",
+          "hsl(0 0% 91%)"
         ]
       },
       "surface-inset": {
         "role": "neutral",
         "displayName": "Rebaixo",
-        "canonical": "hsl(0 0% 14%)",
+        "canonical": "hsl(0 0% 13%)",
         "tonalRamp": [
           "hsl(0 0% 6%)",
-          "hsl(0 0% 10%)",
-          "hsl(0 0% 14%)",
-          "hsl(0 0% 18%)",
-          "hsl(0 0% 24%)",
-          "hsl(0 0% 36%)",
-          "hsl(0 0% 60%)",
-          "hsl(0 0% 95%)"
-        ]
-      },
-      "ink": {
-        "role": "neutral",
-        "displayName": "Giz",
-        "canonical": "hsl(0 0% 95%)",
-        "tonalRamp": [
-          "hsl(0 0% 18%)",
-          "hsl(0 0% 30%)",
-          "hsl(0 0% 42%)",
-          "hsl(0 0% 55%)",
-          "hsl(0 0% 68%)",
-          "hsl(0 0% 80%)",
-          "hsl(0 0% 88%)",
-          "hsl(0 0% 95%)"
-        ]
-      },
-      "ink-muted": {
-        "role": "neutral",
-        "displayName": "Grafite",
-        "canonical": "hsl(0 0% 55%)",
-        "tonalRamp": [
-          "hsl(0 0% 14%)",
-          "hsl(0 0% 24%)",
-          "hsl(0 0% 34%)",
-          "hsl(0 0% 45%)",
-          "hsl(0 0% 55%)",
-          "hsl(0 0% 68%)",
-          "hsl(0 0% 82%)",
-          "hsl(0 0% 94%)"
+          "hsl(0 0% 9%)",
+          "hsl(0 0% 13%)",
+          "hsl(0 0% 19%)",
+          "hsl(0 0% 26%)",
+          "hsl(0 0% 40%)",
+          "hsl(0 0% 69%)",
+          "hsl(0 0% 91%)"
         ]
       },
       "rule": {
         "role": "neutral",
-        "displayName": "Régua",
-        "canonical": "hsl(0 0% 18%)",
+        "displayName": "Grafite",
+        "canonical": "hsl(0 0% 19%)",
         "tonalRamp": [
-          "hsl(0 0% 8%)",
+          "hsl(0 0% 9%)",
           "hsl(0 0% 13%)",
-          "hsl(0 0% 18%)",
-          "hsl(0 0% 24%)",
-          "hsl(0 0% 32%)",
-          "hsl(0 0% 45%)",
-          "hsl(0 0% 65%)",
-          "hsl(0 0% 90%)"
+          "hsl(0 0% 19%)",
+          "hsl(0 0% 26%)",
+          "hsl(0 0% 35%)",
+          "hsl(0 0% 50%)",
+          "hsl(0 0% 69%)",
+          "hsl(0 0% 91%)"
         ]
       },
-      "steel": {
-        "role": "tertiary",
-        "displayName": "Aço Escovado",
-        "canonical": "hsl(207 14% 38%)",
+      "ink": {
+        "role": "neutral",
+        "displayName": "Gelo",
+        "canonical": "hsl(0 0% 91%)",
         "tonalRamp": [
-          "#2b3038",
-          "#424c55",
-          "#4c5862",
-          "#5a6876",
-          "#6e7f8e",
-          "#8796a5",
-          "#cbd2da",
-          "#f8f9fa"
+          "hsl(0 0% 19%)",
+          "hsl(0 0% 30%)",
+          "hsl(0 0% 42%)",
+          "hsl(0 0% 55%)",
+          "hsl(0 0% 69%)",
+          "hsl(0 0% 80%)",
+          "hsl(0 0% 91%)",
+          "hsl(0 0% 97%)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Alumínio",
+        "canonical": "hsl(0 0% 69%)",
+        "tonalRamp": [
+          "hsl(0 0% 13%)",
+          "hsl(0 0% 24%)",
+          "hsl(0 0% 35%)",
+          "hsl(0 0% 47%)",
+          "hsl(0 0% 58%)",
+          "hsl(0 0% 69%)",
+          "hsl(0 0% 82%)",
+          "hsl(0 0% 94%)"
         ]
       },
       "success": {
         "role": "secondary",
-        "displayName": "Verde Motor",
+        "displayName": "Verde",
         "canonical": "#22c55e",
         "tonalRamp": [
           "#052e16",
@@ -186,7 +156,7 @@
       },
       "error": {
         "role": "secondary",
-        "displayName": "Vermelho Alerta",
+        "displayName": "Vermelho de Erro",
         "canonical": "#ff2424",
         "tonalRamp": [
           "#4c0000",
@@ -201,7 +171,7 @@
       },
       "info": {
         "role": "secondary",
-        "displayName": "Azul Diagnóstico",
+        "displayName": "Azul",
         "canonical": "#3b82f6",
         "tonalRamp": [
           "#172554",
@@ -216,7 +186,7 @@
       },
       "approval": {
         "role": "tertiary",
-        "displayName": "Roxo Aprovação",
+        "displayName": "Roxo",
         "canonical": "#a855f7",
         "tonalRamp": [
           "#3b0764",
@@ -229,174 +199,164 @@
           "#faf5ff"
         ]
       },
-      "destructive": {
-        "role": "secondary",
-        "displayName": "Vermelho Destrutivo",
-        "canonical": "hsl(0 80% 40%)",
-        "tonalRamp": [
-          "hsl(0 80% 12%)",
-          "hsl(0 80% 20%)",
-          "hsl(0 80% 28%)",
-          "hsl(0 80% 34%)",
-          "hsl(0 80% 40%)",
-          "hsl(0 70% 55%)",
-          "hsl(0 65% 74%)",
-          "hsl(0 60% 94%)"
-        ]
-      },
       "paper": {
         "role": "neutral",
-        "displayName": "Papel",
-        "canonical": "hsl(21 28% 92%)",
+        "displayName": "Gelo (tema claro)",
+        "canonical": "hsl(0 0% 91%)",
         "tonalRamp": [
-          "hsl(21 28% 20%)",
-          "hsl(21 28% 34%)",
-          "hsl(21 28% 48%)",
-          "hsl(21 28% 62%)",
-          "hsl(21 28% 76%)",
-          "hsl(21 28% 85%)",
-          "hsl(21 28% 92%)",
-          "hsl(21 28% 97%)"
+          "hsl(0 0% 6%)",
+          "hsl(0 0% 35%)",
+          "hsl(0 0% 60%)",
+          "hsl(0 0% 80%)",
+          "hsl(0 0% 86%)",
+          "hsl(0 0% 91%)",
+          "hsl(0 0% 94%)",
+          "hsl(0 0% 100%)"
+        ]
+      },
+      "paper-card": {
+        "role": "neutral",
+        "displayName": "Papel Branco",
+        "canonical": "hsl(0 0% 100%)",
+        "tonalRamp": [
+          "hsl(0 0% 6%)",
+          "hsl(0 0% 35%)",
+          "hsl(0 0% 60%)",
+          "hsl(0 0% 80%)",
+          "hsl(0 0% 86%)",
+          "hsl(0 0% 91%)",
+          "hsl(0 0% 94%)",
+          "hsl(0 0% 100%)"
         ]
       },
       "paper-ink": {
         "role": "neutral",
-        "displayName": "Tinta Ferrogálica",
-        "canonical": "hsl(240 27% 18%)",
+        "displayName": "Preto",
+        "canonical": "hsl(0 0% 6%)",
         "tonalRamp": [
-          "hsl(240 27% 10%)",
-          "hsl(240 27% 18%)",
-          "hsl(240 27% 27%)",
-          "hsl(240 20% 40%)",
-          "hsl(240 14% 55%)",
-          "hsl(240 10% 70%)",
-          "hsl(240 8% 84%)",
-          "hsl(240 8% 95%)"
-        ]
-      },
-      "primary-auth": {
-        "role": "primary",
-        "displayName": "Vermelho DS Car (login)",
-        "canonical": "hsl(0 82% 42%)",
-        "tonalRamp": [
-          "hsl(0 82% 14%)",
-          "hsl(0 82% 22%)",
-          "hsl(0 82% 30%)",
-          "hsl(0 82% 36%)",
-          "hsl(0 82% 42%)",
-          "hsl(0 72% 56%)",
-          "hsl(0 66% 74%)",
-          "hsl(0 60% 94%)"
+          "hsl(0 0% 6%)",
+          "hsl(0 0% 15%)",
+          "hsl(0 0% 25%)",
+          "hsl(0 0% 35%)",
+          "hsl(0 0% 50%)",
+          "hsl(0 0% 65%)",
+          "hsl(0 0% 80%)",
+          "hsl(0 0% 94%)"
         ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Título de página. Uma única ocorrência por tela."
+        "purpose": "Título de página, classe .page-title. Condensada 700 em caixa alta, 34px no desktop e 28px no celular. Uma ocorrência por tela."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Título de seção dentro de uma página."
+        "purpose": "Título de seção com régua, classe .section-divider. Condensada 700 em caixa alta, 18px."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Título de card."
+        "purpose": "Título de card e de bloco. Outfit 600, 14px."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Corpo padrão do ERP a 14px. A densidade de formulário é deliberada — não subir para 16px."
+        "purpose": "Corpo padrão. Outfit 400, 14px. No celular os campos sobem para 16px para o teclado não dar zoom."
       },
       "label": {
-        "displayName": "Label mono",
-        "purpose": "Eyebrow de seção, label de campo e unidade. Mono 10px uppercase com tracking 0.14em, cor Grafite."
-      },
-      "plate": {
-        "displayName": "Placa",
-        "purpose": "Placa de veículo em Rajdhani 700. Identificador que o pátio usa para falar — nunca dissolver no corpo do texto."
+        "displayName": "Label",
+        "purpose": "Rótulo de campo e cabeçalho de coluna, classe .label-mono. Outfit 600, 12px, caixa alta, tracking 0.06em, cor Alumínio. O nome ficou por compatibilidade: não é monoespaçado."
       },
       "metric": {
         "displayName": "Métrica",
-        "purpose": "Valor de KPI, dinheiro e quantidade. Mono com tabular-nums para varredura vertical."
+        "purpose": "Valor de KPI, dinheiro, quantidade, data. Condensada 600 com tabular-nums."
+      },
+      "plate": {
+        "displayName": "Placa",
+        "purpose": "Placa de veículo em Rajdhani 700 com tracking 0.08em, via .text-plate ou atributo data-plate."
       }
     },
     "shadows": [
       {
         "name": "card",
-        "value": "0 1px 3px 0 rgba(0,0,0,0.08), 0 1px 2px -1px rgba(0,0,0,0.05)",
-        "purpose": "Repouso de card. Quase imperceptível no tema escuro — é o piso, não um efeito."
+        "value": "0 1px 2px 0 hsl(var(--shadow-color) / calc(var(--shadow-alpha) * 0.55)), 0 2px 6px -1px hsl(var(--shadow-color) / calc(var(--shadow-alpha) * 0.7))",
+        "purpose": "Repouso de card. Quase invisível no escuro."
       },
       {
         "name": "card-hover",
-        "value": "0 4px 12px 0 rgba(0,0,0,0.12), 0 2px 4px -2px rgba(0,0,0,0.08)",
-        "purpose": "Resposta a hover em card clicável."
+        "value": "0 2px 4px 0 hsl(var(--shadow-color) / calc(var(--shadow-alpha) * 0.6)), 0 8px 20px -4px hsl(var(--shadow-color) / var(--shadow-alpha))",
+        "purpose": "Resposta de card clicável."
       },
       {
         "name": "dropdown",
         "value": "0 8px 24px -4px rgba(0,0,0,0.14), 0 4px 8px -4px rgba(0,0,0,0.10)",
-        "purpose": "Menu e popover — elementos que realmente sobrepõem e podem ser fechados."
-      },
-      {
-        "name": "sidebar",
-        "value": "4px 0 16px 0 rgba(0,0,0,0.18)",
-        "purpose": "Overlay de navegação no mobile."
+        "purpose": "Menu, popover e toast, coisas que de fato sobrepõem."
       },
       {
         "name": "kanban",
         "value": "0 2px 8px 0 rgba(0,0,0,0.10)",
-        "purpose": "Card do board em repouso."
+        "purpose": "Card do quadro em repouso."
       },
       {
         "name": "kanban-drag",
         "value": "0 8px 24px 0 rgba(0,0,0,0.20)",
-        "purpose": "Card do board sendo arrastado. A única sombra dramática do sistema; comunica 'isto está na sua mão'."
+        "purpose": "Card do quadro na mão. O salto entre kanban e kanban-drag é a única sombra dramática do sistema."
       }
     ],
     "motion": [
       {
         "name": "duration-fast",
         "value": "100ms",
-        "purpose": "Micro-resposta: mudança de cor, troca de estado de botão."
+        "purpose": "Token transitionDuration.fast do Tailwind."
       },
       {
         "name": "duration-normal",
         "value": "200ms",
-        "purpose": "Padrão para transição de estado e entrada de drawer."
+        "purpose": "Token transitionDuration.normal do Tailwind."
       },
       {
         "name": "duration-slow",
         "value": "300ms",
-        "purpose": "Transição de superfície maior."
+        "purpose": "Token transitionDuration.slow do Tailwind."
       },
       {
         "name": "card-in",
         "value": "250ms ease-out (opacity 0→1, translateY 8px→0)",
-        "purpose": "Entrada de card na lista mobile, com stagger de 40ms nos 5 primeiros e saturação em 200ms a partir do 6º."
+        "purpose": "Entrada de card na lista do celular, com stagger de 40ms nos cinco primeiros e 200ms do sexto em diante."
       },
       {
         "name": "section-in",
         "value": "150ms ease-out (opacity 0→1, translateY 4px→0)",
-        "purpose": "Troca de seção no workspace."
+        "purpose": "Troca de seção do workspace da OS."
       },
       {
         "name": "slide-in-left",
-        "value": "200ms ease-out (translateX -100%→0)",
-        "purpose": "Entrada de drawer e sidebar overlay."
+        "value": "200ms ease-out (translateX -100%→0, opacity 0→1)",
+        "purpose": "Entrada de drawer."
+      },
+      {
+        "name": "fade-in",
+        "value": "150ms ease-in (opacity 0→1, translateX -8px→0)",
+        "purpose": "Entrada curta de elemento."
       },
       {
         "name": "pulse-slow",
         "value": "4s ease-in-out infinite (opacity 1→0.4→1)",
-        "purpose": "Ponto de status vivo. Lento o bastante para não distrair numa tabela densa."
+        "purpose": "Ponto de status."
       },
       {
         "name": "pulse-red",
         "value": "1.5s ease-in-out infinite (opacity 1→0.5→1)",
-        "purpose": "Alerta ativo que exige atenção agora."
+        "purpose": "Alerta ativo."
+      },
+      {
+        "name": "press",
+        "value": "transform: scale(0.98) em :active",
+        "purpose": "Resposta de toque de todo Button."
       },
       {
         "name": "reduced-motion-fallback",
         "value": "fade-in-only 150ms ease-out",
-        "purpose": "Degradação obrigatória sob prefers-reduced-motion: reduce. Toda animação nova precisa deste caminho."
+        "purpose": "prefers-reduced-motion degrada card-in e section-in para fade. Toda animação nova precisa desse caminho."
       }
     ],
     "breakpoints": [
@@ -427,175 +387,174 @@
       "name": "Botão Primário",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Ação primária da tela. Uma por superfície — é onde o roxo Paddock aparece.",
-      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Nova OS</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 8px 16px; border-radius: 6px; border: 1px solid hsl(288 68% 48%); background: hsl(288 68% 48%); color: #fff; font-family: Montserrat, ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color 200ms, background-color 200ms, border-color 200ms, transform 200ms; } .ds-btn-primary:hover { background: hsl(288 68% 48% / 0.9); } .ds-btn-primary:active { background: hsl(288 68% 48% / 0.8); transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(0 0% 4%), 0 0 0 4px hsl(288 68% 48%); }"
+      "description": "Variante default do Button: faixa vermelha inclinada com texto branco. Uma por contexto. A faixa é um ::before inclinado, para o anel de foco continuar retangular.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M12 5v14\"/></svg>Nova OS</button>",
+      "css": ".ds-btn-primary { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 8px 16px; border-radius: 2px; font-family: var(--font-outfit, 'Outfit'), ui-sans-serif, system-ui, sans-serif; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), transform 150ms cubic-bezier(0.4, 0, 0.2, 1); border: 0; background: transparent; color: hsl(var(--primary-foreground)); } .ds-btn-primary::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skew(-12deg); border-radius: 2px; background: hsl(var(--primary)); transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-primary:hover::before { background: hsl(var(--primary) / 0.9); } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:active::before { background: hsl(var(--primary) / 0.8); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); } .ds-btn-primary:disabled { opacity: 0.5; pointer-events: none; } @media (max-width: 767px) { .ds-btn-primary { min-height: 44px; } }"
     },
     {
       "name": "Botão Outline",
       "kind": "button",
       "refersTo": "button-outline",
-      "description": "Ação secundária real. Ganha peso pela borda de 2px, nunca por cor.",
-      "html": "<button class=\"ds-btn-outline\">Ver Kanban</button>",
-      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 8px 16px; border-radius: 6px; border: 2px solid hsl(0 0% 95% / 0.2); background: hsl(0 0% 7%); color: hsl(0 0% 95%); font-family: Montserrat, ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 200ms, border-color 200ms, transform 200ms; } .ds-btn-outline:hover { background: hsl(0 0% 14% / 0.5); border-color: hsl(0 0% 95% / 0.3); } .ds-btn-outline:active { transform: scale(0.98); } .ds-btn-outline:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(0 0% 4%), 0 0 0 4px hsl(288 68% 48%); }"
+      "description": "A ação secundária: borda em foreground/30 e fundo transparente.",
+      "html": "<button class=\"ds-btn-outline\" type=\"button\">Exportar</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 8px 16px; border-radius: 2px; font-family: var(--font-outfit, 'Outfit'), ui-sans-serif, system-ui, sans-serif; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), transform 150ms cubic-bezier(0.4, 0, 0.2, 1); border: 1px solid hsl(var(--foreground) / 0.3); background: transparent; color: hsl(var(--foreground)); } .ds-btn-outline:hover { background: hsl(var(--muted)); border-color: hsl(var(--foreground) / 0.5); } .ds-btn-outline:active { transform: scale(0.98); } .ds-btn-outline:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); } .ds-btn-outline:disabled { opacity: 0.5; pointer-events: none; } @media (max-width: 767px) { .ds-btn-outline { min-height: 44px; } }"
+    },
+    {
+      "name": "Alternância (secondary ligado, ghost desligado)",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Seletor de período, tipo ou filtro: aria-pressed, variante secondary quando ligado (borda forte e peso 600) e ghost quando desligado. Cinza, nunca vermelho.",
+      "html": "<div class=\"ds-toggle\" role=\"group\" aria-label=\"Período\"><button class=\"ds-btn-secondary\" type=\"button\" aria-pressed=\"true\">Mês</button><button class=\"ds-btn-ghost\" type=\"button\" aria-pressed=\"false\">Trimestre</button><button class=\"ds-btn-ghost\" type=\"button\" aria-pressed=\"false\">Ano</button></div>",
+      "css": ".ds-toggle { display: flex; flex-wrap: wrap; gap: 8px; } .ds-btn-secondary, .ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 8px 16px; border-radius: 2px; font-family: var(--font-outfit, 'Outfit'), ui-sans-serif, system-ui, sans-serif; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), transform 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-secondary { border: 1px solid hsl(var(--border)); background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); } .ds-btn-secondary:hover { background: hsl(var(--accent)); } .ds-btn-secondary[aria-pressed=\"true\"] { border-color: hsl(var(--foreground) / 0.6); font-weight: 600; } .ds-btn-ghost { border: 0; background: transparent; color: hsl(var(--foreground) / 0.7); } .ds-btn-ghost:hover { background: hsl(var(--muted) / 0.5); color: hsl(var(--foreground) / 0.9); } .ds-btn-secondary:active, .ds-btn-ghost:active { transform: scale(0.98); } .ds-btn-secondary:focus-visible, .ds-btn-ghost:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); } @media (max-width: 767px) { .ds-btn-secondary, .ds-btn-ghost { min-height: 44px; } }"
     },
     {
       "name": "Campo de Entrada",
       "kind": "input",
       "refersTo": "input-default",
-      "description": "Input é sulco, não saliência — fundo mais escuro que o card que o contém.",
-      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Buscar OS (ex: placa, num, cliente)…\" />",
-      "css": ".ds-input { display: flex; width: 100%; height: 36px; padding: 4px 12px; border-radius: 6px; border: 1px solid hsl(0 0% 18%); background: hsl(0 0% 14% / 0.5); color: hsl(0 0% 95%); font-family: Montserrat, ui-sans-serif, system-ui, sans-serif; font-size: 14px; transition: border-color 200ms, box-shadow 200ms; } .ds-input::placeholder { color: hsl(0 0% 55% / 0.5); } .ds-input:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(288 68% 48%); } .ds-input[aria-invalid=\"true\"] { border-color: #ff2424; box-shadow: 0 0 0 2px rgba(255, 36, 36, 0.2); } .ds-input:disabled { opacity: 0.5; cursor: not-allowed; }"
+      "description": "Input com rótulo .label-mono. No escuro não tem borda em repouso: separa-se do card por tom, e a moldura vermelha aparece no foco. Erro dirigido por aria-invalid.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Placa</span><input class=\"ds-input\" type=\"text\" placeholder=\"ABC1D23\" /></label>",
+      "css": ".ds-field { display: block; } .ds-field-label { display: block; margin-bottom: 6px; font-family: var(--font-outfit, 'Outfit'), ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 600; line-height: 1.2; letter-spacing: 0.06em; text-transform: uppercase; color: hsl(var(--muted-foreground)); } .ds-input { display: flex; width: 100%; height: 40px; padding: 4px 12px; border-radius: 3px; border: 1px solid transparent; background: hsl(var(--muted) / 0.4); color: hsl(var(--foreground)); font-family: var(--font-outfit, 'Outfit'), ui-sans-serif, system-ui, sans-serif; font-size: 14px; line-height: 20px; transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-input::placeholder { color: hsl(var(--muted-foreground) / 0.7); } .ds-input:hover { background: hsl(var(--muted) / 0.6); } .ds-input:focus, .ds-input:focus-visible { outline: none; background: hsl(var(--muted) / 0.6); border-color: hsl(var(--ring)); box-shadow: 0 0 0 2px hsl(var(--ring) / 0.4); } .ds-input[aria-invalid=\"true\"] { border-color: #ff2424; box-shadow: 0 0 0 2px rgb(255 36 36 / 0.2); } .ds-input:disabled { opacity: 0.5; cursor: not-allowed; } @media (max-width: 767px) { .ds-input { height: 44px; font-size: 16px; line-height: 24px; } }"
     },
     {
-      "name": "Status Pill — tonal alpha",
-      "kind": "chip",
-      "refersTo": "status-pill-tonal",
-      "description": "Dialeto de escritório: tela densa, sessão longa, luz controlada. Integra-se ao workspace escuro.",
-      "html": "<span class=\"ds-pill-tonal ds-pill-success\"><span class=\"ds-pill-dot\"></span>Finalizada</span>",
-      "css": ".ds-pill-tonal { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 9999px; border: 1px solid; font-family: Montserrat, ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 500; } .ds-pill-success { background: rgba(34, 197, 94, 0.1); border-color: rgba(34, 197, 94, 0.2); color: #4ade80; } .ds-pill-dot { width: 6px; height: 6px; border-radius: 9999px; flex-shrink: 0; background: currentColor; animation: ds-pulse-slow 4s ease-in-out infinite; } @keyframes ds-pulse-slow { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } } @media (prefers-reduced-motion: reduce) { .ds-pill-dot { animation: none; } }"
+      "name": "Item de Menu da Sidebar",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Linha de 36px, 13px. A página ativa é uma faixa vermelha recortada em clip-path; as demais ficam em foreground/75. O contador usa a fonte de placa.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Módulos\"><a class=\"ds-nav-item\" href=\"#\" aria-current=\"page\"><svg class=\"ds-nav-icon\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 5v11M12 5v6M18 5v14\"/></svg><span class=\"ds-nav-label\">Kanban</span><span class=\"ds-nav-count\">12</span></a><a class=\"ds-nav-item\" href=\"#\"><svg class=\"ds-nav-icon\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01\"/></svg><span class=\"ds-nav-label\">Ordens de Serviço</span></a><a class=\"ds-nav-item\" href=\"#\"><svg class=\"ds-nav-icon\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 2v4M16 2v4M3 10h18\"/><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/></svg><span class=\"ds-nav-label\">Agenda</span></a></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 2px; width: 240px; max-width: 100%; padding: 12px; background: hsl(var(--card)); border-right: 1px solid hsl(var(--border)); } .ds-nav-item { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; border-radius: 2px; font-family: var(--font-outfit, 'Outfit'), ui-sans-serif, system-ui, sans-serif; font-size: 13px; text-decoration: none; color: hsl(var(--foreground) / 0.75); transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-nav-item:hover { background: hsl(var(--muted) / 0.6); color: hsl(var(--foreground)); } .ds-nav-item[aria-current=\"page\"], .ds-nav-item[aria-current=\"page\"]:hover { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-weight: 500; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); } .ds-nav-item:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; } .ds-nav-icon { flex-shrink: 0; } .ds-nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-nav-count { font-family: var(--font-rajdhani, 'Rajdhani'), ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }"
     },
     {
-      "name": "Status Chip — campo",
-      "kind": "chip",
-      "refersTo": "status-chip-field",
-      "description": "Dialeto de campo: consultado sob luz direta, de relance. Chapado porque contraste sob sol é requisito operacional.",
-      "html": "<span class=\"ds-chip-field\">Pronto p/ Entrega</span>",
-      "css": ".ds-chip-field { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 9999px; border: 1px solid #bbf7d0; background: #dcfce7; color: #166534; font-family: Montserrat, ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 500; }"
+      "name": "Card do Kanban",
+      "kind": "card",
+      "refersTo": "kanban-card",
+      "description": "A placa manda (Rajdhani 15px), com os dias na oficina à direita. Depois veículo, cliente e rodapé em grade com número da OS, seguradora e atraso. O status não é repetido: a faixa lateral de 4px carrega a cor. Alça de arrastar dedicada.",
+      "html": "<div class=\"ds-kanban-card\" role=\"button\" tabindex=\"0\" aria-label=\"OS #4812 — QZX4B17\"><div class=\"ds-kanban-head\"><button class=\"ds-kanban-grip\" type=\"button\" aria-label=\"Arrastar OS #4812 para mudar status\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"5\" r=\"1\"/><circle cx=\"9\" cy=\"12\" r=\"1\"/><circle cx=\"9\" cy=\"19\" r=\"1\"/><circle cx=\"15\" cy=\"5\" r=\"1\"/><circle cx=\"15\" cy=\"12\" r=\"1\"/><circle cx=\"15\" cy=\"19\" r=\"1\"/></svg></button><span class=\"ds-kanban-plate\">QZX4B17</span><span class=\"ds-kanban-days\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/></svg>9d</span></div><p class=\"ds-kanban-vehicle\">Toyota · Corolla · 2021</p><p class=\"ds-kanban-client\">Marina Albuquerque</p><div class=\"ds-kanban-foot\"><span class=\"ds-kanban-meta\"><span class=\"ds-kanban-number\">#4812</span><span class=\"ds-kanban-insurer\">Porto Seguro</span></span><span class=\"ds-kanban-late\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01\"/></svg><span class=\"ds-kanban-num\">2d</span> atraso</span></div></div>",
+      "css": ".ds-kanban-card { width: 264px; max-width: 100%; padding: 10px 12px; border: 1px solid hsl(var(--border)); border-left: 4px solid #ffe000; border-radius: 3px; background: hsl(var(--card)); box-shadow: 0 2px 8px 0 rgba(0,0,0,0.10); font-family: var(--font-outfit, 'Outfit'), ui-sans-serif, system-ui, sans-serif; cursor: pointer; user-select: none; transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-kanban-card:hover { border-top-color: hsl(var(--foreground) / 0.3); border-right-color: hsl(var(--foreground) / 0.3); border-bottom-color: hsl(var(--foreground) / 0.3); } .ds-kanban-card:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; } .ds-kanban-head { display: flex; align-items: center; gap: 6px; } .ds-kanban-grip { display: flex; flex-shrink: 0; margin: 0 0 0 -6px; padding: 2px; border: 0; border-radius: 2px; background: transparent; color: hsl(var(--muted-foreground) / 0.5); cursor: grab; } .ds-kanban-grip:hover { background: hsl(var(--muted) / 0.6); color: hsl(var(--muted-foreground)); } .ds-kanban-grip:active { cursor: grabbing; } .ds-kanban-grip:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; } .ds-kanban-plate { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-rajdhani, 'Rajdhani'), ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 700; line-height: 1; letter-spacing: 0.08em; color: hsl(var(--foreground)); } .ds-kanban-days { display: flex; flex-shrink: 0; align-items: center; gap: 4px; font-family: var(--font-cond, 'Barlow Condensed'), 'Arial Narrow', ui-sans-serif, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; color: hsl(var(--warning-fg)); } .ds-kanban-vehicle { margin: 8px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.25; color: hsl(var(--foreground) / 0.85); } .ds-kanban-client { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); } .ds-kanban-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; line-height: 16px; } .ds-kanban-meta { display: flex; min-width: 0; align-items: center; gap: 6px; color: hsl(var(--muted-foreground)); } .ds-kanban-number, .ds-kanban-num { flex-shrink: 0; font-family: var(--font-cond, 'Barlow Condensed'), 'Arial Narrow', ui-sans-serif, sans-serif; font-weight: 600; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; } .ds-kanban-insurer { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-kanban-late { display: flex; align-items: center; gap: 4px; font-weight: 600; color: hsl(var(--error-fg)); }"
     },
     {
       "name": "Régua de KPI",
       "kind": "custom",
       "refersTo": "kpi-cell",
-      "description": "Componente-assinatura. Divisores de exatamente 1px produzidos por gap-px sobre fundo Régua — sem desenhar borda nenhuma.",
-      "html": "<div class=\"ds-kpi-strip\"><div class=\"ds-kpi-cell\"><span class=\"ds-kpi-icon\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6\"/></svg></span><span class=\"ds-kpi-text\"><span class=\"ds-kpi-label\">Faturamento Mês</span><span class=\"ds-kpi-value\">R$ 48.320,00</span></span></div><div class=\"ds-kpi-cell\"><span class=\"ds-kpi-icon ds-kpi-icon-info\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M5 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M3 6h11v10M14 9h4l3 3v6h-2\"/></svg></span><span class=\"ds-kpi-text\"><span class=\"ds-kpi-label\">Entregas (Mês)</span><span class=\"ds-kpi-value\">27</span></span></div></div>",
-      "css": ".ds-kpi-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; border-radius: 16px; background: hsl(0 0% 18%); } .ds-kpi-cell { display: flex; align-items: center; gap: 10px; background: hsl(0 0% 7%); padding: 10px 12px; } .ds-kpi-icon { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px; background: rgba(34, 197, 94, 0.1); color: #4ade80; } .ds-kpi-icon-info { background: rgba(59, 130, 246, 0.1); color: #60a5fa; } .ds-kpi-text { min-width: 0; } .ds-kpi-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: Montserrat, ui-sans-serif, system-ui, sans-serif; font-size: 11px; line-height: 1.25; color: hsl(0 0% 55%); } .ds-kpi-value { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 17px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; color: hsl(0 0% 95%); }"
+      "description": "KpiStrip: grade com gap de 1px sobre fundo Grafite, o que desenha os divisores sem borda. Pastilha de ícone de 26px, rótulo de 11px, valor em condensada 17px tabular.",
+      "html": "<div class=\"ds-kpi-strip\"><div class=\"ds-kpi-cell\"><span class=\"ds-kpi-icon ds-kpi-icon-success\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6\"/></svg></span><span class=\"ds-kpi-text\"><span class=\"ds-kpi-label\">Faturamento <span class=\"ds-kpi-period\">· Dezembro/2026</span></span><span class=\"ds-kpi-value\">R$ 48.320,00</span></span></div><div class=\"ds-kpi-cell\"><span class=\"ds-kpi-icon ds-kpi-icon-info\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9L18 10l-2.7-3.4A2 2 0 0 0 13.7 6H6.3a2 2 0 0 0-1.6.9L3 10l-1 2v4c0 .6.4 1 1 1h2\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><path d=\"M9 17h6\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/></svg></span><span class=\"ds-kpi-text\"><span class=\"ds-kpi-label\">Entregas</span><span class=\"ds-kpi-value\">27</span></span></div><div class=\"ds-kpi-cell\"><span class=\"ds-kpi-icon ds-kpi-icon-warning\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/></svg></span><span class=\"ds-kpi-text\"><span class=\"ds-kpi-label\">Aguardando peça</span><span class=\"ds-kpi-value\">6</span></span></div><div class=\"ds-kpi-cell\"><span class=\"ds-kpi-icon ds-kpi-icon-error\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01\"/></svg></span><span class=\"ds-kpi-text\"><span class=\"ds-kpi-label\">Atrasadas</span><span class=\"ds-kpi-value ds-kpi-value-alert\">3</span></span></div></div>",
+      "css": ".ds-kpi-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; border-radius: 6px; background: hsl(var(--border)); } @media (min-width: 768px) { .ds-kpi-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } } .ds-kpi-cell { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: hsl(var(--card)); font-family: var(--font-outfit, 'Outfit'), ui-sans-serif, system-ui, sans-serif; } .ds-kpi-icon { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 4px; } .ds-kpi-icon-success { background: rgb(34 197 94 / 0.1); color: hsl(var(--success-fg)); } .ds-kpi-icon-info { background: rgb(59 130 246 / 0.1); color: hsl(var(--info-fg)); } .ds-kpi-icon-warning { background: rgb(245 158 11 / 0.1); color: hsl(var(--warning-fg)); } .ds-kpi-icon-error { background: rgb(255 36 36 / 0.1); color: hsl(var(--error-fg)); } .ds-kpi-text { min-width: 0; } .ds-kpi-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 1.25; color: hsl(var(--muted-foreground)); } .ds-kpi-period { color: hsl(var(--muted-foreground) / 0.5); } .ds-kpi-value { display: block; font-family: var(--font-cond, 'Barlow Condensed'), 'Arial Narrow', ui-sans-serif, sans-serif; font-size: 17px; font-weight: 600; line-height: 1.25; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; color: hsl(var(--foreground)); } .ds-kpi-value-alert { color: hsl(var(--error-fg)); }"
     },
     {
-      "name": "Eyebrow de Seção",
+      "name": "Título de Seção com Régua",
       "kind": "custom",
       "refersTo": null,
-      "description": "O separador estrutural padrão do sistema. Substitui o card em quase todos os casos — custa 10px de altura em vez de 40px.",
-      "html": "<p class=\"ds-section-label\">Visão Geral</p>",
-      "css": ".ds-section-label { display: flex; align-items: center; gap: 12px; margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; line-height: 1; letter-spacing: 0.14em; text-transform: uppercase; color: hsl(0 0% 95% / 0.65); } .ds-section-label::after { content: ''; flex: 1; height: 1px; background: hsl(0 0% 18%); }"
+      "description": "Classe .section-divider: condensada 700 em caixa alta, 18px, seguida de uma régua de 1px até o fim. É o separador de seção antes de se considerar um card.",
+      "html": "<h2 class=\"ds-section-divider\">Produção</h2>",
+      "css": ".ds-section-divider { display: flex; align-items: center; gap: 0.75rem; margin: 0; color: hsl(var(--foreground)); font-family: var(--font-cond, 'Barlow Condensed'), 'Arial Narrow', ui-sans-serif, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1; } .ds-section-divider::after { content: ''; flex: 1; height: 1px; background: hsl(var(--border)); }"
     },
     {
-      "name": "Card de Lista Mobile",
+      "name": "Card de Lista do Celular",
       "kind": "card",
       "refersTo": "card-list-mobile",
-      "description": "Sem borda — separa-se por tom. Faixa de status de 3px identifica a etapa antes de qualquer texto ser lido. Rodapé em grade de colunas fixas, nunca justify-between.",
-      "html": "<article class=\"ds-card-mobile\"><span class=\"ds-card-stripe\"></span><header class=\"ds-card-head\"><span class=\"ds-card-os\">#9999</span><span class=\"ds-chip-field\">Pronto p/ Entrega</span></header><p class=\"ds-card-client\">Cliente Teste Fiscal</p><p class=\"ds-card-vehicle\">TST9F99 · Honda Civic (2020)</p><footer class=\"ds-card-foot\"><span class=\"ds-card-origin\">Particular</span><span class=\"ds-card-value\">R$ 650,00</span><span class=\"ds-card-date\">—</span></footer></article>",
-      "css": ".ds-card-mobile { position: relative; overflow: hidden; border-radius: 11px; background: hsl(0 0% 7%); padding: 10px 12px 10px 15px; font-family: Montserrat, ui-sans-serif, system-ui, sans-serif; } .ds-card-stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #22c55e; } .ds-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; } .ds-card-os { font-family: Rajdhani, ui-sans-serif, system-ui, sans-serif; font-size: 18px; font-weight: 600; letter-spacing: 0.04em; color: hsl(288 68% 48%); } .ds-card-client { margin: 0 0 2px; font-size: 14px; color: hsl(0 0% 95%); } .ds-card-vehicle { margin: 0 0 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: hsl(0 0% 55%); } .ds-card-foot { display: grid; grid-template-columns: minmax(0, 1fr) 96px 44px; align-items: center; gap: 8px; border-top: 1px solid hsl(0 0% 18%); padding-top: 8px; } .ds-card-origin { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: hsl(0 0% 55%); } .ds-card-value { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: hsl(0 0% 95%); } .ds-card-date { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-variant-numeric: tabular-nums; color: hsl(0 0% 55%); }"
+      "description": "Sem borda: separa-se por tom, raio de 11px e faixa de status de 3px. Status como texto colorido, sem pill. Linhas de dados em grade de colunas fixas, com o valor em condensada tabular à direita.",
+      "html": "<div class=\"ds-list-card\"><span class=\"ds-list-stripe\"></span><div class=\"ds-list-body\"><a class=\"ds-list-title\" href=\"#\">Auto Peças Rio Negro Ltda</a><div class=\"ds-list-row\"><span class=\"ds-list-detail\">NF 10482 · vence 28/12</span><span class=\"ds-list-value\">R$ 2.480,00</span></div><div class=\"ds-list-row\"><span class=\"ds-list-status\">Parcial</span><span class=\"ds-list-rest\">resta R$ 980,00</span></div></div></div>",
+      "css": ".ds-list-card { position: relative; display: flex; align-items: center; gap: 8px; overflow: hidden; max-width: 390px; padding: 10px 12px 10px 16px; border-radius: 11px; background: hsl(var(--muted) / 0.5); font-family: var(--font-outfit, 'Outfit'), ui-sans-serif, system-ui, sans-serif; } .ds-list-stripe { position: absolute; top: 0; bottom: 0; left: 0; width: 3px; background: #f59e0b; } .ds-list-body { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; } .ds-list-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 500; text-decoration: none; color: hsl(var(--foreground)); } .ds-list-title:hover { text-decoration: underline; text-underline-offset: 4px; } .ds-list-title:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; } .ds-list-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 8px; font-size: 12px; line-height: 16px; } .ds-list-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: hsl(var(--muted-foreground)); } .ds-list-value, .ds-list-rest { text-align: right; font-family: var(--font-cond, 'Barlow Condensed'), 'Arial Narrow', ui-sans-serif, sans-serif; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; font-weight: 600; } .ds-list-value { color: hsl(var(--foreground)); } .ds-list-rest { color: hsl(var(--muted-foreground)); } .ds-list-status { font-weight: 500; color: hsl(var(--warning-fg)); }"
     }
   ],
   "narrative": {
-    "northStar": "A Prancheta do Chefe de Oficina",
-    "overview": "O sistema não se comporta como um dashboard. Comporta-se como a prancheta de metal que o chefe de oficina carrega pelo pátio: uma superfície escura, dura e sem brilho, onde o que importa é o registro. Os dados vêm carbonados — números em mono tabular, alinhados em coluna, legíveis de relance e sem interpretação. As seções são separadas por uma etiqueta em maiúsculas monoespaçadas seguida de uma régua de 1px que atravessa a largura, exatamente como o cabeçalho impresso de um formulário de ofício. A faixa de cor de 3px na lateral do card de OS é a etiqueta de pasta: identifica a etapa antes de qualquer leitura.\n\nA consequência é uma interface de ornamento zero. Não há gradiente decorativo, não há ilustração, não há sombra dramática, não há card dentro de card dentro de card. A profundidade vem de tom — #0a0a0a do fundo, #121212 do card, #242424 do campo de input — e não de elevação simulada. A hierarquia vem de peso tipográfico e de espaço, não de moldura.\n\nA cor é o recurso mais escasso do sistema e a regra que mais o define. O roxo Paddock aparece em uma fração pequena de qualquer tela: a ação primária, o número da OS, o item ativo do dock, o anel de foco. Todo o resto é escala de cinza. As cores semânticas não decoram: elas reportam estado de uma OS, de um documento fiscal ou de um saldo.",
+    "northStar": "O Box de Corrida",
+    "overview": "O sistema veste a marca da DS Car, não a da software house. A paleta vem do manual de identidade da oficina: preto, grafite, alumínio, gelo e um único vermelho. A referência é o box de uma equipe de corrida: superfície preta e fosca, instrumentos de leitura imediata, números em condensada alinhados em coluna como numa torre de tempos, e uma faixa vermelha inclinada marcando o que é ação e onde você está.\n\nA profundidade no tema escuro vem de tom (`#050505` de fundo, `#0f0f0f` no card, `#212121` no campo), não de sombra. Os cantos são quase retos (2 a 4px). Não há gradiente decorativo, vidro, ilustração nem card dentro de card. Separação entre seções se faz com um título em condensada caixa alta seguido de uma régua de 1px, não com moldura.\n\nO vermelho é o recurso mais escasso. Ele aparece na ação primária, na página ativa do menu, no número da OS, no foco e em contagens de alerta. Tudo que é seleção de filtro ou alternância é cinza. Cor semântica (verde, âmbar, vermelho de erro, azul) reporta estado de um objeto de negócio e nada mais.",
     "keyCharacteristics": [
-      "Superfície escura por padrão (dark fixa no <html>); o tema claro existe e é secundário",
-      "Profundidade por tom, nunca por sombra pesada",
-      "Números sempre em mono tabular — dinheiro, quantidade, data, placa, número de OS",
-      "Eyebrow monoespaçado + régua de 1px como único separador de seção",
-      "Ornamento zero; densidade de formulário",
-      "Cor de marca em ≤10% da tela; cor semântica só reporta estado",
-      "Duas densidades legítimas: escritório denso, campo folgado"
+      "Escuro por padrão; o tema claro (gelo e papel branco) existe e é secundário",
+      "Uma cor de marca, o vermelho DS Car, restrita a ação, posição e alerta",
+      "Números sempre em condensada tabular: dinheiro, quantidade, data, placa, número de OS",
+      "Faixa inclinada (skew de 12°) como forma-assinatura do botão primário e do item ativo",
+      "Cantos de 2 a 4px; cápsula só em pill de status",
+      "Toda tela nasce dos componentes de `src/components/ui`; classe solta de altura ou padding em botão é defeito",
+      "Duas densidades: escritório denso, campo com alvo de 44px"
     ],
     "rules": [
       {
-        "name": "A Regra dos Dois Territórios",
-        "body": "O produto tem duas cores de marca separadas por território: workspace autenticado ((app)/) usa Roxo Paddock (--primary: 288 68% 48%); superfície de autenticação ((auth)/) usa Vermelho DS Car (#c31313, hsl(0 82% 42%)) via override inline de --primary em login/page.tsx. bg-primary é correto nos dois — nunca chumbe o hexadecimal.",
-        "section": "colors"
-      },
-      {
-        "name": "A Regra dos 10%",
-        "body": "O roxo Paddock ocupa no máximo 10% de qualquer tela. Ele marca a ação primária, o identificador da OS e o foco — nada mais. Sua raridade é o mecanismo: quando tudo é roxo, nada é a próxima ação.",
+        "name": "A Regra do Vermelho Único",
+        "body": "O vermelho da marca marca ação, posição e alerta. Seleção de filtro, aba simples e alternância são cinza (`secondary` com borda forte quando ligado). Três blocos vermelhos empilhados numa tela é sinal de que algum deles não é ação.",
         "section": "colors"
       },
       {
         "name": "A Regra do Estado",
-        "body": "Cor semântica reporta estado de um objeto de negócio (OS, documento fiscal, conta, saldo). Ela nunca é escolhida por estética, por variedade ou para 'dar vida' a uma seção. Um card colorido sem estado por trás é um defeito.",
+        "body": "Cor semântica reporta estado de OS, documento fiscal, conta ou saldo. Nunca é escolhida por variedade visual.",
         "section": "colors"
       },
       {
         "name": "A Regra do Sulco",
-        "body": "Superfícies interativas de entrada são mais escuras que o card que as contém (#242424 dentro de #121212), nunca mais claras. Input é sulco, não saliência.",
+        "body": "Campo de entrada é mais fundo que o card que o contém, nunca mais claro.",
         "section": "colors"
       },
       {
-        "name": "A Regra da Escala Órfã",
-        "body": "A escala primary-50…950 do tailwind.config.ts é vermelha e não acompanha --primary em nenhum dos dois territórios (nem o roxo do workspace, nem o #c31313 do login). Não use primary-500/600 esperando a cor de marca. Vermelho semântico = error-*; cor de marca = bg-primary/text-primary.",
+        "name": "A Regra da Escala Vermelha",
+        "body": "`primary-600` do Tailwind é o vermelho da marca em hex, mas não acompanha tema nem override. Use `bg-primary` / `text-primary`; para vermelho de estado use `error-*`.",
         "section": "colors"
       },
       {
         "name": "A Regra do Número Tabular",
-        "body": "Todo número que o usuário compara entre linhas — dinheiro, quantidade, data, hora, placa, número de OS — usa fonte mono com tabular-nums. Números que dançam de linha para linha são ilegíveis em varredura vertical, e varredura vertical é como este produto é lido.",
+        "body": "Todo número comparável entre linhas usa `font-mono` (condensada com `tabular-nums`). Coluna de número que dança é ilegível em varredura vertical.",
         "section": "typography"
       },
       {
         "name": "A Regra da Placa",
-        "body": "Placa de veículo é sempre Rajdhani 700 com tracking 0.08em. É o identificador que o pátio usa para falar; precisa ser reconhecível de longe e nunca deve se dissolver no corpo do texto.",
+        "body": "Placa é sempre Rajdhani 700 com tracking largo. É como o pátio chama o carro; no card do Kanban ela é o elemento principal.",
         "section": "typography"
       },
       {
-        "name": "A Regra do Eyebrow Nu",
-        "body": "Seção se organiza com um eyebrow mono maiúsculo seguido de régua de 1px — não com um card em volta. Um card custa 2 bordas, 1 sombra e ~40px de altura para comunicar o que uma linha de 10px comunica melhor.",
+        "name": "A Regra do Título Nu",
+        "body": "Não há sobretítulo acima do título de página, nem ícone decorativo ao lado dele.",
         "section": "typography"
       },
       {
         "name": "A Regra do Scroll Único",
-        "body": "A página nunca rola horizontalmente (main é overflow-x-hidden). Scroll lateral existe apenas em containers que o declaram: Kanban, ScrollFade, tab bar com fade. Uma página que sangra para o lado no mobile é um bug, não uma escolha de layout.",
+        "body": "A página nunca rola para o lado. Scroll lateral existe só em containers que o declaram: Kanban, `ScrollFade`, barra de abas com fade.",
         "section": "layout"
       },
       {
         "name": "A Regra do Rodapé em Grade",
-        "body": "Linha de dados no rodapé de card de lista usa grade de colunas fixas (grid-cols-[minmax(0,1fr)_96px_44px], texto trunca, valor alinhado à direita). justify-between é proibido ali: os valores flutuam conforme o comprimento do vizinho e a coluna deixa de existir na varredura vertical.",
+        "body": "Linha de dados de card de lista usa grade de colunas fixas (`grid-cols-[minmax(0,1fr)_96px_44px]`), nunca `justify-between`.",
         "section": "layout"
       },
       {
         "name": "A Regra do Tom Antes da Sombra",
-        "body": "Para separar duas superfícies, mude o tom primeiro. Só recorra à sombra quando o elemento genuinamente flutua sobre o conteúdo e pode ser fechado. Sombra em elemento que não fecha é decoração.",
+        "body": "Para separar duas superfícies, mude o tom. Sombra só em elemento que flutua e pode ser fechado ou solto.",
         "section": "elevation"
       },
       {
         "name": "A Regra do Pill Reservado",
-        "body": "rounded-full é exclusivo de pill de status e chip. Botão, card e input nunca são totalmente arredondados. O formato de cápsula é o sinal de 'isto é um estado, não um controle'.",
+        "body": "Cápsula é sinal de estado. Botão, card e campo nunca são totalmente arredondados.",
         "section": "shapes"
       },
       {
-        "name": "A Regra do Card sem Moldura no Mobile",
-        "body": "Card de lista no mobile não tem borda — separa-se do fundo por tom, raio de 11px e a faixa de status de 3px. Borda em card de lista mobile rouba largura que é escassa a 390px.",
+        "name": "A Regra do Card sem Moldura no Celular",
+        "body": "Card de lista no celular não tem borda: separa-se por tom, raio de 11px e faixa de status.",
         "section": "shapes"
-      },
-      {
-        "name": "A Regra dos Dois Dialetos",
-        "body": "O sistema mantém duas expressões de status, escolhidas pela condição física de uso: tonal alpha em superfície de escritório (densa, sessão longa, luz controlada) e chip opaco em superfície de campo (luz direta, leitura de relance). Nunca misture os dois na mesma superfície — uma tela escolhe seu dialeto e o mantém do topo ao rodapé.",
-        "section": "components"
       }
     ],
     "dos": [
-      "Do usar --primary / bg-primary para a cor de marca. É a única fonte de verdade do roxo (#ac27ce).",
-      "Do usar bg-primary/text-primary para a cor de marca — ela resolve para roxo no workspace e vermelho no login. Nunca chumbe o hexadecimal.",
-      "Do separar seções com SectionLabel ou .section-divider antes de considerar um card.",
-      "Do aplicar font-mono tabular-nums em todo valor comparável entre linhas: dinheiro, quantidade, data, hora, placa, número de OS.",
-      "Do criar superfície por tom (#0a0a0a → #121212 → #141414) e deixar input mais escuro que o card que o contém.",
-      "Do escolher o dialeto de status pela condição de uso da tela — tonal alpha no escritório, chip opaco no campo — e mantê-lo consistente na tela inteira.",
-      "Do consumir SERVICE_ORDER_STATUS_CONFIG via StatusBadge para qualquer status de OS. É a fonte única.",
-      "Do testar toda tela nova a 390px antes de mergear, com a tabela já convertida em cards.",
-      "Do usar aria-[invalid=true] para estado de erro em input, para que semântica e visual não possam divergir.",
-      "Do dar caminho de prefers-reduced-motion para qualquer animação nova."
+      "Do montar cabeçalho com `PageHeader` e toda ação com `Button`, escolhendo variante e tamanho pelas regras acima.",
+      "Do usar `bg-primary` / `text-primary` para a cor da marca.",
+      "Do aplicar `font-mono` em todo valor comparável entre linhas.",
+      "Do separar seções com `.section-divider` antes de considerar um card.",
+      "Do criar superfície por tom e deixar o campo mais fundo que o card.",
+      "Do usar `aria-pressed` em alternância, com `secondary` ligado e `ghost` desligado.",
+      "Do consumir `SERVICE_ORDER_STATUS_CONFIG` via `StatusBadge` para status de OS.",
+      "Do testar toda tela nova a 390px, com a tabela já convertida em cards.",
+      "Do dar caminho de `prefers-reduced-motion` a qualquer animação nova."
     ],
     "donts": [
-      "Don't usar primary-500/600 ou qualquer degrau da escala primary-* esperando a cor de marca — a escala é vermelha e órfã, não acompanha --primary em nenhum território. Use bg-primary/text-primary.",
-      "Don't escrever CSS contra --font-inter. Inter não é carregada; só existem Montserrat e Rajdhani.",
-      "Don't construir contra os tokens sidebar, sidebar-compact, app-layout ou app-layout-compact. O shell é uma dock flutuante; esses tokens são órfãos.",
-      "Don't usar bg-blue-*, bg-amber-*, bg-green-* diretamente quando existe token semântico (info, warning, success). A exceção viva é SERVICE_ORDER_STATUS_CONFIG, que usa a paleta Tailwind por precisar de 17 matizes distinguíveis.",
-      "Don't aplicar rounded-full em botão, card ou input. Cápsula é exclusiva de pill de status e chip.",
-      "Don't usar justify-between em linha de dados de card de lista. Use grade de colunas fixas.",
-      "Don't colocar overflow-hidden em wrapper de tabela. Use ScrollFade.",
-      "Don't aninhar card dentro de card dentro de card. Se a hierarquia precisa de três níveis de moldura, a hierarquia está errada.",
-      "Don't adicionar sombra a elemento que não flutua e não pode ser fechado.",
-      "Don't usar cor semântica por variedade visual. Se não há estado de negócio por trás, é cinza.",
-      "Don't introduzir novo estado semântico em purple. Essa categoria está fechada; use success/warning/error/info."
+      "Don't escrever `<button>` com altura, padding ou fonte à mão (`h-8`, `px-3 py-1.5`, `text-xs`). Use `Button` e a prop `size`.",
+      "Don't somar padding no wrapper raiz da página. O gutter é do layout.",
+      "Don't pintar de vermelho o que é seleção, filtro ou alternância.",
+      "Don't usar `destructive` sólido em ação repetida por linha de tabela; ali é `outline` ou `ghost`.",
+      "Don't pôr sobretítulo acima de título nem ícone decorativo ao lado dele.",
+      "Don't usar faixa colorida lateral em alerta ou toast; a faixa lateral é exclusiva do status da OS em card.",
+      "Don't aplicar `rounded-full` em botão, card ou campo.",
+      "Don't usar `justify-between` em linha de dados de card de lista.",
+      "Don't colocar `overflow-hidden` em wrapper de tabela.",
+      "Don't aninhar card dentro de card.",
+      "Don't repetir no card a informação que o container já dá (o nome do status dentro da coluna daquele status).",
+      "Don't escrever CSS contra `--font-inter`.",
+      "Don't introduzir novo estado semântico em roxo."
     ]
   }
 }

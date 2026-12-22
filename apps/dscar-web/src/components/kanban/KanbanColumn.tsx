@@ -23,29 +23,23 @@ export const KanbanColumn = React.memo(function KanbanColumn({
 
   // Stable array reference — SortableContext only re-processes when IDs actually change
   const ids = useMemo(() => orders.map((o) => o.id), [orders]);
+  const vazia = orders.length === 0;
 
   return (
-    <div className="flex flex-col min-w-[220px] w-[220px]">
-      {/* Column header */}
-      <div
-        className="flex items-center justify-between px-3 py-2 rounded-t-md bg-muted/30 border border-b-0 border-border"
-      >
-        <span className="label-mono text-foreground/70 truncate">
-          {cfg.label}
-        </span>
-        <span className="ml-2 shrink-0 rounded-full bg-muted px-1.5 py-0.5 label-mono text-muted-foreground leading-none">
-          {orders.length}
-        </span>
+    <div className={cn("flex shrink-0 flex-col", vazia ? "w-[168px]" : "w-[264px]")}>
+      <div className={cn("flex items-baseline justify-between gap-2 px-1 pb-2", vazia && "opacity-50")}>
+        <span className="label-mono truncate text-foreground/80">{cfg.label}</span>
+        <span className="shrink-0 font-mono text-xs text-muted-foreground">{orders.length}</span>
       </div>
 
-      {/* Drop zone — independent scroll per column */}
+      {/* Coluna vazia não desenha caixa: fica só o título, e a área de soltar
+          aparece quando um card passa por cima. */}
       <div
         ref={setNodeRef}
         className={cn(
-          "overflow-y-auto rounded-b-md p-2 space-y-2 min-h-[100px] max-h-[calc(100vh-220px)]",
-          "bg-muted/30 border border-t-0 border-border",
-          "transition-colors",
-          isOver && "bg-primary/5 border-primary/20"
+          "max-h-[calc(100vh-220px)] min-h-[100px] space-y-2 overflow-y-auto rounded-md border border-dashed border-transparent p-2 transition-colors",
+          !vazia && "bg-muted/25",
+          isOver && "border-primary/50 bg-primary/5"
         )}
       >
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
@@ -53,12 +47,6 @@ export const KanbanColumn = React.memo(function KanbanColumn({
             <KanbanCard key={order.id} order={order} />
           ))}
         </SortableContext>
-
-        {orders.length === 0 && (
-          <div className="flex items-center justify-center h-16 text-xs text-muted-foreground select-none">
-            Vazia
-          </div>
-        )}
       </div>
     </div>
   );
@@ -67,7 +55,7 @@ export const KanbanColumn = React.memo(function KanbanColumn({
 /** Skeleton shown while data is loading */
 export function KanbanColumnSkeleton(): React.ReactElement {
   return (
-    <div className="flex flex-col min-w-[280px] w-[280px]">
+    <div className="flex w-[264px] min-w-[264px] flex-col">
       <Skeleton className="h-10 rounded-b-none" />
       <div className="rounded-b-md border border-t-0 border-border bg-muted/30 p-2 space-y-2 min-h-[200px]">
         {Array.from({ length: 3 }).map((_, i) => (

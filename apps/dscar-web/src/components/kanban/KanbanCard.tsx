@@ -10,7 +10,6 @@ import {
   SERVICE_ORDER_STATUS_CONFIG,
   getDaysInShopColor,
 } from "@paddock/utils";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/utils";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -25,22 +24,13 @@ function getDaysOverdue(order: ServiceOrder): number | null {
 
 function DaysInShopBadge({ days }: { days: number | null }): React.ReactElement | null {
   if (days === null || days < 0) return null;
-  const colorCls = getDaysInShopColor(days);
   return (
-    <span className={cn("flex items-center gap-0.5 text-xs font-medium", colorCls)}>
-      <Clock className="h-3 w-3" />
+    <span
+      title={`${days} dia${days !== 1 ? "s" : ""} na oficina`}
+      className={cn("flex shrink-0 items-center gap-1 font-mono text-xs", getDaysInShopColor(days))}
+    >
+      <Clock className="h-3 w-3" aria-hidden />
       {days}d
-    </span>
-  );
-}
-
-function UrgencyIndicator({ order }: { order: ServiceOrder }): React.ReactElement | null {
-  const daysOverdue = getDaysOverdue(order);
-  if (daysOverdue === null || daysOverdue <= 0) return null;
-  return (
-    <span className="flex items-center gap-0.5 text-xs font-semibold text-error-400 bg-error-500/10 px-1.5 py-0.5 rounded-sm border border-error-500/30">
-      <AlertTriangle className="h-3 w-3" />
-      {daysOverdue}d atraso
     </span>
   );
 }
@@ -63,81 +53,63 @@ const CardContent = React.memo(function CardContent({
   const daysOverdue = getDaysOverdue(order);
   const isOverdue = daysOverdue !== null && daysOverdue > 0;
 
-  // Borda esquerda = só status (um canal, um significado). Idade/atraso já têm
-  // seus próprios badges (DaysInShopBadge, UrgencyIndicator) — não brigam pela borda.
+  const insurer = order.insurer_detail;
+
+  // A coluna já diz o status: o card não repete o nome, só carrega a faixa
+  // da cor. Quem manda no card é a placa, que é como o pátio chama o carro.
   return (
     <div
       className={cn(
-        "bg-muted/30 rounded-md border border-border backdrop-blur-sm",
+        "rounded-md border border-border bg-card px-3 py-2.5",
         statusCfg?.border ?? "",
         className
       )}
     >
-      <div className="p-2.5 space-y-1.5">
-        {/* Row 1: drag handle + OS number + status dot + days badge */}
-        <div className="flex items-center justify-between gap-1">
-          <span className="flex items-center gap-1">
-            {dragHandle}
-            <span className="text-xs font-bold text-foreground/80 leading-none font-mono">
-              #{order.number}
-            </span>
-          </span>
-          <div className="flex items-center gap-1.5">
-            <DaysInShopBadge days={order.days_in_shop} />
-            <StatusBadge status={order.status as ServiceOrderStatus} variant="dot" />
-          </div>
-        </div>
-
-        {/* Linha própria: na coluna de 220px, junto do número, empurrava o status para fora do card. */}
-        {order.vehicle_needs_review && (
-          <span className="inline-block text-xs font-semibold leading-none text-warning-400 bg-warning-500/10 px-1.5 py-0.5 rounded-sm border border-warning-500/30 whitespace-nowrap">
-            Veículo a confirmar
-          </span>
-        )}
-
-        {/* Row 2: Plate */}
-        <div className="text-sm font-mono font-semibold tracking-widest text-foreground/90 leading-none">
+      <div className="flex items-center gap-1.5">
+        {dragHandle}
+        <span data-plate className="min-w-0 flex-1 truncate text-[15px] leading-none text-foreground">
           {order.plate}
-        </div>
+        </span>
+        <DaysInShopBadge days={order.days_in_shop} />
+      </div>
 
-        {/* Row 3: Vehicle */}
-        <p className="text-xs text-muted-foreground leading-snug truncate">
-          {[order.make, order.model, order.year ? String(order.year) : ""]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
+      {order.vehicle_needs_review && (
+        <span className="mt-2 inline-block whitespace-nowrap rounded-sm border border-warning-500/30 bg-warning-500/10 px-1.5 py-0.5 text-xs font-semibold leading-none text-warning-400">
+          Veículo a confirmar
+        </span>
+      )}
 
-        {/* Row 4: Customer */}
-        <p className="text-xs text-foreground/60 truncate font-medium">
-          {order.customer_name}
-        </p>
+      <p className="mt-2 truncate text-[13px] leading-tight text-foreground/85">
+        {[order.make, order.model, order.year ? String(order.year) : ""].filter(Boolean).join(" · ")}
+      </p>
+      <p className="mt-0.5 truncate text-xs text-muted-foreground">{order.customer_name}</p>
 
-        {/* Row 5: Urgency / Insurer */}
-        {(isOverdue || order.insurer_detail) && (
-          <div className="flex items-center gap-1 flex-wrap pt-0.5">
-            {isOverdue && <UrgencyIndicator order={order} />}
-            {!isOverdue && order.insurer_detail && (
-              <div className="flex items-center gap-1 bg-muted/50 border border-border rounded-sm px-1 py-0.5 max-w-full">
-                {order.insurer_detail.logo ? (
-                  <img
-                    src={order.insurer_detail.logo}
-                    alt={order.insurer_detail?.display_name ?? ""}
-                    className="h-3.5 w-3.5 object-contain shrink-0"
-                  />
-                ) : (
-                  <span
-                    className="h-3.5 w-3.5 rounded-full flex items-center justify-center text-white text-2xs font-bold shrink-0"
-                    style={{ backgroundColor: order.insurer_detail.brand_color ?? "#6366f1" }}
-                  >
-                    {order.insurer_detail.abbreviation?.charAt(0)}
-                  </span>
-                )}
-                <span className="text-xs text-muted-foreground font-medium truncate max-w-[90px]">
-                  {order.insurer_detail.display_name ?? order.insurer_detail.name}
+      <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-xs">
+        <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+          <span className="shrink-0 font-mono">#{order.number}</span>
+          {insurer && (
+            <>
+              {insurer.logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={insurer.logo} alt="" className="h-3.5 w-3.5 shrink-0 object-contain" />
+              ) : (
+                <span
+                  aria-hidden
+                  className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-2xs font-bold text-white"
+                  style={{ backgroundColor: insurer.brand_color ?? "#6366f1" }}
+                >
+                  {insurer.abbreviation?.charAt(0)}
                 </span>
-              </div>
-            )}
-          </div>
+              )}
+              <span className="truncate">{insurer.display_name ?? insurer.name}</span>
+            </>
+          )}
+        </span>
+        {isOverdue && (
+          <span className="flex items-center gap-1 font-semibold text-error-400">
+            <AlertTriangle className="h-3 w-3" aria-hidden />
+            <span className="font-mono">{daysOverdue}d</span> atraso
+          </span>
         )}
       </div>
     </div>
@@ -184,9 +156,9 @@ export const KanbanCard = React.memo(function KanbanCard({
       {...listeners}
       onClick={(e) => e.stopPropagation()}
       aria-label={`Arrastar OS #${order.number} para mudar status`}
-      className="shrink-0 rounded p-0.5 text-muted-foreground/50 cursor-grab hover:bg-muted/60 hover:text-muted-foreground active:cursor-grabbing"
+      className="-ml-1.5 shrink-0 cursor-grab rounded p-0.5 text-muted-foreground/50 hover:bg-muted/60 hover:text-muted-foreground active:cursor-grabbing max-md:p-2"
     >
-      <GripVertical className="h-3 w-3" />
+      <GripVertical className="h-3.5 w-3.5" />
     </button>
   );
 
@@ -207,7 +179,7 @@ export const KanbanCard = React.memo(function KanbanCard({
         className={cn(
           isDragging
             ? "opacity-40 shadow-lg"
-            : "shadow-sm hover:shadow-md hover:-translate-y-px transition-[transform,box-shadow] duration-150"
+            : "shadow-kanban transition-colors duration-150 hover:bg-muted/40"
         )}
       />
     </div>
@@ -220,7 +192,7 @@ export function KanbanCardOverlay({ order }: { order: ServiceOrder }): React.Rea
   return (
     <CardContent
       order={order}
-      className="rotate-1 shadow-xl cursor-grabbing"
+      className="rotate-1 cursor-grabbing shadow-kanban-drag"
     />
   );
 }
