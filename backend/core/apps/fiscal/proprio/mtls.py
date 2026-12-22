@@ -34,7 +34,9 @@ class SessaoMtls:
             raise
         self.session = requests.Session()
         self.session.cert = (self._pem_paths[0], self._pem_paths[1])
-        self.session.verify = True
+        from apps.fiscal.proprio.sefaz_am import cadeia_ca  # tardio: sefaz_am usa o mtls
+
+        self.session.verify = cadeia_ca()  # certifi + ICP-Brasil + ponte Root YR (AN)
 
     def close(self) -> None:
         """Fecha a sessão e apaga os PEM temporários (idempotente)."""

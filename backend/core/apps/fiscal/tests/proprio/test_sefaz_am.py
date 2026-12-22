@@ -56,6 +56,8 @@ def test_cadeia_contem_raiz_icp():
 
     bundle = shas(sefaz_am.cadeia_ca())
     assert SHA_RAIZ in bundle
+    # ISRG Root YR assinada pela X1: o AN de produção (www.nfe.fazenda.gov.br) depende dela
+    assert "072639D0B140D5BFFAE16AD9C3F6CC6086040621F51EE61A6D46A8915C07CF76" in bundle
     assert shas(certifi.where()) <= bundle
 
 

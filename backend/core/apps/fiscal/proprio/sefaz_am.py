@@ -21,7 +21,9 @@ XSD_INUT = _NFE_XSD / "inutNFe_v4.00.xsd"
 XSD_CONS_STATUS = _NFE_XSD / "consStatServ_v4.00.xsd"
 XSD_ENV_CANC = _AQUI / "esquemas" / "nfe_canc_v1_00" / "envEventoCancNFe_v1.00.xsd"
 XSD_ENV_CCE = _AQUI / "esquemas" / "nfe_cce_v1_00" / "envCCe_v1.00.xsd"
-_RAIZ_ICP = _AQUI / "cadeia" / "icp-brasil-v10.crt"  # PEM, AC Raiz Brasileira v10
+# PEM: AC Raiz Brasileira v10 e ISRG Root YR assinada pela X1 (AN de produção usa
+# Let's Encrypt YR2 e não manda a ponte até a X1, que é a raiz que o certifi conhece)
+_CADEIA = sorted((_AQUI / "cadeia").glob("*.crt"))
 
 _BASE = "http://www.portalfiscal.inf.br/nfe/wsdl/"
 URLS: dict[tuple[str, str], str] = {
@@ -47,19 +49,23 @@ def url(modelo: str, ambiente: str, servico: str) -> str:
     return f"{URLS[(modelo, ambiente)]}/{SERVICOS[servico][0]}"
 
 
-_BUNDLE = Path(tempfile.gettempdir()) / f"paddock-cadeia-{os.getpid()}.pem"
+_BUNDLE = Path(tempfile.gettempdir()) / f"paddock-cadeia-v2-{os.getpid()}.pem"
 
 
 def cadeia_ca() -> str:
-    """Caminho de um bundle ``certifi`` + raiz ICP-Brasil v10; refeito se a limpeza do tmp o apagou."""
+    """Caminho de um bundle ``certifi`` + certificados de ``cadeia/``; refeito se o tmp o apagou."""
     if not _BUNDLE.exists():
         from cryptography import x509
         from cryptography.hazmat.primitives import serialization
 
-        raiz = x509.load_pem_x509_certificate(_RAIZ_ICP.read_bytes())
-        pem = raiz.public_bytes(serialization.Encoding.PEM)
+        pems = [
+            x509.load_pem_x509_certificate(c.read_bytes()).public_bytes(
+                serialization.Encoding.PEM
+            )
+            for c in _CADEIA
+        ]
         parcial = _BUNDLE.with_suffix(".tmp")
-        parcial.write_bytes(Path(certifi.where()).read_bytes() + b"\n" + pem)
+        parcial.write_bytes(Path(certifi.where()).read_bytes() + b"\n" + b"".join(pems))
         parcial.replace(_BUNDLE)  # atômico: outro worker nunca lê bundle pela metade
     return str(_BUNDLE)
 

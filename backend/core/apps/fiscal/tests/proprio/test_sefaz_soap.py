@@ -117,7 +117,9 @@ def test_sessao_mtls_apaga_pem(pfx_teste):
         caminhos = list(m.session.cert)
         assert all(os.path.exists(c) and stat.S_IMODE(os.stat(c).st_mode) == 0o600
                    for c in caminhos)
-        assert m.session.verify is True
+        from apps.fiscal.proprio.sefaz_am import cadeia_ca
+
+        assert m.session.verify == cadeia_ca()
     assert not any(os.path.exists(c) for c in caminhos)
     m.close()  # idempotente
 
