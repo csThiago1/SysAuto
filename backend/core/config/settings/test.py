@@ -7,6 +7,9 @@ DEBUG = False
 PRICING_API_ENABLED = True  # rotas do motor de precificação, testadas mesmo fora do MVP
 
 CNPJ_EMISSOR = "12345678000195"
+FISCAL_RESP_TEC_CONTATO = "Contato Teste"
+FISCAL_RESP_TEC_EMAIL = "contato@example.com"
+FISCAL_RESP_TEC_FONE = "92000000000"
 
 # Testes: banco de dados em memória não é compatível com django-tenants
 # Usa o mesmo banco mas com prefixo de teste

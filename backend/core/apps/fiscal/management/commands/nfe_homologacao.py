@@ -2,7 +2,10 @@
 
 Uso:
     python manage.py nfe_homologacao --cnpj 06637044000103 [--modelo 55|65] [--cce]
-        [--cancelar] [--inutilizar] [--schema tenant_dscar]
+        [--cancelar] [--inutilizar] [--schema tenant_dscar] [--dest-cnpj ... --dest-ie ...]
+
+Destinatário contribuinte em AM precisa da IE (SEFAZ-AM rejeita sem: 232); ``--dest-ie`` grava a
+IE na pessoa de teste.
 
 Ordem dos passos: emitir → carta de correção (só NF-e) → cancelar → inutilizar. A inutilização
 usa um número novo da sequência (nunca o da nota autorizada). Passa pelo mesmo
@@ -45,6 +48,8 @@ class Command(BaseCommand):
             "--inutilizar", action="store_true", help="Inutiliza um número novo da sequência."
         )
         parser.add_argument("--schema", default="tenant_dscar", help="Schema do tenant.")
+        parser.add_argument("--dest-cnpj", default=DEST_CNPJ, help="CNPJ do destinatário (NF-e).")
+        parser.add_argument("--dest-ie", default="", help="IE do destinatário, se contribuinte.")
 
     def handle(self, *args: Any, **opts: Any) -> None:
         if opts["cce"] and opts["modelo"] == "65":
@@ -53,6 +58,8 @@ class Command(BaseCommand):
             self._rodar(opts)
 
     def _rodar(self, opts: dict[str, Any]) -> None:
+        self._dest_cnpj = "".join(ch for ch in opts["dest_cnpj"] if ch.isdigit())
+        self._dest_ie = "".join(ch for ch in opts["dest_ie"] if ch.isdigit())
         from apps.fiscal.models import FiscalConfigModel
         from apps.fiscal.services.fiscal_service import FiscalService
 
@@ -104,7 +111,7 @@ class Command(BaseCommand):
         if modelo == "65":
             return FiscalService.emit_nfce([ITEM], config=config, triggered_by="USER_MANUAL")
         dados = {
-            "destinatario_id": self._destinatario().pk,
+            "destinatario_id": self._destinatario(self._dest_cnpj, self._dest_ie).pk,
             "itens": [ITEM],
             "manual_reason": "Nota de teste em homologação",
         }
@@ -137,12 +144,11 @@ class Command(BaseCommand):
         self.stdout.write(" ".join([*partes, extra]).strip())
 
     @staticmethod
-    def _destinatario() -> Any:
+    def _destinatario(d: str = DEST_CNPJ, ie: str = "") -> Any:
         """Pessoa PJ do destinatário de teste (reaproveita a existente)."""
         from apps.persons.models import Person, PersonAddress, PersonDocument
         from apps.persons.utils import sha256_hex
 
-        d = DEST_CNPJ
         formas = {d, f"{d[:2]}.{d[2:5]}.{d[5:8]}/{d[8:12]}-{d[12:]}"}
         achado = PersonDocument.objects.filter(
             doc_type="CNPJ", value_hash__in={sha256_hex(f) for f in formas}
@@ -154,4 +160,6 @@ class Command(BaseCommand):
             PersonDocument.objects.create(person=pessoa, doc_type="CNPJ", value=d, is_primary=True)
         if not pessoa.addresses.filter(municipio_ibge__gt="", is_primary=True).exists():
             PersonAddress.objects.create(person=pessoa, is_primary=True, **DEST_ENDERECO)
+        if ie and not PersonDocument.objects.filter(person=pessoa, doc_type="IE").exists():
+            PersonDocument.objects.create(person=pessoa, doc_type="IE", value=ie)
         return pessoa

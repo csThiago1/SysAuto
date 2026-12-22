@@ -324,3 +324,116 @@ def test_dest_contribuinte_com_ie(config_nfe, pfx_teste) -> None:
     ).find("n:NFe/n:infNFe", NS)
     assert inf.findtext("n:dest/n:indIEDest", namespaces=NS) == "2"
     assert inf.find("n:dest/n:IE", NS) is None
+
+
+def _ibscbs(det) -> dict[str, str]:
+    g = det.find("n:imposto/n:IBSCBS", NS)
+    return {
+        "CST": g.findtext("n:CST", namespaces=NS),
+        "cClassTrib": g.findtext("n:cClassTrib", namespaces=NS),
+        "vBC": g.findtext("n:gIBSCBS/n:vBC", namespaces=NS),
+        "pIBSUF": g.findtext("n:gIBSCBS/n:gIBSUF/n:pIBSUF", namespaces=NS),
+        "vIBSUF": g.findtext("n:gIBSCBS/n:gIBSUF/n:vIBSUF", namespaces=NS),
+        "pIBSMun": g.findtext("n:gIBSCBS/n:gIBSMun/n:pIBSMun", namespaces=NS),
+        "vIBSMun": g.findtext("n:gIBSCBS/n:gIBSMun/n:vIBSMun", namespaces=NS),
+        "vIBS": g.findtext("n:gIBSCBS/n:vIBS", namespaces=NS),
+        "pCBS": g.findtext("n:gIBSCBS/n:gCBS/n:pCBS", namespaces=NS),
+        "vCBS": g.findtext("n:gIBSCBS/n:gCBS/n:vCBS", namespaces=NS),
+    }
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("modelo", ["55", "65"])
+def test_ibscbs_2026_simples_por_item_e_total(config_nfe, pfx_teste, modelo) -> None:
+    """Rejeição 1115: o grupo vai em todo item, com as alíquotas de teste de 2026."""
+    itens = [_item("Parachoque", "1", "150.00"), _item("Farol", "2", "75.50")]
+    if modelo == "55":
+        payload = _payload_nfe(config_nfe, _pessoa(), itens)
+    else:
+        nfce_itens = [
+            NfceItem(codigo_produto=str(n), descricao=i.descricao, ncm="87089990", unidade="UN",
+                     quantidade=Decimal(i.quantidade), valor_unitario=Decimal(i.valor_unitario))
+            for n, i in enumerate(itens, start=1)
+        ]
+        tax = NfceBuilder.tax_config_from_fiscal_config(config_nfe)
+        payload = NfceBuilder.build(nfce_itens, config_nfe, tax, "ref-nfce", forma_pagamento="01")
+    lote = _lote_valido(montar_nfe(payload, _dados(modelo, config_nfe), config_nfe), pfx_teste)
+    inf = lote.find("n:NFe/n:infNFe", NS)
+    a, b = (_ibscbs(d) for d in inf.findall("n:det", NS))
+    assert a == {
+        "CST": "000", "cClassTrib": "000001", "vBC": "150.00",
+        "pIBSUF": "0.10", "vIBSUF": "0.15", "pIBSMun": "0.00", "vIBSMun": "0.00",
+        "vIBS": "0.15", "pCBS": "0.90", "vCBS": "1.35",
+    }
+    assert (b["vBC"], b["vIBSUF"], b["vIBS"], b["vCBS"]) == ("151.00", "0.15", "0.15", "1.36")
+    tot = inf.find("n:total/n:IBSCBSTot", NS)
+    assert tot.findtext("n:vBCIBSCBS", namespaces=NS) == "301.00"
+    assert tot.findtext("n:gIBS/n:gIBSUF/n:vIBSUF", namespaces=NS) == "0.30"
+    assert tot.findtext("n:gIBS/n:gIBSMun/n:vIBSMun", namespaces=NS) == "0.00"
+    assert tot.findtext("n:gIBS/n:vIBS", namespaces=NS) == "0.30"
+    assert tot.findtext("n:gCBS/n:vCBS", namespaces=NS) == "2.71"
+    # 2026 é ano de teste: o IBS/CBS não soma no valor da nota
+    assert inf.findtext("n:total/n:ICMSTot/n:vNF", namespaces=NS) == "301.00"
+
+
+@pytest.mark.django_db
+def test_ibscbs_2026_regime_normal_tira_icms_pis_cofins_da_base(config_nfe, pfx_teste) -> None:
+    config_nfe.regime_tributario = 3
+    config_nfe.save()
+    payload = _payload_nfe(
+        config_nfe, _pessoa(),
+        [_item("Parachoque", "2", "100.00", "10.00"), _item("Farol", "1", "50.00")],
+    )
+    lote = _lote_valido(montar_nfe(payload, _dados("55", config_nfe), config_nfe), pfx_teste)
+    inf = lote.find("n:NFe/n:infNFe", NS)
+    a, b = (_ibscbs(d) for d in inf.findall("n:det", NS))
+    assert (a["vBC"], a["vIBSUF"], a["vCBS"]) == ("159.90", "0.16", "1.44")  # 190-22.80-1.30-6.00
+    assert (b["vBC"], b["vIBSUF"], b["vCBS"]) == ("42.17", "0.04", "0.38")  # 50-6.00-0.33-1.50
+    tot = inf.find("n:total/n:IBSCBSTot", NS)
+    assert tot.findtext("n:vBCIBSCBS", namespaces=NS) == "202.07"
+    assert tot.findtext("n:gCBS/n:vCBS", namespaces=NS) == "1.82"
+
+
+@pytest.mark.django_db
+def test_ibscbs_sem_regra_para_2027_recusa(config_nfe) -> None:
+    from apps.fiscal.proprio.nfe_xml import NfeXmlInvalido
+
+    payload = _payload_nfe(config_nfe, _pessoa(), [_item("Farol", "1", "50.00")])
+    emissao = datetime(2027, 1, 2, 9, 0, tzinfo=ZoneInfo("America/Manaus"))
+    with pytest.raises(NfeXmlInvalido, match="2027"):
+        montar_nfe(payload, _dados("55", config_nfe, emissao=emissao), config_nfe)
+
+
+@pytest.mark.django_db
+def test_resp_tec_com_cnpj_do_emitente_por_padrao(config_nfe, pfx_teste, settings) -> None:
+    settings.FISCAL_RESP_TEC_CNPJ = ""
+    payload = _payload_nfe(config_nfe, _pessoa(), [_item("Farol", "1", "50.00")])
+    lote = _lote_valido(montar_nfe(payload, _dados("55", config_nfe), config_nfe), pfx_teste)
+    resp = lote.find("n:NFe/n:infNFe/n:infRespTec", NS)
+    assert [(etree.QName(c).localname, c.text) for c in resp] == [
+        ("CNPJ", config_nfe.cnpj), ("xContato", "Contato Teste"),
+        ("email", "contato@example.com"), ("fone", "92000000000"),
+    ]
+    settings.FISCAL_RESP_TEC_CNPJ = "11.222.333/0001-81"
+    xml = etree.fromstring(montar_nfe(payload, _dados("55", config_nfe), config_nfe))
+    assert xml.findtext("n:infNFe/n:infRespTec/n:CNPJ", namespaces=NS) == "11222333000181"
+
+
+@pytest.mark.django_db
+def test_resp_tec_sem_telefone_recusa(config_nfe, settings) -> None:
+    from apps.fiscal.proprio.nfe_xml import NfeXmlInvalido
+
+    settings.FISCAL_RESP_TEC_FONE = ""
+    payload = _payload_nfe(config_nfe, _pessoa(), [_item("Farol", "1", "50.00")])
+    with pytest.raises(NfeXmlInvalido, match="Responsável técnico"):
+        montar_nfe(payload, _dados("55", config_nfe), config_nfe)
+
+
+@pytest.mark.django_db
+def test_ibscbs_base_nunca_negativa_com_desconto_total(config_nfe, pfx_teste) -> None:
+    config_nfe.regime_tributario = 3
+    config_nfe.save()
+    payload = _payload_nfe(config_nfe, _pessoa(), [_item("Cortesia", "1", "100.00", "100.00")])
+    lote = _lote_valido(montar_nfe(payload, _dados("55", config_nfe), config_nfe), pfx_teste)
+    det = lote.find("n:NFe/n:infNFe/n:det", NS)
+    assert _ibscbs(det)["vBC"] == "0.00" and _ibscbs(det)["vCBS"] == "0.00"

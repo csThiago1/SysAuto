@@ -362,9 +362,13 @@ def test_faturar_os_com_pecas_emite_nfe(
 
 
 @pytest.mark.django_db
-def test_previa_danfe_sem_enviar(config_nfe, os_com_peca, manager_client, emissor):
+def test_previa_danfe_sem_enviar(config_nfe, os_com_peca, manager_client, emissor, monkeypatch):
+    from datetime import datetime, timezone as tz
+
     from apps.fiscal.services.nfe_builder import NFeBuilder
 
+    # data fixa: a regra de IBS/CBS é por ano de emissão (só 2026 cadastrado)
+    monkeypatch.setattr(timezone, "now", lambda: datetime(2026, 12, 18, 14, 0, tzinfo=tz.utc))
     itens = FiscalService._items_from_os(os_com_peca)
     tax = NFeBuilder.tax_config_from_fiscal_config(config_nfe)
     payload = NFeBuilder.build(itens, config_nfe, os_com_peca.customer, tax, "")

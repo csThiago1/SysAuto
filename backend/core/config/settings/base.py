@@ -247,6 +247,14 @@ AP_AUTOMATICO_DESDE = config(
 # NF-e/NFC-e próprias só falam com a SEFAZ-AM de produção depois de liberadas de propósito
 FISCAL_NFE_PRODUCAO_LIBERADA = config("FISCAL_NFE_PRODUCAO_LIBERADA", default=False, cast=bool)
 
+# Responsável técnico da NF-e/NFC-e (infRespTec, NT 2018.005; SEFAZ-AM rejeita sem: 972).
+# CNPJ vazio = o do próprio emitente (sistema desenvolvido pelo grupo). Sem contato, e-mail ou
+# telefone a nota é recusada antes de pegar número.
+FISCAL_RESP_TEC_CNPJ = config("FISCAL_RESP_TEC_CNPJ", default="")
+FISCAL_RESP_TEC_CONTATO = config("FISCAL_RESP_TEC_CONTATO", default="")
+FISCAL_RESP_TEC_EMAIL = config("FISCAL_RESP_TEC_EMAIL", default="")
+FISCAL_RESP_TEC_FONE = config("FISCAL_RESP_TEC_FONE", default="")
+
 # Ambiente em que o grupo recebe notas (Distribuição DF-e, ADN e manifestação)
 FISCAL_AMBIENTE_PADRAO = config("FISCAL_AMBIENTE_PADRAO", default="homologacao")
 assert FISCAL_AMBIENTE_PADRAO in ("homologacao", "producao"), FISCAL_AMBIENTE_PADRAO

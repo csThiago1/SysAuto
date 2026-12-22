@@ -14,6 +14,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from django.conf import settings
 from lxml import etree
 
 from apps.fiscal.exceptions import FiscalValidationError
@@ -47,6 +48,15 @@ _ICMS_TOT = (
     "vBC", "vICMS", "vICMSDeson", "vFCP", "vBCST", "vST", "vFCPST", "vFCPSTRet", "vProd",
     "vFrete", "vSeg", "vDesc", "vII", "vIPI", "vIPIDevol", "vPIS", "vCOFINS", "vOutro",
 )
+
+# IBS/CBS (NT 2025.002-RTC) por ano de emissão: (CST, cClassTrib, pIBSUF, pIBSMun, pCBS).
+# 2026 é o ano de teste (CBS 0,9%, IBS 0,1%, sem recolhimento). CST 000 / cClassTrib 000001
+# (tributação integral) até o contador definir os códigos de venda de peças por regime.
+# shortcut: só 2026. Em 2027 mudam as alíquotas e o PIS/COFINS deixa de existir (logo, de ser
+# descontado da base); cadastrar 2027 com o contador antes de emitir no ano novo.
+_IBSCBS_POR_ANO: dict[int, tuple[str, str, Decimal, Decimal, Decimal]] = {
+    2026: ("000", "000001", Decimal("0.10"), Decimal("0.00"), Decimal("0.90")),
+}
 
 
 class NfeXmlInvalido(FiscalValidationError):
@@ -249,7 +259,58 @@ def _dest(inf, payload: dict, hom: bool, nfce: bool) -> None:
     ])
 
 
-def _dets(inf, payload: dict, simples: bool, prod_hom: bool) -> defaultdict:
+def _ibscbs(imposto, v_bc: Decimal, regra: tuple, tot: defaultdict) -> None:
+    """Grupo IBSCBS do item; soma os valores em ``tot`` para o ``IBSCBSTot``."""
+    cst, c_class, p_uf, p_mun, p_cbs = regra
+    v_uf, v_mun, v_cbs = (_d(_v(v_bc * p / 100)) for p in (p_uf, p_mun, p_cbs))
+    grupo = _el(imposto, "IBSCBS")
+    _filhos(grupo, [("CST", cst), ("cClassTrib", c_class)])
+    g = _el(grupo, "gIBSCBS")
+    _el(g, "vBC", _v(v_bc))
+    _filhos(_el(g, "gIBSUF"), [("pIBSUF", _v(p_uf)), ("vIBSUF", _v(v_uf))])
+    _filhos(_el(g, "gIBSMun"), [("pIBSMun", _v(p_mun)), ("vIBSMun", _v(v_mun))])
+    _el(g, "vIBS", _v(v_uf + v_mun))
+    _filhos(_el(g, "gCBS"), [("pCBS", _v(p_cbs)), ("vCBS", _v(v_cbs))])
+    tot["ibscbs_vBC"] += v_bc
+    tot["vIBSUF"] += v_uf
+    tot["vIBSMun"] += v_mun
+    tot["vCBS"] += v_cbs
+
+
+def _ibscbs_tot(total, tot: defaultdict) -> None:
+    g = _el(total, "IBSCBSTot")
+    _el(g, "vBCIBSCBS", _v(tot["ibscbs_vBC"]))
+    g_ibs = _el(g, "gIBS")
+    for esfera in ("UF", "Mun"):
+        _filhos(_el(g_ibs, f"gIBS{esfera}"), [
+            ("vDif", "0.00"), ("vDevTrib", "0.00"), (f"vIBS{esfera}", _v(tot[f"vIBS{esfera}"])),
+        ])
+    _filhos(g_ibs, [
+        ("vIBS", _v(tot["vIBSUF"] + tot["vIBSMun"])), ("vCredPres", "0.00"),
+        ("vCredPresCondSus", "0.00"),
+    ])
+    _filhos(_el(g, "gCBS"), [
+        ("vDif", "0.00"), ("vDevTrib", "0.00"), ("vCBS", _v(tot["vCBS"])),
+        ("vCredPres", "0.00"), ("vCredPresCondSus", "0.00"),
+    ])
+
+
+def _resp_tec(config) -> list[tuple[str, str]]:  # noqa: ANN001
+    """Campos do ``infRespTec``; recusa sem contato, e-mail ou telefone configurados."""
+    campos = [
+        ("CNPJ", _digitos(settings.FISCAL_RESP_TEC_CNPJ or config.cnpj)),
+        ("xContato", _txt(settings.FISCAL_RESP_TEC_CONTATO, 60)),
+        ("email", _txt(settings.FISCAL_RESP_TEC_EMAIL, 60)),
+        ("fone", _digitos(settings.FISCAL_RESP_TEC_FONE)),
+    ]
+    if not all(v for _, v in campos):
+        raise NfeXmlInvalido(
+            "Responsável técnico da NF-e não configurado (FISCAL_RESP_TEC_CONTATO, _EMAIL, _FONE)."
+        )
+    return campos
+
+
+def _dets(inf, payload: dict, simples: bool, prod_hom: bool, regra_ibscbs: tuple) -> defaultdict:
     """Monta os ``det`` e devolve os totais somados dos itens."""
     tot: defaultdict = defaultdict(Decimal)
     for i, item in enumerate(payload["items"], start=1):
@@ -277,6 +338,7 @@ def _dets(inf, payload: dict, simples: bool, prod_hom: bool) -> defaultdict:
         tot["vDesc"] += v_desc
         imposto = _el(det, "imposto")
         icms = _el(imposto, "ICMS")
+        v_bc_ibscbs = v_prod - v_desc  # 2026: sem ICMS, PIS e COFINS destacados (LC 214)
         if simples:
             _filhos(_el(icms, "ICMSSN102"), [
                 ("orig", item["icms_origem"]), ("CSOSN", item["icms_situacao_tributaria"]),
@@ -293,6 +355,7 @@ def _dets(inf, payload: dict, simples: bool, prod_hom: bool) -> defaultdict:
             ])
             tot["vBC"] += v_bc
             tot["vICMS"] += v_icms
+            v_bc_ibscbs -= v_icms
         for tributo in ("PIS", "COFINS"):
             k = tributo.lower()
             cst = item[f"{k}_situacao_tributaria"]
@@ -306,8 +369,11 @@ def _dets(inf, payload: dict, simples: bool, prod_hom: bool) -> defaultdict:
                     (f"v{tributo}", _v(valor)),
                 ])
                 tot[f"v{tributo}"] += valor
+                v_bc_ibscbs -= valor
             else:
                 _el(_el(grupo, f"{tributo}NT"), "CST", cst)
+        # PIS/COFINS sobre o bruto podem passar do líquido em desconto alto: base nunca negativa
+        _ibscbs(imposto, max(v_bc_ibscbs, Decimal(0)), regra_ibscbs, tot)
     return tot
 
 
@@ -323,19 +389,28 @@ def montar_nfe(payload: dict, dados: DadosEmissao, config) -> bytes:  # noqa: AN
         XML UTF-8 sem declaração; na NFC-e já traz o ``infNFeSupl`` (QR Code).
 
     Raises:
-        NfeXmlInvalido: Destinatário incompleto.
+        NfeXmlInvalido: Destinatário incompleto, ano sem regra de IBS/CBS ou sem
+            responsável técnico configurado.
     """
     nfce = dados.modelo == "65"
     hom = dados.ambiente != "producao"
+    ano = _em_manaus(dados.emissao).year
+    if ano not in _IBSCBS_POR_ANO:
+        raise NfeXmlInvalido(f"Regras de IBS/CBS de {ano} ainda não cadastradas no emissor.")
+    resp_tec = _resp_tec(config)
     raiz = etree.Element(f"{{{NS_NFE}}}NFe", nsmap={None: NS_NFE})
     inf = _el(raiz, "infNFe", versao="4.00", Id=f"NFe{dados.chave}")
     _ide(inf, payload, dados, "2" if hom else "1", nfce)
     _emit(inf, config)
     _dest(inf, payload, hom, nfce)
-    tot = _dets(inf, payload, str(config.regime_tributario) == "1", nfce and hom)
+    tot = _dets(
+        inf, payload, str(config.regime_tributario) == "1", nfce and hom, _IBSCBS_POR_ANO[ano]
+    )
     v_nf = tot["vProd"] - tot["vDesc"]
-    icms_tot = _el(_el(inf, "total"), "ICMSTot")
+    total = _el(inf, "total")
+    icms_tot = _el(total, "ICMSTot")
     _filhos(icms_tot, [(nome, _v(tot[nome])) for nome in _ICMS_TOT] + [("vNF", _v(v_nf))])
+    _ibscbs_tot(total, tot)
     _el(_el(inf, "transp"), "modFrete", str(payload.get("modalidade_frete") or "9"))
     # shortcut: um detPag só, vPag = vNF (os builders geram uma forma); várias -> somar aqui
     t_pag = str(payload["formas_pagamento"][0]["forma_pagamento"])
@@ -351,6 +426,7 @@ def montar_nfe(payload: dict, dados: DadosEmissao, config) -> bytes:  # noqa: AN
     if payload.get("informacoes_adicionais_contribuinte"):
         inf_cpl = _txt(payload["informacoes_adicionais_contribuinte"], 5000)
         _el(_el(inf, "infAdic"), "infCpl", inf_cpl)
+    _filhos(_el(inf, "infRespTec"), resp_tec)
     if nfce:
         supl = _el(raiz, "infNFeSupl")
         # sem CSC no cadastro → QR Code v3; com CSC → v2 (UF que ainda recusa a v3)
