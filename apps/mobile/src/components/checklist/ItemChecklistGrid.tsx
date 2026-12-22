@@ -129,6 +129,8 @@ interface StatusConfig {
   icon: React.ComponentProps<typeof Ionicons>['name'];
 }
 
+const STATUS_CYCLE: ItemStatus[] = ['pending', 'ok', 'attention', 'critical'];
+
 const STATUS_CONFIG: Record<ItemStatus, StatusConfig> = {
   pending:   { label: 'Pendente',  color: Colors.textSecondary, bg: Colors.inputBg,              icon: 'ellipse-outline' },
   ok:        { label: 'OK',        color: Colors.success,       bg: 'rgba(22, 163, 74, 0.15)',   icon: 'checkmark-circle' },
@@ -154,7 +156,6 @@ function ItemRow({ osId, checklistType, category, itemDef }: ItemRowProps): Reac
 
   const [notesOpen, setNotesOpen] = useState(false);
 
-  const STATUS_CYCLE: ItemStatus[] = ['pending', 'ok', 'attention', 'critical'];
 
   const handleStatusToggle = useCallback(() => {
     const currentIdx = STATUS_CYCLE.indexOf(entry.status);

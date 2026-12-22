@@ -201,7 +201,10 @@ export default function VistoriaSaidaScreen(): React.JSX.Element {
   const tabOpacity = useRef(new Animated.Value(1)).current;
 
   const currentStatus = order?.status as ServiceOrderStatus | undefined;
-  const nextStatuses = currentStatus != null ? (VALID_TRANSITIONS[currentStatus] ?? []) : [];
+  const nextStatuses = useMemo(
+    () => (currentStatus != null ? (VALID_TRANSITIONS[currentStatus] ?? []) : []),
+    [currentStatus],
+  );
 
   // Fotos de "antes": checklist_entrada (novo) ou vistoria_inicial (OS antigas)
   React.useEffect(() => {

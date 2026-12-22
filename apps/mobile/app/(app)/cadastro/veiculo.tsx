@@ -26,6 +26,8 @@ export default function CadastroVeiculoScreen(): React.JSX.Element {
   const vehicleLookup = useVehicleByPlate();
   const normalizedPlate = plate.toUpperCase().replace(/[-\s]/g, '').trim();
 
+  const { lookup } = vehicleLookup;
+
   // Auto-fill when placa-fipe returns data
   React.useEffect(() => {
     let cancelled = false;
@@ -34,7 +36,7 @@ export default function CadastroVeiculoScreen(): React.JSX.Element {
       return;
     }
 
-    void vehicleLookup.lookup(normalizedPlate).then((v) => {
+    void lookup(normalizedPlate).then((v) => {
       if (cancelled) return;
       setVehicleData(v);
       if (v) {
@@ -49,7 +51,7 @@ export default function CadastroVeiculoScreen(): React.JSX.Element {
     return () => {
       cancelled = true;
     };
-  }, [normalizedPlate, vehicleLookup.lookup]);
+  }, [normalizedPlate, lookup]);
 
   const canSave = plate.trim().length >= 7 && make.trim().length > 0;
 

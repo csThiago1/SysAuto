@@ -10,17 +10,18 @@ interface SummaryCardProps {
 
 export function SummaryCard({ label, value, icon, iconBg, isLoading }: SummaryCardProps) {
   return (
-    <div className="rounded-md bg-muted/50 shadow-card p-4 flex items-start gap-3">
-      {/* No celular (2 colunas) o ícone espremia o valor até quebrar linha. */}
-      <div className={`hidden h-10 w-10 items-center justify-center rounded-md shrink-0 sm:flex ${iconBg}`}>
+    // Mesma célula da KpiStrip (pastilha 26px, rótulo 11px, valor em condensada),
+    // para o Financeiro não ter um desenho de indicador só dele.
+    <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5">
+      <div className={`flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-lg [&>svg]:h-3.5 [&>svg]:w-3.5 ${iconBg}`}>
         {icon}
       </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs text-muted-foreground font-medium">{label}</p>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[11px] leading-tight text-muted-foreground">{label}</p>
         {isLoading ? (
-          <Skeleton className="h-6 w-20 mt-0.5" />
+          <Skeleton className="mt-0.5 h-5 w-20" />
         ) : (
-          <p className="whitespace-nowrap text-xl font-bold text-foreground mt-0.5 tabular-nums">{value}</p>
+          <p className="whitespace-nowrap font-mono text-[17px] font-semibold leading-tight tabular-nums text-foreground">{value}</p>
         )}
       </div>
     </div>

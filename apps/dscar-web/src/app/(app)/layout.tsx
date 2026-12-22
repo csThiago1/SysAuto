@@ -23,7 +23,7 @@ export default function AppLayout({
         // Sem header, o recorte da status bar (PWA iOS, viewport-fit=cover)
         // passa a ser responsabilidade do proprio conteudo.
         // O main é o único dono do gutter: página não soma padding próprio.
-        className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-background px-2 pb-20 pt-[max(1.25rem,env(safe-area-inset-top))] md:px-8 md:pb-8 md:pt-8"
+        className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-background px-2 pb-[calc(4.5rem+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] md:px-8 md:pb-8 md:pt-8"
       >
         {children}
       </main>

@@ -20,7 +20,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '@/components/ui/Text';
 import { Button } from '@/components/ui/Button';
@@ -267,7 +267,7 @@ export function TransitionRequirementsSheet({
         icon: action.icon,
         onAction: () => {
           handleClose();
-          router.push(routeResult as any);
+          router.push(routeResult as Href);
         },
       };
     }

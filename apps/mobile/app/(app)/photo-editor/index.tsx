@@ -1,5 +1,5 @@
 // apps/mobile/app/(app)/photo-editor/index.tsx
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -74,7 +74,10 @@ export default function PhotoEditorScreen(): React.ReactElement {
   const [historyState, setHistoryState] = useState<HistoryState>(() =>
     makeInitialHistory(photo?.annotations),
   );
-  const currentAnnotations = historyState.stack[historyState.index] ?? [];
+  const currentAnnotations = useMemo(
+    () => historyState.stack[historyState.index] ?? [],
+    [historyState],
+  );
 
   // In-progress stroke (shows while finger is down)
   const [drawingAnnotation, setDrawingAnnotation] = useState<Annotation | null>(null);

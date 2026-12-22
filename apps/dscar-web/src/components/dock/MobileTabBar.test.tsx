@@ -5,8 +5,9 @@ import { MobileTabBar } from "./MobileTabBar";
 
 const push = vi.fn();
 let mockRole = "OWNER";
+let mockPath = "/dashboard";
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dashboard",
+  usePathname: () => mockPath,
   useRouter: () => ({ push }),
 }));
 vi.mock("next-auth/react", () => ({
@@ -26,6 +27,7 @@ describe("MobileTabBar (modo operação)", () => {
   beforeEach(() => {
     push.mockClear();
     mockRole = "OWNER";
+    mockPath = "/dashboard";
   });
 
   it("mostra as tabs do modo operação + Mais + FAB", () => {
@@ -49,6 +51,21 @@ describe("MobileTabBar (modo operação)", () => {
     wrap(<MobileTabBar />);
     fireEvent.click(screen.getByRole("button", { name: "Nova OS" }));
     expect(push).toHaveBeenCalledWith("/recepcao");
+  });
+
+  it.each(["/financeiro/contas-pagar", "/cadastros", "/os/123"])(
+    "FAB some fora da oficina (%s), onde cobria valores das listas",
+    (path) => {
+      mockPath = path;
+      wrap(<MobileTabBar />);
+      expect(screen.queryByRole("button", { name: "Nova OS" })).not.toBeInTheDocument();
+    },
+  );
+
+  it("FAB aparece nas telas da oficina", () => {
+    mockPath = "/os/kanban";
+    wrap(<MobileTabBar />);
+    expect(screen.getByRole("button", { name: "Nova OS" })).toBeInTheDocument();
   });
 
   // A folha deixou de ser so "mais modulos": sem o header, ela e o unico

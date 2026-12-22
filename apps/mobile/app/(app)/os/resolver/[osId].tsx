@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
@@ -201,7 +201,7 @@ export default function ResolverScreen(): React.JSX.Element {
         resolved={false}
         onAction={
           navAction
-            ? () => router.push(navAction.route(osId ?? '') as any)
+            ? () => router.push(navAction.route(osId ?? '') as Href)
             : isSignature
               ? () => { setSignatureDocType(block.code === 'CLIENT_SIGNATURE' ? 'OS_DELIVERY' : 'BUDGET_APPROVAL'); setShowSignature(true); }  // both are valid DocumentType values
               : undefined
