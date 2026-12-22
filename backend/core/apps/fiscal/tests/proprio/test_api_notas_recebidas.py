@@ -125,11 +125,30 @@ def test_manifestar_nota_cancelada_400(fiscal_config, certificado_ativo, manager
 
 
 @pytest.mark.django_db
-def test_manifestar_sem_emissor_400(fiscal_config, manager_client):
+def test_manifestar_sem_certificado_400(fiscal_config, manager_client):
     nota = _nota(fiscal_config, empresa_cnpj="99999999000199")
     r = manager_client.post(f"{BASE}{nota.pk}/manifestar/", {"evento": "ciencia"}, format="json")
     assert r.status_code == 400
-    assert r.json() == {"detail": "Emissor da empresa não cadastrado."}
+    assert "certificado" in r.json()["detail"].lower()
+
+
+@pytest.mark.django_db
+def test_manifestar_empresa_so_com_certificado_usa_cnpj_e_ambiente_da_nota(
+    fiscal_config, certificado_ativo, manager_client, monkeypatch
+):
+    fiscal_config.is_active = False
+    fiscal_config.save(update_fields=["is_active"])
+    nota = _nota(fiscal_config, ambiente="producao")
+    visto = {}
+
+    def falso(config, notas, evento, *, usuario, justificativa="", session=None):
+        visto.update(cnpj=config.cnpj, ambiente=config.environment)
+        return [ResultadoManifestacao(notas[0].chave, evento, True, "135", "ok", "1")]
+
+    monkeypatch.setattr("apps.fiscal.views.manifestar", falso)
+    r = manager_client.post(f"{BASE}{nota.pk}/manifestar/", {"evento": "confirmacao"}, format="json")
+    assert r.status_code == 200, r.content
+    assert visto == {"cnpj": fiscal_config.cnpj, "ambiente": "producao"}
 
 
 @pytest.mark.django_db
@@ -340,3 +359,40 @@ def test_tarefa_recebe_schema(monkeypatch):
     )
     assert tasks.sincronizar_notas_recebidas.run("tenant_dscar") == 0
     assert visto["rodou"]
+
+
+@pytest.mark.django_db
+def test_destinatarios_inclui_empresa_so_com_certificado(
+    fiscal_config, certificado_ativo, settings
+):
+    settings.FISCAL_AMBIENTE_PADRAO = "producao"
+    assert [(c.cnpj, c.environment, c.pk is not None) for c in manifesto.destinatarios()] == [
+        (fiscal_config.cnpj, fiscal_config.environment, True)  # com emissor, vale o dele
+    ]
+    fiscal_config.is_active = False
+    fiscal_config.save(update_fields=["is_active"])
+    assert [(c.cnpj, c.environment, c.pk) for c in manifesto.destinatarios()] == [
+        (fiscal_config.cnpj, "producao", None)
+    ]
+    assert manifesto.destinatarios("00000000000000") == []
+
+
+@pytest.mark.django_db
+def test_sincronizar_empresas_sem_emissor_busca_pelo_certificado(
+    fiscal_config, certificado_ativo, settings, monkeypatch
+):
+    settings.FISCAL_AMBIENTE_PADRAO = "producao"
+    fiscal_config.is_active = False
+    fiscal_config.save(update_fields=["is_active"])
+    vistos = []
+
+    def sync(config, session=None):
+        vistos.append((config.cnpj, config.environment))
+        return ResultadoSincronizacao(config.cnpj, "nfe", 0, "137", "", None, False)
+
+    monkeypatch.setattr("apps.fiscal.proprio.distribuicao_nfe.sincronizar_nfe", sync)
+    monkeypatch.setattr("apps.fiscal.proprio.distribuicao_nfse.sincronizar_nfse", sync)
+    monkeypatch.setattr("apps.fiscal.proprio.manifestacao.ciencia_automatica", lambda c, session=None: 0)
+    res = manifesto.sincronizar_empresas()
+    assert vistos == [(fiscal_config.cnpj, "producao")] * 2
+    assert not any(r.pulado for r in res)

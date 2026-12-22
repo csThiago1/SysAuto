@@ -1072,13 +1072,8 @@ class NotaRecebidaViewSet(PermissionsByActionMixin, viewsets.ReadOnlyModelViewSe
         nota = self.get_object()
         dados = ManifestarNotaRequestSerializer(data=request.data)
         dados.is_valid(raise_exception=True)
-        config = FiscalConfigModel.objects.filter(
-            cnpj=nota.empresa_cnpj, is_active=True
-        ).first()
-        if config is None:
-            return Response(
-                {"detail": "Emissor da empresa não cadastrado."}, status=status.HTTP_400_BAD_REQUEST
-            )
+        # Manifestar não exige emissor: basta o certificado do CNPJ (sem ele, 400 abaixo)
+        config = FiscalConfigModel(cnpj=nota.empresa_cnpj, environment=nota.ambiente)
         try:
             resultado = manifestar(
                 config,

@@ -235,9 +235,7 @@ def _registrar_nota(
         if (
             dados.destinatario_cnpj
             and dados.destinatario_cnpj != empresa_cnpj
-            and FiscalConfigModel.objects.filter(
-                cnpj=dados.destinatario_cnpj, is_active=True
-            ).exists()
+            and destinatarios(dados.destinatario_cnpj)
         ):
             empresa_cnpj = dados.destinatario_cnpj  # visto por outro CNPJ do grupo
         nota = NotaRecebida.objects.create(
@@ -399,8 +397,31 @@ def importar_entrada(nota: NotaRecebida, dados: DadosNFe) -> NFeEntrada | None:
     return entrada
 
 
+def destinatarios(cnpj: str | None = None) -> list[FiscalConfigModel]:
+    """CNPJs do grupo que recebem notas: emissores ativos e empresas com certificado ativo.
+
+    Receber nota não exige emissor: a empresa só com certificado entra como um
+    ``FiscalConfigModel`` não salvo, com o CNPJ e o ``FISCAL_AMBIENTE_PADRAO`` (o manifesto
+    só lê ``cnpj`` e ``environment``). Com emissor, vale o ambiente dele.
+
+    Args:
+        cnpj: Só este CNPJ; ``None`` = todos.
+    """
+    from apps.fiscal.models import CertificadoDigital
+
+    por_cnpj = {c.cnpj: c for c in FiscalConfigModel.objects.filter(is_active=True)}
+    com_certificado = CertificadoDigital.objects.filter(
+        ativo=True, empresa__is_active=True
+    ).values_list("empresa__cnpj", flat=True)
+    for c in com_certificado:
+        por_cnpj.setdefault(
+            c, FiscalConfigModel(cnpj=c, environment=settings.FISCAL_AMBIENTE_PADRAO)
+        )
+    return [por_cnpj[c] for c in sorted(por_cnpj) if not cnpj or c == cnpj]
+
+
 def sincronizar_empresas(cnpj: str | None = None) -> list["ResultadoSincronizacao"]:
-    """Sincroniza NF-e (com ciência automática) e NFS-e de cada empresa com certificado.
+    """Sincroniza NF-e (com ciência automática) e NFS-e de cada CNPJ de ``destinatarios``.
 
     Uma sessão mTLS por empresa, aberta e fechada aqui. Empresa sem certificado válido (ou
     com falha inesperada) vira um resultado ``pulado`` com a mensagem e a seguinte segue.
@@ -415,9 +436,7 @@ def sincronizar_empresas(cnpj: str | None = None) -> list["ResultadoSincronizaca
     from apps.fiscal.proprio.manifestacao import ciencia_automatica
     from apps.fiscal.proprio.mtls import SessaoMtls
 
-    configs = FiscalConfigModel.objects.filter(is_active=True).order_by("cnpj")
-    if cnpj:
-        configs = configs.filter(cnpj=cnpj)
+    configs = destinatarios(cnpj)
     resultados: list[ResultadoSincronizacao] = []
     for config in configs:
         mtls = None

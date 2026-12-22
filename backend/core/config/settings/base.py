@@ -247,6 +247,9 @@ AP_AUTOMATICO_DESDE = config(
 # NF-e/NFC-e próprias só falam com a SEFAZ-AM de produção depois de liberadas de propósito
 FISCAL_NFE_PRODUCAO_LIBERADA = config("FISCAL_NFE_PRODUCAO_LIBERADA", default=False, cast=bool)
 
+# Ambiente das notas recebidas de empresa só com certificado (sem emissor cadastrado)
+FISCAL_AMBIENTE_PADRAO = config("FISCAL_AMBIENTE_PADRAO", default="homologacao")
+
 CELERY_BEAT_SCHEDULE = {
     # Fiscal — notas emitidas contra os CNPJs do grupo (Distribuição DF-e + ADN)
     "fiscal-nfe-pendentes": {
