@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Boleto por arquivo: PDF do e-mail ou foto do papel. O servidor lê, confere o dígito e aponta
+ * Boleto por arquivo: PDF do e-mail (lê o texto) ou foto do papel (lê o código de barras), sem
+ * IA. O servidor confere o dígito e aponta
  * a conta em aberto (a que veio da nota) a que o boleto pertence. Nada é gravado até o usuário
  * vincular ou salvar.
  */
@@ -141,15 +142,13 @@ export function BoletoArquivo({
         <div className="space-y-2 rounded-md bg-background/40 px-3 py-2">
           {!leitura.valido && (
             <p className="text-warning-400">
-              {leitura.codigo
-                ? "Li o código, mas ele não confere. Compare com o boleto e corrija os números."
-                : "Não achei a linha digitável no arquivo. Digite ou cole o código."}
+              Não consegui ler o código neste arquivo. Tente uma foto mais nítida do código de barras, ou digite.
             </p>
           )}
-          {leitura.beneficiario_nome && (
+          {leitura.beneficiario_cnpj && (
             <p className="text-foreground/70">
-              Beneficiário no boleto: <span className="text-foreground">{leitura.beneficiario_nome}</span>
-              {leitura.beneficiario_cnpj ? ` · ${formatCNPJ(leitura.beneficiario_cnpj)}` : ""}
+              Beneficiário no boleto: {formatCNPJ(leitura.beneficiario_cnpj)} ·{" "}
+              <span className="text-foreground">{leitura.beneficiario_nome || "sem cadastro"}</span>
             </p>
           )}
           {estaConta?.beneficiario_confere === false && (

@@ -46,6 +46,57 @@ class LerCodigoTestCase(Base):
         assert boleto.ler_codigo(errada) is None
         assert boleto.ler_codigo("123") is None
 
+    def test_codigo_de_barras_vira_linha_digitavel(self) -> None:
+        linha = montar_linha()
+        barras = linha[:4] + linha[32:47] + linha[4:9] + linha[10:20] + linha[21:31]
+        lido = boleto.ler_codigo(barras)
+        assert lido is not None and lido.codigo == linha
+
+
+class ExtrairTestCase(Base):
+    """Arquivo de verdade: PDF com texto e imagem com código de barras, sem IA."""
+
+    def test_pdf_acha_a_linha_e_o_cnpj_do_beneficiario(self) -> None:
+        from fpdf import FPDF
+
+        from apps.pricing_profile.models import Empresa
+
+        Empresa.objects.create(cnpj="99888777000166", nome_fantasia="DS CAR", razao_social="D S CAR")
+        l = montar_linha()
+        pdf = FPDF()
+        pdf.add_page()
+        pdf.set_font("helvetica", size=10)
+        for texto in (
+            "Pagador: D S CAR CENTRO AUTOMOTIVO LTDA CNPJ 99.888.777/0001-66",
+            "Nosso numero 12345678901234567890123456789012345678901234567 Agencia 1234-5",
+            "Beneficiario: FORNECEDOR DE PECAS LTDA CNPJ 11.222.333/0001-81",
+            f"237-2 {l[:5]}.{l[5:10]} {l[10:15]}.{l[15:21]} {l[21:26]}.{l[26:32]} {l[32]} {l[33:]}",
+        ):
+            pdf.cell(0, 8, texto, new_x="LMARGIN", new_y="NEXT")
+        achado = boleto.extrair(bytes(pdf.output()), "application/pdf")
+        assert achado == {"codigo": l, "beneficiario_cnpj": CNPJ_NOTA}
+
+    def test_foto_le_o_codigo_de_barras(self) -> None:
+        import io
+
+        import numpy as np
+        import zxingcpp
+        from PIL import Image
+
+        l = montar_linha()
+        barras = l[:4] + l[32:47] + l[4:9] + l[10:20] + l[21:31]
+        barra = zxingcpp.create_barcode(barras, zxingcpp.BarcodeFormat.ITF).to_image(scale=3)
+        # como numa foto: o código no meio de uma folha, levemente torto
+        folha = Image.new("L", (1800, 900), 255)
+        folha.paste(Image.fromarray(np.asarray(barra)), (200, 350))
+        saida = io.BytesIO()
+        folha.rotate(4, fillcolor=255).save(saida, "JPEG", quality=70)
+        achado = boleto.extrair(saida.getvalue(), "image/jpeg")
+        assert boleto.ler_codigo(achado["codigo"]).codigo == l
+
+    def test_arquivo_ilegivel_volta_vazio(self) -> None:
+        assert boleto.extrair(b"lixo", "application/pdf") == {"codigo": "", "beneficiario_cnpj": ""}
+
 
 class ReadBoletoTestCase(Base):
     def setUp(self) -> None:
@@ -58,13 +109,9 @@ class ReadBoletoTestCase(Base):
         self.linha = montar_linha()
 
     def _post(self, cnpj: str, linha: str | None = None):
-        impresso = {
-            "linha_digitavel": self.linha if linha is None else linha,
-            "beneficiario_nome": "QUEM RECEBE",
-            "beneficiario_cnpj": cnpj,
-        }
+        impresso = {"codigo": self.linha if linha is None else linha, "beneficiario_cnpj": cnpj}
         arquivo = SimpleUploadedFile("boleto.pdf", b"%PDF-1.4", content_type="application/pdf")
-        with patch.object(boleto, "transcrever", return_value=impresso):
+        with patch.object(boleto, "extrair", return_value=impresso):
             return self.client.post(URL, {"file": arquivo}, format="multipart")
 
     def test_aponta_a_conta_da_nota(self) -> None:
@@ -77,6 +124,7 @@ class ReadBoletoTestCase(Base):
         assert resp.data["valido"] is True and resp.data["valor"] == "1234.56"
         assert [c["id"] for c in resp.data["candidatas"]] == [str(conta.id), str(outra_parcela.id)]
         assert resp.data["candidatas"][0]["beneficiario_confere"] is True
+        assert resp.data["beneficiario_nome"] == "FORNECEDOR DA NOTA"
 
     def test_beneficiario_diferente_do_fornecedor_alerta(self) -> None:
         self._doc("1234.56")

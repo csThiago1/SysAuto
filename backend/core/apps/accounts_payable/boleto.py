@@ -1,11 +1,11 @@
 """Boleto lido de arquivo (PDF do e-mail ou foto do papel) e casado com a conta que já existe.
 
-A IA só transcreve o que está impresso. Quem decide se o código vale é o dígito verificador
-(mesma regra de ``apps/dscar-web/src/lib/boleto.ts``): leitura errada não passa por boleto bom.
+Sem IA: do PDF sai o texto (linha digitável e CNPJ do beneficiário), da foto sai o código de
+barras. Quem decide se o código vale é o dígito verificador (mesma regra de
+``apps/dscar-web/src/lib/boleto.ts``): leitura errada não passa por boleto bom.
 """
 
-import base64
-import json
+import io
 import logging
 import re
 from dataclasses import dataclass
@@ -13,31 +13,18 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.conf import settings
 from django.db.models import Q
 
 from .models import DocumentStatus, PayableDocument
 
 logger = logging.getLogger(__name__)
 
-MODELO = "claude-opus-5-6"
 TIPOS_ACEITOS = {"application/pdf", "image/jpeg", "image/png", "image/webp"}
 TAMANHO_MAXIMO = 4 * 1024 * 1024  # o proxy da Vercel corta em 4,5 MB
 
-PROMPT = (
-    "O arquivo é um boleto de cobrança brasileiro. Transcreva o que está impresso e responda "
-    "só com JSON, sem texto em volta:\n"
-    '{"linha_digitavel": "", "beneficiario_nome": "", "beneficiario_cnpj": ""}\n'
-    "- linha_digitavel: só os dígitos da linha digitável (47, ou 48 em conta de consumo). "
-    "Copie exatamente, sem corrigir nem completar; se não der para ler, deixe vazio.\n"
-    "- beneficiario_nome e beneficiario_cnpj: de quem recebe (beneficiário/cedente), nunca do "
-    "pagador nem do banco. CNPJ ou CPF só com dígitos.\n"
-    "Se houver mais de um boleto, use o primeiro."
-)
-
-
-class LeituraIndisponivel(Exception):
-    """A leitura por arquivo não pôde ser feita (sem chave, serviço fora, resposta inválida)."""
+CNPJ_RE = re.compile(r"\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}")
+# trecho com cara de linha digitável: dígitos separados por ponto, espaço ou hífen
+TRECHO_RE = re.compile(r"\d[\d.\- \t]{44,80}\d")
 
 
 @dataclass(frozen=True)
@@ -46,6 +33,15 @@ class CodigoLido:
     valor: Decimal | None
     vencimento: date | None
     arrecadacao: bool
+
+
+def _mod10(campo: str) -> int:
+    soma, peso = 0, 2
+    for digito in reversed(campo):
+        p = int(digito) * peso
+        soma += p - 9 if p > 9 else p
+        peso = 1 if peso == 2 else 2
+    return (10 - soma % 10) % 10
 
 
 def _dv_barras(barras: str) -> int:
@@ -59,18 +55,28 @@ def _dv_barras(barras: str) -> int:
 
 
 def ler_codigo(texto: str) -> CodigoLido | None:
-    """Linha digitável (47) → valor e vencimento. ``None`` se o dígito verificador não bate."""
+    """Linha digitável (47) ou código de barras (44) → valor e vencimento.
+
+    ``None`` se o tamanho ou algum dígito verificador não bate.
+    """
     digitos = re.sub(r"\D", "", texto or "")
     if digitos.startswith("8") and len(digitos) in (44, 48):
         return CodigoLido(digitos, None, None, True)
-    if len(digitos) != 47:
+    if len(digitos) == 47:
+        campos = (digitos[:10], digitos[10:21], digitos[21:32])
+        if any(_mod10(c[:-1]) != int(c[-1]) for c in campos):
+            return None
+        barras = digitos[:4] + digitos[32:47] + digitos[4:9] + digitos[10:20] + digitos[21:31]
+    elif len(digitos) == 44:
+        barras = digitos
+    else:
         return None
-    barras = digitos[:4] + digitos[32] + digitos[33:47] + digitos[4:9] + digitos[10:20] + digitos[21:31]
     if _dv_barras(barras) != int(barras[4]):
         return None
+    c1, c2, c3 = barras[:4] + barras[19:24], barras[24:34], barras[34:44]
     fator, centavos = int(barras[5:9]), int(barras[9:19])
     return CodigoLido(
-        codigo=digitos,
+        codigo=f"{c1}{_mod10(c1)}{c2}{_mod10(c2)}{c3}{_mod10(c3)}{barras[4:19]}",
         valor=Decimal(centavos) / 100 if centavos else None,
         # fator 1000 = 22/02/2025 (regra FEBRABAN desde a virada do fator)
         vencimento=date(2025, 2, 22) + timedelta(days=fator - 1000) if fator >= 1000 else None,
@@ -78,55 +84,64 @@ def ler_codigo(texto: str) -> CodigoLido | None:
     )
 
 
-def transcrever(conteudo: bytes, tipo: str) -> dict[str, str]:
-    """Manda o arquivo para a IA e devolve linha digitável e beneficiário como impressos.
+def _codigo_no_texto(texto: str) -> str:
+    """Primeira linha digitável do texto cujos dígitos verificadores batem; vazio se não há."""
+    for trecho in TRECHO_RE.findall(texto):
+        digitos = re.sub(r"\D", "", trecho)
+        for tamanho in (47, 48):
+            for i in range(len(digitos) - tamanho + 1):
+                janela = digitos[i : i + tamanho]
+                if tamanho == 48 and not janela.startswith("8"):
+                    continue
+                if ler_codigo(janela):
+                    return janela
+    return ""
 
-    Raises:
-        LeituraIndisponivel: sem chave configurada, falha na chamada ou resposta fora do formato.
+
+def _empresas_do_grupo() -> set[str]:
+    from apps.pricing_profile.models import Empresa
+
+    return {re.sub(r"\D", "", c or "") for c in Empresa.objects.values_list("cnpj", flat=True)}
+
+
+def extrair(conteudo: bytes, tipo: str) -> dict[str, str]:
+    """Código e CNPJ do beneficiário tirados do arquivo, sem conferir nada ainda.
+
+    PDF: texto das 3 primeiras páginas; o beneficiário é o primeiro CNPJ que não é de empresa
+    do grupo (o pagador). Foto: só o código de barras, sem beneficiário.
+    shortcut: PDF escaneado (sem texto) e foto ruim voltam vazios, usuário digita; OCR resolveria.
     """
-    api_key = getattr(settings, "ANTHROPIC_API_KEY", "")
-    if not api_key:
-        raise LeituraIndisponivel("ANTHROPIC_API_KEY não configurada")
-    from anthropic import Anthropic, APIError
-
-    bloco = "document" if tipo == "application/pdf" else "image"
+    codigo, cnpj = "", ""
     try:
-        resp = Anthropic(api_key=api_key, timeout=60.0).messages.create(
-            model=MODELO,
-            max_tokens=4000,
-            messages=[
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": bloco,
-                            "source": {
-                                "type": "base64",
-                                "media_type": tipo,
-                                "data": base64.standard_b64encode(conteudo).decode(),
-                            },
-                        },
-                        {"type": "text", "text": PROMPT},
-                    ],
-                }
-            ],
-        )
-    except APIError as exc:
-        raise LeituraIndisponivel(type(exc).__name__) from exc
+        if tipo == "application/pdf":
+            from pypdf import PdfReader
 
-    texto = "".join(b.text for b in resp.content if b.type == "text")
-    achado = re.search(r"\{.*\}", texto, re.DOTALL)
-    try:
-        dados = json.loads(achado.group(0)) if achado else None
-    except json.JSONDecodeError:
-        dados = None
-    if not isinstance(dados, dict):
-        raise LeituraIndisponivel(f"resposta fora do formato (stop_reason={resp.stop_reason})")
-    return {
-        "linha_digitavel": re.sub(r"\D", "", str(dados.get("linha_digitavel") or "")),
-        "beneficiario_nome": str(dados.get("beneficiario_nome") or "").strip()[:200],
-        "beneficiario_cnpj": re.sub(r"\D", "", str(dados.get("beneficiario_cnpj") or "")),
-    }
+            paginas = PdfReader(io.BytesIO(conteudo)).pages[:3]
+            texto = "\n".join(p.extract_text() or "" for p in paginas)
+            codigo = _codigo_no_texto(texto)
+            proprios = _empresas_do_grupo()
+            cnpjs = [re.sub(r"\D", "", c) for c in CNPJ_RE.findall(texto)]
+            cnpj = next((c for c in cnpjs if c not in proprios), "")
+        else:
+            import zxingcpp
+            from PIL import Image
+
+            imagem = Image.open(io.BytesIO(conteudo)).convert("L")
+            for barra in zxingcpp.read_barcodes(imagem, formats=zxingcpp.BarcodeFormat.ITF):
+                if ler_codigo(barra.text):
+                    codigo = barra.text
+                    break
+    except Exception as exc:  # arquivo corrompido ou protegido: trata como "não li"
+        logger.warning("Boleto por arquivo ilegível: %s", type(exc).__name__)
+    return {"codigo": codigo, "beneficiario_cnpj": cnpj}
+
+
+def nome_do_cadastro(cnpj: str) -> str:
+    """Nome de quem tem este CNPJ no cadastro de pessoas; vazio se ninguém."""
+    from apps.persons.models import Person
+
+    pessoa = Person.objects.filter(id__in=_fornecedores_do_cnpj(cnpj)).first()
+    return pessoa.full_name if pessoa else ""
 
 
 def _fornecedores_do_cnpj(cnpj: str) -> set[Any]:

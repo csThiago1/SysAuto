@@ -453,26 +453,19 @@ class PayableDocumentViewSet(ModelViewSet):
                 {"detail": "Arquivo grande demais (limite de 4 MB)."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        try:
-            impresso = boleto.transcrever(arquivo.read(), arquivo.content_type)
-        except boleto.LeituraIndisponivel as exc:
-            logger.error("Leitura de boleto por arquivo falhou: %s", exc)
-            return Response(
-                {"detail": "Não consegui ler o arquivo agora. Digite ou cole o código."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        lido = boleto.ler_codigo(impresso["linha_digitavel"])
+        impresso = boleto.extrair(arquivo.read(), arquivo.content_type)
+        lido = boleto.ler_codigo(impresso["codigo"])
         contas = boleto.contas_do_boleto(lido, impresso["beneficiario_cnpj"])
         candidatas = PayableDocumentListSerializer(contas["candidatas"], many=True).data
         for item, doc in zip(candidatas, contas["candidatas"]):
             item["beneficiario_confere"] = contas["confere"][doc.id]
         return Response(
             {
-                "codigo": lido.codigo if lido else impresso["linha_digitavel"],
+                "codigo": lido.codigo if lido else "",
                 "valido": lido is not None,
                 "valor": str(lido.valor) if lido and lido.valor else None,
                 "vencimento": lido.vencimento if lido else None,
-                "beneficiario_nome": impresso["beneficiario_nome"],
+                "beneficiario_nome": boleto.nome_do_cadastro(impresso["beneficiario_cnpj"]),
                 "beneficiario_cnpj": impresso["beneficiario_cnpj"],
                 "ja_lancado": (
                     PayableDocumentListSerializer(contas["ja_lancado"]).data
