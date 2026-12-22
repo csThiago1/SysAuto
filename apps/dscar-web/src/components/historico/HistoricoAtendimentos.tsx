@@ -24,6 +24,7 @@ import { formatCurrency, formatDate, formatOSNumber } from "@paddock/utils"
 import { useHistoricoOrders } from "@/hooks"
 import type { ServiceOrder, ServiceOrderStatus } from "@paddock/types"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 
 export interface HistoricoAtendimentosProps {
   /** Histórico do cliente — todas as OS dele, de todos os veículos. */
@@ -268,13 +269,14 @@ export function HistoricoAtendimentos({
               Ordens de Serviço
             </CardTitle>
             {groupFilter && (
-              <button
+              <Button
+                variant="link"
+                size="sm"
                 type="button"
                 onClick={() => setGroupFilter("")}
-                className="text-xs text-primary hover:underline"
               >
                 Limpar filtro
-              </button>
+              </Button>
             )}
           </div>
         </CardHeader>

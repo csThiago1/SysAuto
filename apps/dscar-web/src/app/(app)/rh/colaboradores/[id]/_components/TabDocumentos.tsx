@@ -73,12 +73,14 @@ export function TabDocumentos({
                   </p>
                 </div>
               </div>
-              <button
-                className="p-1.5 text-muted-foreground hover:text-error-400 transition-colors"
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-error-400"
                 title="Remover documento (soft delete)"
               >
                 <Trash2 className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           ))}
         </div>

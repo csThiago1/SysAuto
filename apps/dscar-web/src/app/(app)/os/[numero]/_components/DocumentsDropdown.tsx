@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { useState } from "react"
 import dynamic from "next/dynamic"
 import { FileText, ShieldCheck, CheckCircle, Receipt, ChevronDown, Printer } from "lucide-react"
@@ -80,19 +81,19 @@ export function DocumentsDropdown({ order }: DocumentsDropdownProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
+          <Button
+            variant="outline"
             type="button"
-            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground/70 hover:bg-muted/30 transition-colors"
           >
             <FileText className="h-4 w-4" />
             Documentos
             {docCount > 0 && (
-              <span className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary/20 px-1.5 text-xs font-mono text-primary/80">
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary/20 px-1.5 text-xs font-mono text-primary/80">
                 {docCount}
               </span>
             )}
             <ChevronDown className="h-3.5 w-3.5 opacity-70" />
-          </button>
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuLabel>Gerar Documento</DropdownMenuLabel>

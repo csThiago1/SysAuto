@@ -8,6 +8,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useAccountSuggestion } from "@/hooks/useAccounting";
 import { usePayableCategories, useCreatePayableCategory, useSuppliers } from "@/hooks/useFinanceiro";
 import { lerBoleto } from "@/lib/boleto";
+import { Button } from "@/components/ui/button";
 
 export function FormField({
   label,
@@ -51,13 +52,14 @@ export function AccountSuggestionHint({
       <span className="font-medium text-foreground">
         {suggestion.code} — {suggestion.name}
       </span>
-      <button
+      <Button
+        variant="outline"
+        size="sm"
         type="button"
         onClick={() => onApply(suggestion.account_id)}
-        className="rounded-md border border-primary px-2 py-0.5 font-medium text-primary transition-colors hover:bg-primary/10"
       >
         Aplicar
-      </button>
+      </Button>
     </div>
   );
 }
@@ -129,21 +131,21 @@ export function CategorySelect({
             }
           }}
         />
-        <button
+        <Button
+          variant="outline"
           type="button"
           onClick={() => void save()}
           disabled={create.isPending}
-          className="rounded-md border border-primary px-3 text-xs font-medium text-primary hover:bg-primary/10 disabled:opacity-50"
         >
           Criar
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => setAdding(false)}
-          className="px-2 text-xs text-muted-foreground hover:underline"
         >
           Voltar
-        </button>
+        </Button>
       </div>
     );
   }

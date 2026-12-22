@@ -216,13 +216,13 @@ export default function ContaPagarDetailPage(): React.ReactElement {
                 </Button>
               )}
               {canCancel && isManager && (
-                <button
+                <Button
+                  variant="destructive"
                   type="button"
                   onClick={() => setCancelDialogOpen(true)}
-                  className="rounded-md border border-error-500/20 bg-error-500/10 px-4 py-2 text-sm font-medium text-error-400 hover:bg-error-500/20 transition-colors"
                 >
                   Cancelar Titulo
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -321,13 +321,15 @@ export default function ContaPagarDetailPage(): React.ReactElement {
                       </span>
                       <span className="md:text-right">
                         {isManager && payment.is_active && (
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-error-400 hover:text-error-400 md:-my-2"
                             type="button"
                             onClick={() => setReversingId(payment.id)}
-                            className="text-xs text-error-400/80 hover:underline"
                           >
                             Estornar
-                          </button>
+                          </Button>
                         )}
                       </span>
                     </div>

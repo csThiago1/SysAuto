@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { DateField } from "@/components/ui/date-field"
 import { todayISO } from "@paddock/utils";
+import { PageHeader } from "@/components/ui/page-header";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -282,12 +283,10 @@ export default function NovoLancamentoPage(): React.ReactElement {
           <span className="text-foreground">Novo Lançamento</span>
         </div>
 
-        <div>
-          <h1 className="page-title">Novo Lançamento</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Lançamento contábil manual com partidas dobradas.
-          </p>
-        </div>
+        <PageHeader
+          title="Novo Lançamento"
+          description="Lançamento contábil manual com partidas dobradas."
+        />
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Cabecalho */}
@@ -384,18 +383,15 @@ export default function NovoLancamentoPage(): React.ReactElement {
 
                         {/* Toggle D/C */}
                         <div className="flex justify-center">
-                          <button
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            className="w-full font-bold"
                             type="button"
                             onClick={() => toggleSide(i)}
-                            className={cn(
-                              "rounded px-2.5 py-1.5 text-xs font-bold transition-colors w-14",
-                              line.side === "D"
-                                ? "bg-muted/50 text-foreground/70 hover:bg-muted"
-                                : "bg-muted/50 text-foreground/70 hover:bg-muted"
-                            )}
                           >
                             {line.side === "D" ? "Debito" : "Credito"}
-                          </button>
+                          </Button>
                         </div>
 
                         {/* Valor */}
@@ -425,15 +421,17 @@ export default function NovoLancamentoPage(): React.ReactElement {
 
                         {/* Remove */}
                         <div className="flex justify-center">
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="hover:text-error-400"
                             type="button"
                             onClick={() => removeLine(i)}
                             disabled={form.lines.length <= 2}
-                            className="p-1.5 rounded text-muted-foreground hover:text-error-400 hover:bg-error-500/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                             title="Remover linha"
                           >
                             <Trash2 className="h-4 w-4" />
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     );
@@ -442,14 +440,16 @@ export default function NovoLancamentoPage(): React.ReactElement {
 
                 {/* Footer */}
                 <div className="px-5 py-3 bg-muted/30 border-t border-border flex items-center justify-between">
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-primary hover:text-primary"
                     type="button"
                     onClick={addLine}
-                    className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 font-medium transition-colors"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Adicionar linha
-                  </button>
+                  </Button>
                   <div className="flex items-center gap-4 text-sm">
                     <span className="text-foreground/60">
                       Total Debito:{" "}
@@ -489,12 +489,11 @@ export default function NovoLancamentoPage(): React.ReactElement {
 
           {/* Actions */}
           <div className="flex items-center gap-3 justify-end">
-            <Link
-              href={"/financeiro/lancamentos" as Route}
-              className="text-sm text-muted-foreground hover:underline"
-            >
-              Cancelar
-            </Link>
+            <Button asChild variant="ghost">
+              <Link href={"/financeiro/lancamentos" as Route}>
+                Cancelar
+              </Link>
+            </Button>
             <Button
               type="submit"
               disabled={create.isPending}

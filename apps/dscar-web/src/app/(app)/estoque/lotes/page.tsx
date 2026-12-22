@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/ui/page-header"
 import { useMemo, useState } from "react"
 import { Printer, ArrowRightLeft, ArrowDownToLine } from "lucide-react"
 import { useLotes, useBaixarInsumo } from "@/hooks/useInventory"
@@ -142,16 +143,15 @@ function BaixarModal({
           />
         </div>
         <DialogFooter>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1.5 text-xs text-foreground/60 hover:text-foreground transition-colors"
-          >
-            Cancelar
-          </button>
           <Button
             type="button"
-            size="sm"
+            onClick={onClose}
+            variant="ghost"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
             onClick={handleSubmit}
             disabled={!osId.trim() || !quantidade.trim() || baixar.isPending}
           >
@@ -210,16 +210,15 @@ function TransferirLoteModal({
           <PosicaoSelector value={nivelId} onChange={setNivelId} />
         </div>
         <DialogFooter>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1.5 text-xs text-foreground/60 hover:text-foreground transition-colors"
-          >
-            Cancelar
-          </button>
           <Button
             type="button"
-            size="sm"
+            onClick={onClose}
+            variant="ghost"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
             onClick={handleSubmit}
             disabled={!nivelId || transferir.isPending}
           >
@@ -258,28 +257,22 @@ export default function LotesPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="page-title">Lotes de Insumo</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {lotes.length} lote{lotes.length !== 1 ? "s" : ""}
-            </p>
-          </div>
-        </div>
-
-        <label className="flex items-center gap-2 text-xs text-foreground/60 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={apenasComSaldo}
-            onChange={(e) => setApenasComSaldo(e.target.checked)}
-            className="rounded border-border bg-muted/50"
-          />
-          Apenas com saldo
-        </label>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Lotes de Insumo"
+        description={`${lotes.length} lote${lotes.length !== 1 ? "s" : ""}`}
+        actions={
+          <label className="flex items-center gap-2 text-xs text-foreground/60 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={apenasComSaldo}
+              onChange={(e) => setApenasComSaldo(e.target.checked)}
+              className="rounded border-border bg-muted/50"
+            />
+            Apenas com saldo
+          </label>
+        }
+      />
 
       {/* Custo Medio Summary Cards */}
       {custosMedios.length > 0 && (
@@ -360,31 +353,35 @@ export default function LotesPage() {
                 </div>
                 <div className="mt-2 flex items-center gap-1">
                   {saldo > 0 && (
-                    <button
+                    <Button
                       type="button"
                       onClick={() => setBaixarLote(lote)}
-                      className="inline-flex items-center gap-1 rounded bg-warning-500/10 px-2 py-1 text-[11px] font-medium text-warning-400 transition-colors"
+                      variant="outline"
+                      size="sm"
+                      className="border-warning-500/20 bg-warning-500/10 text-warning-400 hover:bg-warning-500/20"
                     >
                       <ArrowDownToLine className="h-3.5 w-3.5" />
                       Baixar
-                    </button>
+                    </Button>
                   )}
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setTransferirLote(lote)}
-                    className="inline-flex items-center gap-1 rounded bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors"
+                    variant="secondary"
+                    size="sm"
                   >
                     <ArrowRightLeft className="h-3.5 w-3.5" />
                     Transferir
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => handlePrintLabel(lote)}
-                    className="inline-flex items-center gap-1 rounded bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors"
+                    variant="secondary"
+                    size="sm"
                   >
                     <Printer className="h-3.5 w-3.5" />
                     Etiqueta
-                  </button>
+                  </Button>
                 </div>
               </div>
             )
@@ -469,31 +466,35 @@ export default function LotesPage() {
                     <TableCell>
                       <div className="flex items-center justify-end gap-1">
                         {saldo > 0 && (
-                          <button
+                          <Button
                             type="button"
                             onClick={() => setBaixarLote(lote)}
                             title="Baixar"
-                            className="p-1.5 rounded hover:bg-muted/50 text-warning-400 transition-colors"
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-warning-400"
                           >
                             <ArrowDownToLine className="h-3.5 w-3.5" />
-                          </button>
+                          </Button>
                         )}
-                        <button
+                        <Button
                           type="button"
                           onClick={() => setTransferirLote(lote)}
                           title="Transferir"
-                          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
+                          variant="ghost"
+                          size="icon-sm"
                         >
                           <ArrowRightLeft className="h-3.5 w-3.5" />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
                           onClick={() => handlePrintLabel(lote)}
                           title="Imprimir Etiqueta"
-                          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
+                          variant="ghost"
+                          size="icon-sm"
                         >
                           <Printer className="h-3.5 w-3.5" />
-                        </button>
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>

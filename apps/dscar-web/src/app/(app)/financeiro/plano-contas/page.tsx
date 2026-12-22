@@ -238,7 +238,7 @@ export default function PlanoContasPage(): React.ReactElement {
     <ErrorBoundary>
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
           <div className="flex items-center gap-3">
             <div>
               <div className="flex items-center gap-2">
@@ -247,29 +247,29 @@ export default function PlanoContasPage(): React.ReactElement {
                   <Badge variant="secondary">{totalCount} contas</Badge>
                 )}
               </div>
-              <p className="mt-0.5 text-sm text-muted-foreground">
+              <p className="mt-1.5 text-sm text-muted-foreground">
                 Estrutura hierarquica do plano contabil DS Car
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={expandAll}
-              className="text-xs text-muted-foreground hover:text-primary transition-colors px-2 py-1 rounded hover:bg-muted/50"
             >
               Expandir tudo
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
               type="button"
               onClick={collapseAll}
-              className="text-xs text-muted-foreground hover:text-primary transition-colors px-2 py-1 rounded hover:bg-muted/50"
             >
               Recolher tudo
-            </button>
-            <Button asChild size="sm">
+            </Button>
+            <Button asChild>
               <Link href={"/financeiro/plano-contas/nova" as Route}>
-                <PlusCircle className="h-3.5 w-3.5" />
+                <PlusCircle className="h-4 w-4" />
                 Nova Conta
               </Link>
             </Button>

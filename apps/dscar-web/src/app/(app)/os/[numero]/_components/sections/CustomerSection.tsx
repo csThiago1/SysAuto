@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useEffect, useRef, useState } from "react"
 import { Controller, type UseFormReturn } from "react-hook-form"
@@ -70,13 +71,15 @@ function PersonInlineSearch({ onSelect, onCancel }: PersonInlineSearchProps) {
             <Loader2 className="absolute right-2.5 top-2 h-3.5 w-3.5 animate-spin text-muted-foreground" />
           )}
         </div>
-        <button
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0"
           type="button"
           onClick={onCancel}
-          className="shrink-0 rounded border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-muted/50 h-8"
         >
           Cancelar
-        </button>
+        </Button>
       </div>
 
       {open && debouncedQuery.length >= 2 && results.length > 0 && (
@@ -134,14 +137,16 @@ function isMasked(value: string | null | undefined): boolean {
 /** Ação de trocar o cliente da OS. */
 function SwapCustomerButton({ onClick }: { onClick: () => void }) {
   return (
-    <button
+    <Button
+      variant="ghost"
+      size="sm"
+      className="text-muted-foreground"
       type="button"
       onClick={onClick}
-      className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground/60"
     >
       <ArrowLeftRight className="h-3 w-3" />
       Trocar cliente
-    </button>
+    </Button>
   )
 }
 
@@ -164,13 +169,15 @@ function MaskedField({
       <span className="truncate font-mono tabular-nums" title={`${label} protegido`}>
         {masked}
       </span>
-      <button
+      <Button
+        variant="link"
+        size="sm"
+        className="shrink-0"
         type="button"
         onClick={onReplace}
-        className="shrink-0 text-xs font-medium text-primary hover:underline"
       >
         Alterar
-      </button>
+      </Button>
     </div>
   )
 }
@@ -429,13 +436,15 @@ function PersonInfoPanel({ personId, customerName, onPersonDataChange, action }:
         <div className="flex items-baseline justify-between gap-2 pt-1">
           <p className={SECTION_TITLE}>Endereço</p>
           {addressSummary && (
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
+              className="shrink-0 text-muted-foreground"
               type="button"
               onClick={() => setAddrOpen((v) => !v)}
-              className="shrink-0 text-xs font-medium text-muted-foreground hover:text-foreground/70"
             >
               {addrOpen ? "Recolher" : "Editar"}
-            </button>
+            </Button>
           )}
         </div>
 

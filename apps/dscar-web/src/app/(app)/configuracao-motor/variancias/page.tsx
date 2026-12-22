@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { useVarianciasFicha, useVarianciasPeca, useGerarVariancias } from "@/hooks/useCapacidade"
+import { PageHeader } from "@/components/ui/page-header"
 
 const formatPct = (v: string) => {
   const n = parseFloat(v)
@@ -48,26 +49,21 @@ export default function VarianciasPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="page-title">Variâncias do Motor</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Desvios entre estimado (ficha técnica) e realizado (apontamento/NF-e).
-            </p>
-          </div>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleGerar}
-          disabled={gerando}
-        >
-          <RefreshCw className={`h-4 w-4 mr-1 ${gerando ? "animate-spin" : ""}`} />
-          {gerando ? "Gerando..." : "Gerar variâncias"}
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Variâncias do Motor"
+        description="Desvios entre estimado (ficha técnica) e realizado (apontamento/NF-e)."
+        actions={
+          <Button
+            variant="outline"
+            onClick={handleGerar}
+            disabled={gerando}
+          >
+            <RefreshCw className={`h-4 w-4 ${gerando ? "animate-spin" : ""}`} />
+            {gerando ? "Gerando..." : "Gerar variâncias"}
+          </Button>
+        }
+      />
 
       <Tabs defaultValue="fichas">
         <div className="flex items-center gap-4 flex-wrap">

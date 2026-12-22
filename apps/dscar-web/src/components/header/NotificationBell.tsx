@@ -15,6 +15,7 @@ import { usePendingOverrides } from "@/hooks/useTransitionValidation";
 import { useSession } from "next-auth/react";
 import { ROLE_HIERARCHY, type PaddockRole } from "@paddock/types";
 import type { OverdueServiceOrder } from "@paddock/types";
+import { Button } from "@/components/ui/button";
 
 function BadgeCount({ count }: { count: number }): React.ReactElement | null {
   if (count === 0) return null;
@@ -85,9 +86,11 @@ export function NotificationBell(): React.ReactElement {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative"
           type="button"
-          className="relative flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground/70 transition-colors md:h-9 md:w-9"
           aria-label="Notificações de OS"
           aria-haspopup="true"
         >
@@ -97,7 +100,7 @@ export function NotificationBell(): React.ReactElement {
             <Bell className="h-5 w-5" />
           )}
           <BadgeCount count={alertCount} />
-        </button>
+        </Button>
       </PopoverTrigger>
 
       <PopoverContent className="w-80 p-0" align="end" sideOffset={8}>
@@ -117,13 +120,14 @@ export function NotificationBell(): React.ReactElement {
         ) : isError ? (
           <div className="px-4 py-4 text-center">
             <p className="text-xs text-error-400 mb-2">Erro ao carregar notificações.</p>
-            <button
+            <Button
+              variant="link"
+              size="sm"
               type="button"
               onClick={() => void refetch()}
-              className="text-xs text-primary hover:underline"
             >
               Tentar novamente
-            </button>
+            </Button>
           </div>
         ) : orders.length === 0 && pendingOverrideCount === 0 ? (
           <div className="px-4 py-6 text-center flex flex-col items-center gap-2">

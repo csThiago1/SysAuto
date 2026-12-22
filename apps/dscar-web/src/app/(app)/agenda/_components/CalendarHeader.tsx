@@ -51,20 +51,18 @@ export function CalendarHeader({ currentDate, view, onDateChange, onViewChange, 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 py-3 px-1">
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="icon" className="h-11 w-11 md:h-8 md:w-8" title="Anterior" onClick={goBack}>
+        <Button variant="outline" size="icon" title="Anterior" onClick={goBack}>
           <ChevronLeft className="h-4 w-4" />
         </Button>
         {/* first-letter, nao capitalize: "11 de ago" nao pode virar "11 De Ago" */}
         <h2 className="min-w-0 truncate text-center text-base font-semibold text-foreground/90 first-letter:uppercase sm:text-lg">
           {getLabel()}
         </h2>
-        <Button variant="outline" size="icon" className="h-11 w-11 md:h-8 md:w-8" title="Próximo" onClick={goForward}>
+        <Button variant="outline" size="icon" title="Próximo" onClick={goForward}>
           <ChevronRight className="h-4 w-4" />
         </Button>
         <Button
           variant="ghost"
-          size="sm"
-          className="min-h-11 md:min-h-0 text-xs text-muted-foreground"
           onClick={() => onDateChange(new Date())}
         >
           Hoje
@@ -75,22 +73,19 @@ export function CalendarHeader({ currentDate, view, onDateChange, onViewChange, 
         {/* Seletor de view */}
         <div className="flex rounded-md border border-border bg-muted/50 p-0.5">
           {(["month", "week", "day"] as CalendarView[]).map((v) => (
-            <button
+            <Button
               key={v}
               type="button"
+              variant={view === v ? "secondary" : "ghost"}
+              aria-pressed={view === v}
               onClick={() => onViewChange(v)}
-              className={`inline-flex min-h-[44px] items-center rounded px-3.5 text-xs font-medium transition-colors md:min-h-0 md:px-2.5 md:py-1 ${
-                view === v
-                  ? "bg-muted text-foreground"
-                  : "text-muted-foreground hover:text-foreground/70"
-              }`}
             >
               {VIEW_LABELS[v]}
-            </button>
+            </Button>
           ))}
         </div>
 
-        <Button onClick={onSchedule} size="sm" className="min-h-11 gap-1.5 md:min-h-0">
+        <Button onClick={onSchedule}>
           <CalendarDays className="h-3.5 w-3.5" />
           Agendar
         </Button>

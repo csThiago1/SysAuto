@@ -17,6 +17,7 @@ import type { FiscalDocument } from "@/hooks/useFiscal"
 import { TabFromOS } from "./_components/TabFromOS"
 import { TabManual } from "./_components/TabManual"
 import { SuccessCard } from "./_components/SuccessCard"
+import { PageHeader } from "@/components/ui/page-header"
 
 type Tab = "os" | "manual"
 
@@ -29,16 +30,12 @@ function EmitirNfePageInner() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-6">
       {/* Page header */}
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="page-title">Emissão de NF-e de Produto</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Nota fiscal de mercadoria — válida para qualquer estado — requer ADMIN
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Emissão de NF-e de Produto"
+        description="Nota fiscal de mercadoria — válida para qualquer estado — requer ADMIN"
+      />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v === "manual" ? "manual" : "os")}>
         <TabsList className="flex w-full">

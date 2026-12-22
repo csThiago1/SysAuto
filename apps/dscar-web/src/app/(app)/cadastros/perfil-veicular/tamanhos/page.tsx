@@ -3,19 +3,17 @@
 import { useTamanhos } from "@/hooks/usePricingProfile"
 import { TableSkeleton } from "@/components/ui/table-skeleton"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function TamanhosPage() {
   const { data: tamanhos = [], isLoading } = useTamanhos()
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-4">
-      <div>
-        <h1 className="page-title">Categorias de Tamanho</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Multiplicadores de insumos e horas aplicados por categoria de tamanho
-          do veículo.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Categorias de Tamanho"
+        description="Multiplicadores de insumos e horas aplicados por categoria de tamanho do veículo."
+      />
 
       {isLoading ? (
         <TableSkeleton columns={5} rows={5} />

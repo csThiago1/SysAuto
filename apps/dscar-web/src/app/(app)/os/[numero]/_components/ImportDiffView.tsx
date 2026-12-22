@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import { Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -147,15 +148,13 @@ export function ImportDiffView({ diffResult, onApply, onCancel, isApplying }: Pr
 
       {/* Actions */}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel}
-          className="rounded-md border border-border px-4 py-2 text-sm text-foreground/70 hover:bg-muted/50">
+        <Button variant="outline" type="button" onClick={onCancel}>
           Cancelar
-        </button>
-        <button type="button" disabled={isApplying} onClick={onApply}
-          className="inline-flex items-center gap-2 rounded-md bg-info-600 px-4 py-2 text-sm font-semibold text-foreground hover:bg-info-700 disabled:opacity-50">
+        </Button>
+        <Button type="button" disabled={isApplying} onClick={onApply}>
           {isApplying ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Aplicar Versão v{new_version.version_number}
-        </button>
+        </Button>
       </div>
     </div>
   )

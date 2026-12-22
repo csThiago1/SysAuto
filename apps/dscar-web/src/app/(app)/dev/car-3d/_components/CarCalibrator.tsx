@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header"
 
 // WebGL só no navegador
 const Car3D = dynamic(() => import("@paddock/car-3d").then((m) => m.Car3D), {
@@ -212,7 +213,7 @@ function Editor({ entry, initial }: { entry: CarModelEntry; initial: Regions | n
         </div>
         <div className="flex flex-wrap gap-2" aria-label="Cor da lataria">
           {PAINTS.map(([label, hex]) => (
-            <Button key={hex} size="sm" variant={paint === hex ? "default" : "outline"} onClick={() => setPaint(hex)}>
+            <Button key={hex} size="sm" variant={paint === hex ? "secondary" : "ghost"} aria-pressed={paint === hex} onClick={() => setPaint(hex)}>
               {label}
             </Button>
           ))}
@@ -238,7 +239,7 @@ function Editor({ entry, initial }: { entry: CarModelEntry; initial: Regions | n
             <h3 className="text-sm font-semibold">{PANEL_LABELS[selected]}</h3>
             <div className="flex flex-wrap gap-2">
               {boxes.map((_, i) => (
-                <Button key={i} size="sm" variant={i === activeBox ? "default" : "outline"} onClick={() => setActiveBox(i)}>
+                <Button key={i} size="sm" variant={i === activeBox ? "secondary" : "ghost"} aria-pressed={i === activeBox} onClick={() => setActiveBox(i)}>
                   Caixa {i + 1}
                 </Button>
               ))}
@@ -255,7 +256,7 @@ function Editor({ entry, initial }: { entry: CarModelEntry; initial: Regions | n
               <>
                 <div className="flex gap-2">
                   {(["translate", "scale"] as const).map((m) => (
-                    <Button key={m} size="sm" variant={mode === m ? "default" : "outline"} onClick={() => setMode(m)}>
+                    <Button key={m} size="sm" variant={mode === m ? "secondary" : "ghost"} aria-pressed={mode === m} onClick={() => setMode(m)}>
                       {m === "translate" ? "Mover" : "Escalar"}
                     </Button>
                   ))}
@@ -325,24 +326,22 @@ function Calibrator(): ReactElement {
   });
 
   return (
-    <div className="flex flex-col gap-4 p-3 md:p-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="page-title">Calibração do carro 3D</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Ajuste as caixas das peças e exporte o regions.json. Tela interna de desenvolvimento.
-          </p>
-        </div>
-        <div className="w-64">
-          <NativeSelect value={modelKey} onChange={(e) => setModelKey(e.target.value)} aria-label="Modelo">
-            {CAR_MODELS.map((m) => (
-              <option key={m.key} value={m.key}>
-                {m.title}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Calibração do carro 3D"
+        description="Ajuste as caixas das peças e exporte o regions.json. Tela interna de desenvolvimento."
+        actions={
+          <div className="w-64">
+            <NativeSelect value={modelKey} onChange={(e) => setModelKey(e.target.value)} aria-label="Modelo">
+              {CAR_MODELS.map((m) => (
+                <option key={m.key} value={m.key}>
+                  {m.title}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+        }
+      />
 
       {!entry ? (
         <p className="text-sm text-muted-foreground">Nenhum modelo no catálogo.</p>

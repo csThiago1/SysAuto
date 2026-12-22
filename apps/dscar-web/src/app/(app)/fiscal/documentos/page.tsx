@@ -32,6 +32,7 @@ import { ApiError } from "@/lib/api"
 import { explainSefazError } from "@/lib/sefaz-errors"
 import { SectionLabel } from "@/components/ui/section-label"
 import { KpiStrip, type KpiItem } from "@/components/ui/kpi-strip"
+import { PageHeader } from "@/components/ui/page-header"
 
 // ─── Status config ────────────────────────────────────────────────────────────
 // dot = faixa do card denso (mobile) | color/bg seguem o badge existente (desktop)
@@ -174,7 +175,6 @@ function SubstituirDialog({ doc, open, onClose }: SubstituirDialogProps) {
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             onClick={onClose}
             disabled={substituirMutation.isPending}
           >
@@ -182,7 +182,6 @@ function SubstituirDialog({ doc, open, onClose }: SubstituirDialogProps) {
           </Button>
           <Button
             type="button"
-            size="sm"
             onClick={handleSubmit}
             disabled={substituirMutation.isPending}
           >
@@ -297,7 +296,6 @@ function SendEmailDialog({
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={handleAdd}
               disabled={emails.length >= 10 || !emailInput.trim()}
             >
@@ -336,7 +334,6 @@ function SendEmailDialog({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             onClick={() => handleClose(false)}
             disabled={sendEmail.isPending}
           >
@@ -344,7 +341,6 @@ function SendEmailDialog({
           </Button>
           <Button
             type="button"
-            size="sm"
             onClick={handleSend}
             disabled={emails.length === 0 || sendEmail.isPending}
           >
@@ -452,14 +448,12 @@ function CceDialog({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             onClick={() => handleClose(false)}
           >
             Cancelar
           </Button>
           <Button
             type="button"
-            size="sm"
             disabled={!isValid || cceMutation.isPending}
             onClick={handleSubmit}
           >
@@ -526,12 +520,14 @@ function DropdownActions({
 
   return (
     <div className="relative">
-      <button
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Ações do documento"
         onClick={() => setOpen(!open)}
-        className="inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
       >
         ···
-      </button>
+      </Button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
@@ -642,24 +638,26 @@ function FiscalDocRow({
         <div className="flex items-center justify-end gap-1.5">
           {/* Downloads — sempre visíveis */}
           {doc.pdf_url && (
-            <a
-              href={`/api/proxy${doc.pdf_url.replace("/api/v1/", "/")}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-            >
-              PDF
-            </a>
+            <Button asChild variant="ghost" size="sm">
+              <a
+                href={`/api/proxy${doc.pdf_url.replace("/api/v1/", "/")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                PDF
+              </a>
+            </Button>
           )}
           {doc.xml_url && (
-            <a
-              href={`/api/proxy${doc.xml_url.replace("/api/v1/", "/")}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
-            >
-              XML
-            </a>
+            <Button asChild variant="ghost" size="sm">
+              <a
+                href={`/api/proxy${doc.xml_url.replace("/api/v1/", "/")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                XML
+              </a>
+            </Button>
           )}
 
           {/* Operações — dropdown */}
@@ -778,24 +776,26 @@ function FiscalDocCard({
 
       <div className="flex items-center justify-end gap-1.5 pt-1.5">
         {doc.pdf_url && (
-          <a
-            href={`/api/proxy${doc.pdf_url.replace("/api/v1/", "/")}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-0.5 rounded px-1.5 text-[11px] font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-          >
-            PDF
-          </a>
+          <Button asChild variant="ghost" size="sm">
+            <a
+              href={`/api/proxy${doc.pdf_url.replace("/api/v1/", "/")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              PDF
+            </a>
+          </Button>
         )}
         {doc.xml_url && (
-          <a
-            href={`/api/proxy${doc.xml_url.replace("/api/v1/", "/")}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-0.5 rounded px-1.5 text-[11px] font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
-          >
-            XML
-          </a>
+          <Button asChild variant="ghost" size="sm">
+            <a
+              href={`/api/proxy${doc.xml_url.replace("/api/v1/", "/")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              XML
+            </a>
+          </Button>
         )}
         {doc.status === "authorized" && (
           <DropdownActions
@@ -871,25 +871,22 @@ export default function FiscalDocumentosPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-start gap-3">
-          <div>
-            <h1 className="page-title">Documentos Fiscais</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">NFS-e, NF-e e NFC-e emitidas pela empresa</p>
-          </div>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => refetch()}
-          className="text-muted-foreground hover:text-foreground"
-        >
-          <RefreshCw className="h-4 w-4 mr-1.5" />
-          Atualizar
-        </Button>
-      </div>
+      <PageHeader
+        title="Documentos Fiscais"
+        description="NFS-e, NF-e e NFC-e emitidas pela empresa"
+        actions={
+          <Button
+            variant="ghost"
+            onClick={() => refetch()}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Atualizar
+          </Button>
+        }
+      />
 
       {/* KPIs */}
       <KpiStrip

@@ -3,6 +3,7 @@
 import { Clock, Percent, Layers, FlaskConical } from "lucide-react"
 import Link from "next/link"
 import type { Route } from "next"
+import { PageHeader } from "@/components/ui/page-header"
 
 const SUB_MODULOS = [
   {
@@ -33,15 +34,11 @@ const SUB_MODULOS = [
 
 export default function ConfiguracaoMotorPage() {
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="page-title">Configuração do Motor</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Parâmetros de precificação do Motor de Orçamentos.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Configuração do Motor"
+        description="Parâmetros de precificação do Motor de Orçamentos."
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {SUB_MODULOS.map((mod) => (

@@ -96,12 +96,11 @@ export function OverrideRequestModal({
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">Como liberar:</p>
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" size="sm" onClick={onManagerPresentClick}>
+              <Button variant="outline" onClick={onManagerPresentClick}>
                 Gerente presente
               </Button>
               <Button
                 variant="outline"
-                size="sm"
                 disabled={!reasonFilled || isSubmittingRemote}
                 onClick={onRemoteSubmit}
               >

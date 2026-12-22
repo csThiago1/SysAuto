@@ -19,6 +19,7 @@ import { useServicosCanonico } from "@/hooks/usePricingCatalog"
 import { useTiposPintura, useMinhaEmpresaId } from "@/hooks/usePricingProfile"
 import type { CalcularServicoInput, ResultadoServicoDTO } from "@paddock/types"
 import { formatCurrency } from "@paddock/utils"
+import { PageHeader } from "@/components/ui/page-header"
 
 function formatMargem(val: string) {
   const n = parseFloat(val)
@@ -60,7 +61,7 @@ function ServicoSearchRow({
           </button>
         </div>
         {showRemove && (
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-error-400" title="Remover" onClick={onRemove}>
+          <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-error-400" title="Remover" onClick={onRemove}>
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
         )}
@@ -81,7 +82,7 @@ function ServicoSearchRow({
           />
         </div>
         {showRemove && (
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-error-400" title="Remover" onClick={onRemove}>
+          <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-error-400" title="Remover" onClick={onRemove}>
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
         )}
@@ -192,15 +193,11 @@ export default function SimuladorPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-8 max-w-2xl">
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="page-title">Simulador</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Calcule o preço de serviços com base no veículo do cliente.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-8 max-w-2xl">
+      <PageHeader
+        title="Simulador"
+        description="Calcule o preço de serviços com base no veículo do cliente."
+      />
 
       {/* Dados do veículo */}
       <section className="rounded-lg border border-border bg-muted/50 p-4 space-y-4">
@@ -257,7 +254,7 @@ export default function SimuladorPage() {
             Serviços a calcular
           </p>
           <Button size="sm" variant="outline" onClick={addServico}>
-            <Plus className="h-3.5 w-3.5 mr-1" />
+            <Plus className="h-3.5 w-3.5" />
             Adicionar serviço
           </Button>
         </div>
@@ -273,7 +270,7 @@ export default function SimuladorPage() {
       </section>
 
       <Button className="w-full" onClick={handleSimular} disabled={calcularServico.isPending}>
-        <PlayCircle className="h-4 w-4 mr-2" />
+        <PlayCircle className="h-4 w-4" />
         {calcularServico.isPending ? "Calculando…" : "Simular preços"}
       </Button>
 

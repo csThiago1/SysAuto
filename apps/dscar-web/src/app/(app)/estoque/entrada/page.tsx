@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/ui/page-header"
 import { useState, useRef, useEffect } from "react"
 import { toast } from "sonner"
 import { PosicaoSelector } from "@/components/inventory/PosicaoSelector"
@@ -219,45 +220,27 @@ export default function EntradaManualPage() {
   /* ---- Render --------------------------------------------------- */
 
   return (
-    <div className="space-y-6 p-6">
-      {/* Header */}
-      <div>
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted/50">
-          </div>
-          <div>
-            <h1 className="page-title">Entrada Manual</h1>
-            <p className="text-sm text-muted-foreground">
-              Cadastrar peça ou lote sem NF-e
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="Entrada Manual" description="Cadastrar peça ou lote sem NF-e" />
 
       {/* Toggle */}
       <div className="flex gap-1 rounded-lg bg-muted/50 p-1 w-fit">
-        <button
+        <Button
           type="button"
           onClick={() => setTab("peca")}
-          className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-            tab === "peca"
-              ? "bg-primary text-primary-foreground"
-              : "bg-muted/50 text-primary-foreground/60 hover:text-foreground/80"
-          }`}
+          variant={tab === "peca" ? "secondary" : "ghost"}
+          aria-pressed={tab === "peca"}
         >
           Peça
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={() => setTab("lote")}
-          className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-            tab === "lote"
-              ? "bg-primary text-primary-foreground"
-              : "bg-muted/50 text-primary-foreground/60 hover:text-foreground/80"
-          }`}
+          variant={tab === "lote" ? "secondary" : "ghost"}
+          aria-pressed={tab === "lote"}
         >
           Lote
-        </button>
+        </Button>
       </div>
 
       {/* ---- Peça Form ------------------------------------------- */}
@@ -315,13 +298,15 @@ export default function EntradaManualPage() {
                     <span className="font-mono text-xs text-muted-foreground">
                       {peca.produto_peca_id.slice(0, 8)}...
                     </span>
-                    <button
+                    <Button
                       type="button"
                       onClick={clearPecaSelection}
-                      className="text-xs text-error-400 hover:text-error-300"
+                      variant="ghost"
+                      size="sm"
+                      className="text-error-400 hover:text-error-300"
                     >
                       Limpar
-                    </button>
+                    </Button>
                   </div>
                 )}
                 {pecaSearch.length >= 2 &&
@@ -464,13 +449,15 @@ export default function EntradaManualPage() {
                     <span className="font-mono text-xs text-muted-foreground">
                       {lote.produto_insumo_id.slice(0, 8)}...
                     </span>
-                    <button
+                    <Button
                       type="button"
                       onClick={clearInsumoSelection}
-                      className="text-xs text-error-400 hover:text-error-300"
+                      variant="ghost"
+                      size="sm"
+                      className="text-error-400 hover:text-error-300"
                     >
                       Limpar
-                    </button>
+                    </Button>
                   </div>
                 )}
                 {insumoSearch.length >= 2 &&

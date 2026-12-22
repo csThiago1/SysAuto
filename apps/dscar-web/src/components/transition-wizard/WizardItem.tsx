@@ -47,7 +47,7 @@ export function WizardItem({ block, severity, isResolved, order, onResolved }: W
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 px-2 text-xs shrink-0"
+            className="shrink-0"
             onClick={() => setExpanded((p) => !p)}
             aria-label={expanded ? "Recolher resolver" : "Resolver aqui"}
           >

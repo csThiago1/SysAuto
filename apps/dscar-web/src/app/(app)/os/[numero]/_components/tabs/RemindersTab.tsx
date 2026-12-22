@@ -81,14 +81,15 @@ export function RemindersTab({ orderId }: RemindersTabProps) {
         <div className="flex items-center justify-between">
           <span className="text-xs text-muted-foreground">Ctrl+Enter para salvar</span>
           <Button
+            type="button"
             size="sm"
             disabled={!text.trim() || mutation.isPending}
             onClick={() => mutation.mutate(text.trim())}
           >
             {mutation.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Plus className="h-3.5 w-3.5 mr-1.5" />
+              <Plus className="h-3.5 w-3.5" />
             )}
             Adicionar
           </Button>

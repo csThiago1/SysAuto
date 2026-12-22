@@ -3,6 +3,7 @@
 import { useTiposPintura } from "@/hooks/usePricingProfile"
 import { TableSkeleton } from "@/components/ui/table-skeleton"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
+import { PageHeader } from "@/components/ui/page-header"
 
 const ESTRELAS_MAX = 4
 
@@ -29,14 +30,11 @@ export default function TiposPinturaPage() {
   const { data: tipos = [], isLoading } = useTiposPintura()
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-4">
-      <div>
-        <h1 className="page-title">Tipos de Pintura</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Classificação de complexidade de pintura — influencia o custo final
-          do orçamento.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Tipos de Pintura"
+        description="Classificação de complexidade de pintura — influencia o custo final do orçamento."
+      />
 
       {isLoading ? (
         <TableSkeleton columns={4} rows={5} />

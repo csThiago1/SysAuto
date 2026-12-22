@@ -21,6 +21,7 @@ import {
 import type { JournalEntryOrigin } from "@paddock/types";
 import { ORIGIN_LABELS } from "@paddock/types";
 import { DateField } from "@/components/ui/date-field"
+import { PageHeader } from "@/components/ui/page-header"
 
 type FilterOrigin = JournalEntryOrigin | "";
 type FilterApproved = "true" | "false" | "";
@@ -49,22 +50,18 @@ export default function LancamentosPage(): React.ReactElement {
     <ErrorBoundary>
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="page-title">
-              Lançamentos Contábeis
-            </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {data?.count ?? "—"} lançamento{(data?.count ?? 0) !== 1 ? "s" : ""}
-            </p>
-          </div>
-          <Button asChild>
-            <Link href={"/financeiro/lancamentos/novo" as Route}>
-              <PlusCircle className="h-4 w-4" />
-              Novo Lançamento
-            </Link>
-          </Button>
-        </div>
+        <PageHeader
+          title="Lançamentos Contábeis"
+          description={`${data?.count ?? "—"} lançamento${(data?.count ?? 0) !== 1 ? "s" : ""}`}
+          actions={
+            <Button asChild>
+              <Link href={"/financeiro/lancamentos/novo" as Route}>
+                <PlusCircle className="h-4 w-4" />
+                Novo Lançamento
+              </Link>
+            </Button>
+          }
+        />
 
         {/* Filters */}
         <div className="flex flex-wrap gap-3">

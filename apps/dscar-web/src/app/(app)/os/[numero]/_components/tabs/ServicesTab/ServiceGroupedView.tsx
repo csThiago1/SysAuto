@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableRow, TableCell } from "@/components/ui/table"
 import { useState, useMemo } from "react"
 import { ChevronDown, ChevronRight, Pencil, Trash2 } from "lucide-react"
@@ -128,22 +129,26 @@ export function ServiceGroupedView({
                     {!isBlocked && (
                       <TableCell className="py-2.5 px-3 text-center w-16">
                         <div className="flex items-center gap-1 justify-center">
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-muted-foreground"
                             type="button"
                             onClick={() => startEdit(item)}
-                            className="text-muted-foreground hover:text-foreground/60 transition-colors"
                             title="Editar"
                           >
                             <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-muted-foreground hover:text-error-400"
                             type="button"
                             onClick={() => handleDelete(item.id, item.description)}
-                            className="text-muted-foreground hover:text-error-400 transition-colors"
                             title="Remover"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          </Button>
                         </div>
                       </TableCell>
                     )}

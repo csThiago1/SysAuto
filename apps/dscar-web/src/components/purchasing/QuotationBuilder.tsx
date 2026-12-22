@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { useSuppliersWithContacts, useRegistrarCotacao } from "@/hooks/usePurchasing"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -263,28 +264,26 @@ export function QuotationBuilder({ pedidos, open, onOpenChange }: QuotationBuild
             <div>
               <p className="label-mono text-muted-foreground mb-2">Preset rapido</p>
               <div className="flex gap-2">
-                <button
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-pressed={activePreset === "concessionaria"}
+                  className={cn(activePreset === "concessionaria" && "bg-info-500/20 border-info-500/40 text-info-400")}
                   type="button"
                   onClick={() => applyPreset("concessionaria")}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-colors ${
-                    activePreset === "concessionaria"
-                      ? "bg-info-500/20 border-info-500/40 text-info-400"
-                      : "bg-muted/50 border-border text-muted-foreground hover:bg-muted"
-                  }`}
                 >
                   Concessionaria
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-pressed={activePreset === "independente"}
+                  className={cn(activePreset === "independente" && "bg-info-500/20 border-info-500/40 text-info-400")}
                   type="button"
                   onClick={() => applyPreset("independente")}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-colors ${
-                    activePreset === "independente"
-                      ? "bg-info-500/20 border-info-500/40 text-info-400"
-                      : "bg-muted/50 border-border text-muted-foreground hover:bg-muted"
-                  }`}
                 >
                   Loja independente
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -399,7 +398,6 @@ export function QuotationBuilder({ pedidos, open, onOpenChange }: QuotationBuild
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 className="flex-1"
                 disabled={isSending}
                 onClick={() => void handleSend("copy")}
@@ -409,7 +407,6 @@ export function QuotationBuilder({ pedidos, open, onOpenChange }: QuotationBuild
               </Button>
               <Button
                 type="button"
-                size="sm"
                 variant="success"
                 className="flex-1"
                 disabled={isSending}

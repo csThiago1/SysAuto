@@ -9,6 +9,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 interface CancelDialogProps {
   /** Entity name + amount for display */
@@ -89,20 +90,20 @@ export function CancelDialog({
           )}
 
           <DialogFooter>
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={() => onOpenChange(false)}
-              className="text-sm text-muted-foreground hover:underline px-3 py-2"
             >
               Voltar
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="destructive"
               type="submit"
               disabled={isPending || !reason.trim()}
-              className="rounded-md bg-error-600 px-4 py-2 text-sm font-medium text-foreground hover:bg-error-700 disabled:opacity-50 transition-colors"
             >
               {isPending ? pendingLabel : submitLabel}
-            </button>
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

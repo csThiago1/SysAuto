@@ -143,7 +143,8 @@ function CustomerTypeForm({ order, onResolved }: ResolverProps) {
     <div className="mt-2 flex gap-2">
       <Button
         size="sm"
-        variant={order.customer_type === "private" ? "default" : "outline"}
+        variant={order.customer_type === "private" ? "secondary" : "ghost"}
+        aria-pressed={order.customer_type === "private"}
         disabled={saving}
         onClick={() => void handleSelect("private")}
       >
@@ -151,7 +152,8 @@ function CustomerTypeForm({ order, onResolved }: ResolverProps) {
       </Button>
       <Button
         size="sm"
-        variant={order.customer_type === "insurer" ? "default" : "outline"}
+        variant={order.customer_type === "insurer" ? "secondary" : "ghost"}
+        aria-pressed={order.customer_type === "insurer"}
         disabled={saving}
         onClick={() => void handleSelect("insurer")}
       >

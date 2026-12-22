@@ -149,28 +149,28 @@ export function FinalizeBar({
             <span className={cn("rounded-full border px-2.5 py-0.5 text-xs font-semibold", seal.cls)}>{seal.label}</span>
           </>
         ) : (
-          <Button onClick={() => void handleFinalize()} disabled={snapping || finalize.isPending}>
-            {(snapping || finalize.isPending) && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+          <Button type="button" onClick={() => void handleFinalize()} disabled={snapping || finalize.isPending}>
+            {(snapping || finalize.isPending) && <Loader2 className="h-4 w-4 animate-spin" />}
             Finalizar
           </Button>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {state.pdf_url && (
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline">
               <a href={state.pdf_url} target="_blank" rel="noopener noreferrer">
-                <FileText className="mr-1.5 h-3.5 w-3.5" />
+                <FileText className="h-3.5 w-3.5" />
                 PDF do checklist
               </a>
             </Button>
           )}
           {state.customer_type === "insurer" && hasBudget && (
-            <Button variant="outline" size="sm" onClick={openReport} disabled={report.isPending}>
+            <Button type="button" variant="outline" onClick={openReport} disabled={report.isPending}>
               Relatório de cruzamento
             </Button>
           )}
           {locked && isManager && (
-            <Button variant="ghost" size="sm" onClick={() => setReopenOpen(true)}>
-              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+            <Button type="button" variant="ghost" onClick={() => setReopenOpen(true)}>
+              <RotateCcw className="h-3.5 w-3.5" />
               Reabrir
             </Button>
           )}
@@ -196,7 +196,7 @@ export function FinalizeBar({
                     {missingLabel(item)}
                   </button>
                   {kind === "stop" && key && (
-                    <Button size="sm" variant="outline" disabled={patch.isPending} onClick={() => void completeStop(item, key)}>
+                    <Button type="button" size="sm" variant="outline" disabled={patch.isPending} onClick={() => void completeStop(item, key)}>
                       {stopHasDamage(key) ? "Concluir parada" : "Sem dano aqui"}
                     </Button>
                   )}
@@ -216,8 +216,8 @@ export function FinalizeBar({
             label="Cliente assina aqui"
             sign={(png) => sign.mutateAsync({ signer_name: customerName, signature_png_base64: png })}
           />
-          <Button variant="outline" className="h-auto min-h-[44px]" onClick={() => setRemoteOpen(true)}>
-            <MessageCircle className="mr-1.5 h-4 w-4" />
+          <Button type="button" variant="outline" onClick={() => setRemoteOpen(true)}>
+            <MessageCircle className="h-4 w-4" />
             Enviar link pelo WhatsApp
           </Button>
         </div>
@@ -241,10 +241,10 @@ export function FinalizeBar({
             rows={3}
           />
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setReopenOpen(false)}>
+            <Button type="button" variant="ghost" onClick={() => setReopenOpen(false)}>
               Cancelar
             </Button>
-            <Button onClick={() => void handleReopen()} disabled={!reason.trim() || reopen.isPending}>
+            <Button type="button" onClick={() => void handleReopen()} disabled={!reason.trim() || reopen.isPending}>
               Reabrir
             </Button>
           </DialogFooter>

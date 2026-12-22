@@ -25,6 +25,7 @@ import { useSnapshots } from "@/hooks/usePricingEngine"
 import { useSession } from "next-auth/react"
 import type { Snapshot } from "@paddock/types"
 import { formatCurrency } from "@paddock/utils"
+import { PageHeader } from "@/components/ui/page-header"
 
 const ORIGEM_LABELS: Record<string, string> = {
   orcamento_linha: "Orçamento",
@@ -100,15 +101,11 @@ export default function SnapshotsPage() {
     : snapshots
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="page-title">Snapshots de Custo</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Histórico imutável de cálculos de preço para auditoria.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Snapshots de Custo"
+        description="Histórico imutável de cálculos de preço para auditoria."
+      />
 
       <div className="flex gap-3">
         <div className="relative flex-1 max-w-xs">

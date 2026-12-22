@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/ui/page-header"
 import {
   Package,
   Warehouse,
@@ -114,16 +115,11 @@ export default function EstoquePage() {
   const pendentes = stats?.aprovacoes_pendentes ?? 0
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-start gap-3">
-        <div>
-          <h1 className="page-title">Estoque Físico</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Controle de armazéns, peças, insumos e movimentações.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Estoque Físico"
+        description="Controle de armazéns, peças, insumos e movimentações."
+      />
 
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

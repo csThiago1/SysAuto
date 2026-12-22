@@ -1,9 +1,9 @@
 "use client"
+import { PageHeader } from "@/components/ui/page-header"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 
 import { use } from "react"
-import { ArrowLeft, CheckCircle, AlertCircle, Package, Layers } from "lucide-react"
-import Link from "next/link"
+import { CheckCircle, AlertCircle, Package, Layers } from "lucide-react"
 import { toast } from "sonner"
 import { useNFeEntrada, useGerarEstoque, useReconciliarItem } from "@/hooks/useInventory"
 import type { NFeEntradaItem, StatusReconciliacao } from "@paddock/types"
@@ -84,47 +84,40 @@ export default function NFeEntradaDetailPage({ params }: { params: Promise<{ id:
   }
 
   if (isLoading) {
-    return <div className="px-0 py-3 md:p-6 text-muted-foreground text-sm">Carregando...</div>
+    return <div className="text-muted-foreground text-sm">Carregando...</div>
   }
 
   if (!nfe) {
-    return <div className="px-0 py-3 md:p-6 text-muted-foreground text-sm">NF-e não encontrada.</div>
+    return <div className="text-muted-foreground text-sm">NF-e não encontrada.</div>
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-3">
-          <Link href="/estoque/nfe-recebida" className="text-muted-foreground hover:text-foreground transition-colors">
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-          <div>
-            <h1 className="page-title">
-              NF-e {nfe.numero || nfe.id.slice(0, 8)}
-              {nfe.serie ? ` / ${nfe.serie}` : ""}
-            </h1>
-            <p className="text-xs text-muted-foreground mt-0.5">{nfe.emitente_nome}</p>
-          </div>
-        </div>
+    <div className="space-y-6">
+      <PageHeader
+        title={`NF-e ${nfe.numero || nfe.id.slice(0, 8)}${nfe.serie ? ` / ${nfe.serie}` : ""}`}
+        description={nfe.emitente_nome}
+        backHref="/estoque/nfe-recebida"
+        actions={
+          <>
+            {!nfe.estoque_gerado && (
+              <Button
+                onClick={handleGerarEstoque}
+                disabled={gerarEstoqueMutation.isPending || pendentes > 0}
+              >
+                <Package className="h-4 w-4" />
+                {gerarEstoqueMutation.isPending ? "Gerando..." : "Gerar Estoque"}
+              </Button>
+            )}
 
-        {!nfe.estoque_gerado && (
-          <Button
-            onClick={handleGerarEstoque}
-            disabled={gerarEstoqueMutation.isPending || pendentes > 0}
-          >
-            <Package className="h-4 w-4" />
-            {gerarEstoqueMutation.isPending ? "Gerando..." : "Gerar Estoque"}
-          </Button>
-        )}
-
-        {nfe.estoque_gerado && (
-          <div className="flex items-center gap-2 text-success-400 text-sm">
-            <CheckCircle className="h-4 w-4" />
-            Estoque gerado
-          </div>
-        )}
-      </div>
+            {nfe.estoque_gerado && (
+              <div className="flex items-center gap-2 text-success-400 text-sm">
+                <CheckCircle className="h-4 w-4" />
+                Estoque gerado
+              </div>
+            )}
+          </>
+        }
+      />
 
       {/* Info Card */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">

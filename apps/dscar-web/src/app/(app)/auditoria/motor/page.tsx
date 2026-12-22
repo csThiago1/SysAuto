@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/table"
 import { useAuditoriaMotor, useMotorHealthcheck } from "@/hooks/useCapacidade"
 import type { AuditoriaOperacao } from "@paddock/types"
+import { PageHeader } from "@/components/ui/page-header"
 
 const OPERACOES: { value: AuditoriaOperacao | "all"; label: string }[] = [
   { value: "all", label: "Todas" },
@@ -40,15 +41,11 @@ export default function AuditoriaMotorPage() {
   )
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="page-title">Auditoria do Motor</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Log imutável de todas as chamadas ao motor de precificação.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Auditoria do Motor"
+        description="Log imutável de todas as chamadas ao motor de precificação."
+      />
 
       {/* Healthcheck KPIs */}
       {health && (

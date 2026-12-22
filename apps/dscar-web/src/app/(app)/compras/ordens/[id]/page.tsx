@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { use, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -149,18 +150,16 @@ function AddItemForm({
 
         {/* Submit */}
         <div className="flex items-end">
-          <button
+          <Button
             type="button"
             onClick={() => void handleSubmit()}
             disabled={mutation.isPending}
-            className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium
-                       bg-primary/15 text-primary/80 border border-primary/20
-                       hover:bg-primary/25 transition-colors
-                       disabled:opacity-50 disabled:cursor-not-allowed"
+            variant="outline"
+            className="w-full"
           >
             <Plus size={16} />
             {mutation.isPending ? "Adicionando..." : "Adicionar Item"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -261,15 +260,17 @@ function DraftItemCard({
             <span className="ml-1.5 text-xs text-muted-foreground font-mono">{item.codigo_referencia}</span>
           )}
         </div>
-        <button
+        <Button
           type="button"
           onClick={() => void handleRemove()}
           disabled={isRemoving}
-          className="shrink-0 p-1 rounded text-muted-foreground/50 hover:text-error-400 hover:bg-error-500/10 transition-colors disabled:opacity-50"
           title="Remover item"
+          variant="ghost"
+          size="icon-sm"
+          className="shrink-0 text-muted-foreground/50 hover:text-error-400 hover:bg-error-500/10"
         >
           <Trash2 size={14} />
-        </button>
+        </Button>
       </div>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">{item.fornecedor_nome || "--"}</span>
@@ -346,15 +347,17 @@ function DraftItemRow({
         </span>
       </TableCell>
       <TableCell className="py-2.5 text-center">
-        <button
+        <Button
           type="button"
           onClick={() => void handleRemove()}
           disabled={isRemoving}
-          className="p-1 rounded text-muted-foreground/50 hover:text-error-400 hover:bg-error-500/10 transition-colors disabled:opacity-50"
           title="Remover item"
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground/50 hover:text-error-400 hover:bg-error-500/10"
         >
           <Trash2 size={14} />
-        </button>
+        </Button>
       </TableCell>
     </TableRow>
   )
@@ -404,7 +407,7 @@ export default function OrdemCompraPage({
   // ── Loading ──
   if (isLoading) {
     return (
-      <div className="px-0 py-3 md:p-6 space-y-6">
+      <div className="space-y-6">
         <div className="h-6 bg-muted/50 rounded w-64 animate-pulse" />
         <div className="h-40 bg-muted/50 rounded-lg animate-pulse" />
         <div className="h-60 bg-muted/50 rounded-lg animate-pulse" />
@@ -414,7 +417,7 @@ export default function OrdemCompraPage({
 
   if (!oc) {
     return (
-      <div className="px-0 py-3 md:p-6">
+      <div>
         <p className="text-muted-foreground text-sm">Ordem de compra nao encontrada.</p>
       </div>
     )
@@ -423,7 +426,7 @@ export default function OrdemCompraPage({
   const isDraft = oc.status === "rascunho"
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
+    <div className="space-y-6">
       {/* ── Breadcrumb + PDF ── */}
       <div className="flex items-center justify-between gap-4">
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -440,17 +443,16 @@ export default function OrdemCompraPage({
           <ChevronRight size={14} />
           <span className="text-foreground/60 font-mono">{oc.numero}</span>
         </nav>
-        <a
-          href={`/api/proxy/purchasing/ordens-compra/${id}/pdf/`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium
-                     bg-muted/80 text-foreground/70 border border-border
-                     hover:bg-muted hover:text-foreground transition-colors"
-        >
-          <FileText size={13} />
-          Baixar PDF
-        </a>
+        <Button variant="secondary" asChild>
+          <a
+            href={`/api/proxy/purchasing/ordens-compra/${id}/pdf/`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <FileText size={13} />
+            Baixar PDF
+          </a>
+        </Button>
       </div>
 
       {/* ── OC Detail ── */}
@@ -471,20 +473,16 @@ export default function OrdemCompraPage({
           {/* Send for approval */}
           {(oc.total_itens ?? 0) > 0 && (
             <div className="flex justify-end">
-              <button
+              <Button
                 type="button"
                 onClick={() => void handleEnviar()}
                 disabled={enviarMutation.isPending}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg text-sm font-semibold
-                           bg-primary/15 text-primary/80 border border-primary/20
-                           hover:bg-primary/25 transition-colors
-                           disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Send size={16} />
                 {enviarMutation.isPending
                   ? "Enviando..."
                   : "Enviar para Aprovacao"}
-              </button>
+              </Button>
             </div>
           )}
         </>

@@ -10,7 +10,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, Check, Clock, X } from "lucide-react";
+import { Check, Clock, X } from "lucide-react";
 import { toast } from "sonner";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import {
@@ -30,6 +30,7 @@ import {
 } from "@/hooks/useFollowups";
 import { formatDate } from "@paddock/utils";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header"
 
 const OUTCOME_LABELS: Record<FollowUpOutcome, string> = {
   satisfied: "Cliente satisfeito",
@@ -97,21 +98,18 @@ function RetornosContent(): React.ReactElement {
 
   return (
     <div className="max-w-4xl space-y-5">
-      <div className="flex flex-wrap items-center gap-y-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <Bell className="h-5 w-5 shrink-0 text-muted-foreground" />
-          <h1 className="page-title truncate">Retornos</h1>
-        </div>
-        <div className="ml-auto flex flex-wrap gap-2">
+      <PageHeader
+        title="Retornos"
+        actions={
           <Button
-            variant={onlyMine ? "default" : "outline"}
-            size="sm"
+            variant={onlyMine ? "secondary" : "ghost"}
+            aria-pressed={onlyMine}
             onClick={() => setOnlyMine((v) => !v)}
           >
             Só os meus
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {total === 0 ? (
         <p className="py-12 text-center text-sm text-muted-foreground">

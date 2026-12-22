@@ -42,6 +42,7 @@ import {
 } from "@paddock/types";
 import { formatDate, todayISO } from "@paddock/utils";
 import { DateField } from "@/components/ui/date-field"
+import { PageHeader } from "@/components/ui/page-header"
 
 // ── Formatting helpers ────────────────────────────────────────────────────────
 
@@ -191,7 +192,7 @@ export default function ContasReceberPage(): React.ReactElement {
   const renderRow = (doc: ReceivableDocumentListItem, showOs: boolean): React.ReactElement => (
                 <div
                   key={doc.id}
-                  className="grid grid-cols-1 md:grid-cols-[2fr_3fr_1fr_1fr_1fr_1fr_1fr_2rem] gap-3 px-5 py-3.5 items-center text-sm hover:bg-muted/30 transition-colors"
+                  className="grid grid-cols-1 md:grid-cols-[2fr_3fr_1fr_1fr_1fr_1fr_1fr_2.25rem] gap-3 px-5 py-3.5 items-center text-sm hover:bg-muted/30 transition-colors"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     {isManager &&
@@ -264,13 +265,15 @@ export default function ContasReceberPage(): React.ReactElement {
                     {/* Receber e Cancelar valem para os mesmos status e só para gerente: sem item, sem gatilho */}
                     {isManager && canCancel(doc.status) && (
                       <>
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Ações do título de ${doc.customer_name}`}
                           type="button"
                           onClick={() => setOpenMenu(openMenu === doc.id ? null : doc.id)}
-                          className="inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
                         >
                           &middot;&middot;&middot;
-                        </button>
+                        </Button>
                         {openMenu === doc.id && (
                           <>
                             <div className="fixed inset-0 z-40" onClick={() => setOpenMenu(null)} />
@@ -303,23 +306,18 @@ export default function ContasReceberPage(): React.ReactElement {
       {/* folga embaixo enquanto a barra de seleção existe: ela não cobre a última linha */}
       <div className={cn("space-y-5", selectionBarVisible && "pb-44 md:pb-20")}>
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="page-title">
-              Contas a Receber
-            </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {data?.count ?? "—"} título
-              {(data?.count ?? 0) !== 1 ? "s" : ""}
-            </p>
-          </div>
-          <Button asChild>
-            <Link href={"/financeiro/contas-receber/novo" as Route}>
-              <PlusCircle className="h-4 w-4" />
-              Novo Título
-            </Link>
-          </Button>
-        </div>
+        <PageHeader
+          title="Contas a Receber"
+          description={`${data?.count ?? "—"} título${(data?.count ?? 0) !== 1 ? "s" : ""}`}
+          actions={
+            <Button asChild>
+              <Link href={"/financeiro/contas-receber/novo" as Route}>
+                <PlusCircle className="h-4 w-4" />
+                Novo Título
+              </Link>
+            </Button>
+          }
+        />
 
         {/* Summary cards: do mês escolhido, ou os globais em "todos os meses" */}
         {month ? (
@@ -476,7 +474,7 @@ export default function ContasReceberPage(): React.ReactElement {
             className={cn(
               // celular: o cabeçalho aparece só para o gerente, e só com o "selecionar todos"
               isManager ? "flex max-md:[&>span]:hidden" : "hidden",
-              "md:grid grid-cols-[2fr_3fr_1fr_1fr_1fr_1fr_1fr_2rem] gap-3 px-5 py-2.5 bg-muted/30 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wide"
+              "md:grid grid-cols-[2fr_3fr_1fr_1fr_1fr_1fr_1fr_2.25rem] gap-3 px-5 py-2.5 bg-muted/30 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wide"
             )}
           >
             {isManager ? (
@@ -571,7 +569,7 @@ export default function ContasReceberPage(): React.ReactElement {
         <div
           role="region"
           aria-label="Títulos selecionados"
-          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-2 right-[76px] z-30 md:bottom-6 md:left-60 md:right-0 md:px-6"
+          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-2 right-[76px] z-30 md:bottom-6 md:left-60 md:right-0 md:px-8"
         >
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background/95 px-4 py-3 shadow-lg backdrop-blur">
             <p className="min-w-0 flex-1 font-mono text-sm font-semibold tabular-nums text-foreground">
@@ -582,7 +580,7 @@ export default function ContasReceberPage(): React.ReactElement {
                 </span>
               )}
             </p>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setSelection({})}>
+            <Button type="button" variant="ghost" onClick={() => setSelection({})}>
               Limpar
             </Button>
             <Button

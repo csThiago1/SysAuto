@@ -149,13 +149,15 @@ export function CustomerSearch({ value, onChange, disabled }: CustomerSearchProp
           )}
         </div>
         {!disabled && (
-          <button
+          <Button
+            variant="link"
+            size="sm"
+            className="text-muted-foreground underline"
             type="button"
             onClick={handleBuscarOutro}
-            className="text-xs text-muted-foreground hover:text-foreground/60 underline"
           >
             ou buscar outro
-          </button>
+          </Button>
         )}
       </div>
     )
@@ -170,13 +172,15 @@ export function CustomerSearch({ value, onChange, disabled }: CustomerSearchProp
             <UserPlus className="h-3 w-3" />
             Novo cliente
           </span>
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
             type="button"
             onClick={() => setMode("search")}
-            className="text-xs text-muted-foreground hover:text-foreground/60"
           >
             ← Voltar
-          </button>
+          </Button>
         </div>
 
         {/* Nome */}
@@ -231,13 +235,14 @@ export function CustomerSearch({ value, onChange, disabled }: CustomerSearchProp
         )}
 
         <div className="flex justify-end gap-1.5">
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             type="button"
             onClick={() => setMode("search")}
-            className="rounded border border-border px-2.5 py-1 text-xs font-medium text-foreground/60 hover:bg-muted/50"
           >
             Cancelar
-          </button>
+          </Button>
           <Button
             type="button"
             size="sm"
@@ -279,15 +284,17 @@ export function CustomerSearch({ value, onChange, disabled }: CustomerSearchProp
             <Loader2 className="absolute right-2.5 top-2 h-3.5 w-3.5 animate-spin text-muted-foreground" />
           )}
         </div>
-        <button
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0 border-dashed"
           type="button"
           onClick={() => openCreateForm(query)}
           data-testid="novo-cliente-btn"
-          className="shrink-0 flex items-center gap-1 rounded border border-dashed border-border px-2 py-1 text-xs font-medium text-muted-foreground hover:border-white/30 hover:text-foreground/70 h-8"
         >
           <UserPlus className="h-3 w-3" />
           Novo
-        </button>
+        </Button>
       </div>
 
       {showResults && (

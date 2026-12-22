@@ -21,8 +21,8 @@ import {
 } from "@/hooks/useCatalog"
 import { useDebounce } from "@/hooks/useDebounce"
 import { usePermission } from "@/hooks/usePermission"
-import { cn } from "@/lib/utils"
 import { MakeLogoDialog } from "./_components/MakeLogoDialog"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function MontadorasPage() {
   const [tipo, setTipo] = useState<VehicleTipo>("carro")
@@ -49,30 +49,25 @@ export default function MontadorasPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 px-0 py-3 md:p-6 max-w-3xl mx-auto">
-      <div>
-        <h1 className="page-title">Montadoras</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Marcas de veículo sincronizadas da FIPE. Nome e código não são editáveis
-          aqui — clique no logo para colar a URL da imagem.
-        </p>
-      </div>
+    <div className="flex flex-col gap-4 md:gap-6 max-w-3xl mx-auto">
+      <PageHeader
+        title="Montadoras"
+        description="Marcas de veículo sincronizadas da FIPE. Nome e código não são editáveis aqui — clique no logo para colar a URL da imagem."
+      />
 
       <div className="flex flex-wrap items-center gap-3">
         <div role="group" aria-label="Tipo de veículo" className="inline-flex rounded-md border border-border p-0.5">
           {VEHICLE_TIPOS.map((t) => (
-            <button
+            <Button
               key={t.value}
               type="button"
               aria-pressed={tipo === t.value}
               onClick={() => setTipo(t.value)}
-              className={cn(
-                "rounded px-3 py-1 text-xs font-medium",
-                tipo === t.value ? "bg-primary text-primary-foreground" : "text-muted-foreground",
-              )}
+              variant={tipo === t.value ? "secondary" : "ghost"}
+              size="sm"
             >
               {t.label}
-            </button>
+            </Button>
           ))}
         </div>
         <div className="relative max-w-xs flex-1">
@@ -93,7 +88,7 @@ export default function MontadorasPage() {
           icon={<Car className="h-8 w-8" />}
           title="Não foi possível carregar as montadoras."
           action={
-            <Button variant="outline" size="sm" onClick={() => query.refetch()}>
+            <Button variant="outline" onClick={() => query.refetch()}>
               Tentar de novo
             </Button>
           }
@@ -161,7 +156,6 @@ export default function MontadorasPage() {
       {query.hasNextPage && (
         <Button
           variant="outline"
-          size="sm"
           className="self-center"
           disabled={query.isFetchingNextPage}
           onClick={() => query.fetchNextPage()}

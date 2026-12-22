@@ -14,6 +14,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollFade } from "@/components/ui/scroll-fade";
 import { formatCurrency } from "@paddock/utils";
+import { PageHeader } from "@/components/ui/page-header";
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
@@ -24,14 +25,10 @@ export default function InadimplenciaPage(): React.ReactElement {
     <ErrorBoundary>
       <div className="space-y-6">
         {/* Header */}
-        <div>
-          <h1 className="page-title">
-            Relatorio de Inadimplencia
-          </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Clientes com titulos vencidos em aberto
-          </p>
-        </div>
+        <PageHeader
+          title="Relatorio de Inadimplencia"
+          description="Clientes com titulos vencidos em aberto"
+        />
 
         {/* Summary */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

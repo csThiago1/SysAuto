@@ -3,10 +3,10 @@
 import { useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
-import { cn } from "@/lib/utils"
 import { VEHICLE_TIPOS, type CatalogOption, type CatalogSelection, type VehicleTipo } from "./catalog.schema"
 import { CatalogCombobox } from "./CatalogCombobox"
 import { MakeLogo } from "./MakeLogo"
+import { Button } from "@/components/ui/button"
 
 interface VehicleCatalogPickerProps {
   value: CatalogSelection | null
@@ -35,7 +35,8 @@ export function VehicleCatalogPicker({
     <div className="space-y-3">
       <div role="group" aria-label="Tipo de veículo" className="inline-flex rounded-md border border-border p-0.5">
         {VEHICLE_TIPOS.map((t) => (
-          <button
+          <Button
+            variant={tipo === t.value ? "secondary" : "ghost"}
             key={t.value}
             type="button"
             disabled={disabled}
@@ -45,13 +46,9 @@ export function VehicleCatalogPicker({
               setTipoSemValor(t.value)
               if (value) onChange(null) // a montadora é de um tipo só
             }}
-            className={cn(
-              "min-h-10 rounded px-4 text-sm font-medium disabled:opacity-50",
-              tipo === t.value ? "bg-primary text-primary-foreground" : "text-muted-foreground",
-            )}
           >
             {t.label}
-          </button>
+          </Button>
         ))}
       </div>
 

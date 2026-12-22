@@ -55,26 +55,28 @@ export function SuccessCard({
       {(doc.pdf_url || doc.xml_url) && (
         <div className="flex gap-2">
           {doc.pdf_url && (
-            <a
-              href={`/api/proxy${doc.pdf_url.replace("/api/v1/", "/")}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/50 border border-border text-xs text-foreground/70 hover:text-foreground hover:bg-muted transition-colors"
-            >
-              <FileText className="h-3.5 w-3.5" />
-              Ver DANFE (PDF)
-            </a>
+            <Button asChild variant="outline">
+              <a
+                href={`/api/proxy${doc.pdf_url.replace("/api/v1/", "/")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <FileText className="h-4 w-4" />
+                Ver DANFE (PDF)
+              </a>
+            </Button>
           )}
           {doc.xml_url && (
-            <a
-              href={`/api/proxy${doc.xml_url.replace("/api/v1/", "/")}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/50 border border-border text-xs text-foreground/70 hover:text-foreground hover:bg-muted transition-colors"
-            >
-              <FileText className="h-3.5 w-3.5" />
-              XML
-            </a>
+            <Button asChild variant="outline">
+              <a
+                href={`/api/proxy${doc.xml_url.replace("/api/v1/", "/")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <FileText className="h-4 w-4" />
+                XML
+              </a>
+            </Button>
           )}
         </div>
       )}

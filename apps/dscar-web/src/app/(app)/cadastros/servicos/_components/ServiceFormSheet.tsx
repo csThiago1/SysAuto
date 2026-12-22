@@ -153,7 +153,7 @@ export function ServiceFormSheet({ open, onOpenChange, editing }: Props) {
               type="submit"
               disabled={isSubmitting}
             >
-              {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
+              {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {editing ? "Salvar" : "Criar"}
             </Button>
           </div>

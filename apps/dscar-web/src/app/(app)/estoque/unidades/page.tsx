@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/ui/page-header"
 import { useState } from "react"
 import {
   Printer,
@@ -95,16 +96,15 @@ function ReservarModal({
           />
         </div>
         <DialogFooter>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1.5 text-xs text-foreground/60 hover:text-foreground transition-colors"
-          >
-            Cancelar
-          </button>
           <Button
             type="button"
-            size="sm"
+            onClick={onClose}
+            variant="ghost"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
             onClick={handleSubmit}
             disabled={!osId.trim() || reservar.isPending}
           >
@@ -162,16 +162,15 @@ function TransferirModal({
           <PosicaoSelector value={nivelId} onChange={setNivelId} />
         </div>
         <DialogFooter>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1.5 text-xs text-foreground/60 hover:text-foreground transition-colors"
-          >
-            Cancelar
-          </button>
           <Button
             type="button"
-            size="sm"
+            onClick={onClose}
+            variant="ghost"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
             onClick={handleSubmit}
             disabled={!nivelId || transferir.isPending}
           >
@@ -222,30 +221,24 @@ export default function UnidadesPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="page-title">Unidades Fisicas</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {unidades.length} unidade{unidades.length !== 1 ? "s" : ""}
-            </p>
-          </div>
-        </div>
-
-        <NativeSelect
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          wrapperClassName="w-auto"
-          className="w-auto"
-        >
-          <option value="">Todos os status</option>
-          {Object.entries(STATUS_LABELS).map(([k, v]) => (
-            <option key={k} value={k}>{v}</option>
-          ))}
-        </NativeSelect>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Unidades Fisicas"
+        description={`${unidades.length} unidade${unidades.length !== 1 ? "s" : ""}`}
+        actions={
+          <NativeSelect
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            wrapperClassName="w-auto"
+            className="w-auto"
+          >
+            <option value="">Todos os status</option>
+            {Object.entries(STATUS_LABELS).map(([k, v]) => (
+              <option key={k} value={k}>{v}</option>
+            ))}
+          </NativeSelect>
+        }
+      />
 
       {/* Barcode Scanner */}
       <BarcodeScanInput
@@ -306,31 +299,35 @@ export default function UnidadesPage() {
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
                       {u.status === "available" && (
-                        <button
+                        <Button
                           type="button"
                           onClick={() => setReservarUnidade(u)}
                           title="Reservar"
-                          className="p-1.5 rounded hover:bg-muted/50 text-success-400 transition-colors"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-success-400"
                         >
                           <ShieldCheck className="h-3.5 w-3.5" />
-                        </button>
+                        </Button>
                       )}
-                      <button
+                      <Button
                         type="button"
                         onClick={() => setTransferirUnidade(u)}
                         title="Transferir"
-                        className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
+                        variant="ghost"
+                        size="icon-sm"
                       >
                         <ArrowRightLeft className="h-3.5 w-3.5" />
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => handlePrintLabel(u)}
                         title="Imprimir Etiqueta"
-                        className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
+                        variant="ghost"
+                        size="icon-sm"
                       >
                         <Printer className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>

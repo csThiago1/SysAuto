@@ -15,6 +15,7 @@ import { z } from "zod"
 import { formatCNPJ, formatCurrency, formatDate } from "@paddock/utils"
 
 import { Button } from "@/components/ui/button"
+import { PageHeader } from "@/components/ui/page-header"
 import { DateField } from "@/components/ui/date-field"
 import {
   DropdownMenu,
@@ -242,21 +243,19 @@ export default function NotasRecebidasPage() {
     empresas.find((e) => e.cnpj.replace(/\D/g, "") === cnpj)?.nome_fantasia ?? formatCNPJ(cnpj)
 
   return (
-    <div className="space-y-4 px-0 py-3 md:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-        <div className="min-w-0">
-          <h1 className="page-title">Notas recebidas</h1>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            NF-e e NFS-e emitidas contra as empresas do grupo
-          </p>
-        </div>
-        {canManage && (
-          <Button type="button" onClick={buscarNaReceita} disabled={sincronizar.isPending}>
-            <RefreshCw className={cn("h-4 w-4", sincronizar.isPending && "animate-spin")} />
-            {sincronizar.isPending ? "Iniciando..." : "Buscar na Receita"}
-          </Button>
-        )}
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Notas recebidas"
+        description="NF-e e NFS-e emitidas contra as empresas do grupo"
+        actions={
+          canManage && (
+            <Button type="button" onClick={buscarNaReceita} disabled={sincronizar.isPending}>
+              <RefreshCw className={cn("h-4 w-4", sincronizar.isPending && "animate-spin")} />
+              {sincronizar.isPending ? "Iniciando..." : "Buscar na Receita"}
+            </Button>
+          )
+        }
+      />
 
       {estado.length > 0 && (
         <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-muted-foreground">
@@ -274,7 +273,7 @@ export default function NotasRecebidasPage() {
           value={empresa}
           onChange={(e) => filtro(setEmpresa)(e.target.value)}
           className="w-auto"
-          wrapperClassName="w-auto"
+          wrapperClassName="w-auto max-w-[15rem]"
           aria-label="Empresa"
         >
           <option value="">Todas as empresas</option>
@@ -317,7 +316,7 @@ export default function NotasRecebidasPage() {
           placeholder="Buscar emitente, número ou chave"
           value={busca}
           onChange={(e) => filtro(setBusca)(e.target.value)}
-          className="min-w-0 flex-1 md:max-w-xs"
+          className="min-w-[14rem] flex-1 md:max-w-sm"
         />
       </div>
 

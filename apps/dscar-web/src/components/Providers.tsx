@@ -22,15 +22,15 @@ function ToasterDaMarca(): React.ReactElement {
         left: 16,
         right: 16,
       }}
-      closeButton
       toastOptions={{
         classNames: {
-          toast: "!rounded-md !border !border-border !bg-card !text-foreground !shadow-card",
+          toast: "!gap-3 !rounded-md !border !border-border !bg-card !px-4 !py-3.5 !text-[13px] !text-foreground !shadow-dropdown",
           description: "!text-muted-foreground",
-          success: "!border-l-4 !border-l-success-500",
-          error: "!border-l-4 !border-l-error-500",
-          warning: "!border-l-4 !border-l-warning-500",
-          info: "!border-l-4 !border-l-info-500",
+          // O ícone carrega o estado; sem faixa lateral nem botão de fechar (some sozinho, arrasta pra dispensar).
+          success: "[&_[data-icon]]:!text-success-500",
+          error: "[&_[data-icon]]:!text-error-500",
+          warning: "[&_[data-icon]]:!text-warning-500",
+          info: "[&_[data-icon]]:!text-info-500",
         },
       }}
     />

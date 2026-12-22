@@ -22,6 +22,7 @@ import { TabVales } from "./_components/TabVales";
 import { TabDescontos } from "./_components/TabDescontos";
 import { TabFerias } from "./_components/TabFerias";
 import { TabAcesso } from "./_components/TabAcesso";
+import { Button } from "@/components/ui/button"
 
 const TABS = [
   { id: "dados", label: "Dados pessoais" },
@@ -111,19 +112,21 @@ export default function EmployeeDetailPage(): React.ReactElement {
               desligamento.
             </p>
             <div className="flex gap-2 ml-4">
-              <button
+              <Button
                 onClick={() => setConfirmTerminate(false)}
-                className="text-xs text-error-400 hover:underline"
+                variant="ghost"
+                size="sm"
               >
                 Cancelar
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={handleTerminate}
                 disabled={terminate.isPending}
-                className="rounded bg-error-600 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-error-700 disabled:opacity-50"
+                variant="destructive"
+                size="sm"
               >
                 {terminate.isPending ? "..." : "Confirmar"}
-              </button>
+              </Button>
             </div>
           </div>
         )}

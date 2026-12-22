@@ -56,6 +56,7 @@ import {
 } from "@paddock/types";
 import { formatDate, todayISO } from "@paddock/utils";
 import { DateField } from "@/components/ui/date-field";
+import { PageHeader } from "@/components/ui/page-header";
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -199,14 +200,15 @@ export default function ContasPagarPage(): React.ReactElement {
 
   const rowMenu = (doc: PayableDocumentListItem): React.ReactElement => (
     <div className="relative">
-      <button
+      <Button
+        variant="ghost"
+        size="icon-sm"
         type="button"
         aria-label={`Ações da conta de ${doc.supplier_name}`}
         onClick={() => setOpenMenu(openMenu === doc.id ? null : doc.id)}
-        className="inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
       >
         &middot;&middot;&middot;
-      </button>
+      </Button>
       {openMenu === doc.id && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpenMenu(null)} />
@@ -265,7 +267,7 @@ export default function ContasPagarPage(): React.ReactElement {
     return (
       <div
         key={doc.id}
-        className="grid grid-cols-[3fr_3fr_1fr_1fr_1fr_1fr_2rem] gap-3 px-5 py-3 items-center text-sm hover:bg-muted/30 transition-colors"
+        className="grid grid-cols-[3fr_3fr_1fr_1fr_1fr_1fr_2.25rem] gap-3 px-5 py-3 items-center text-sm hover:bg-muted/30 transition-colors"
       >
         <div className="flex min-w-0 items-center gap-3">
           {selectBox(doc)}
@@ -372,20 +374,18 @@ export default function ContasPagarPage(): React.ReactElement {
     <ErrorBoundary>
       {/* folga embaixo enquanto a barra de seleção existe: ela não cobre a última linha */}
       <div className={cn("space-y-5", barVisible && "pb-44 md:pb-20")}>
-        <div className="flex flex-wrap items-center justify-between gap-y-2">
-          <div className="min-w-0">
-            <h1 className="page-title">Contas a Pagar</h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {data?.count ?? "—"} conta{(data?.count ?? 0) !== 1 ? "s" : ""}
-            </p>
-          </div>
-          <Button asChild>
-            <Link href={"/financeiro/contas-pagar/novo" as Route}>
-              <PlusCircle className="h-4 w-4" />
-              Nova conta
-            </Link>
-          </Button>
-        </div>
+        <PageHeader
+          title="Contas a Pagar"
+          description={`${data?.count ?? "—"} conta${(data?.count ?? 0) !== 1 ? "s" : ""}`}
+          actions={
+            <Button asChild>
+              <Link href={"/financeiro/contas-pagar/novo" as Route}>
+                <PlusCircle className="h-4 w-4" />
+                Nova conta
+              </Link>
+            </Button>
+          }
+        />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <SummaryCard
@@ -529,7 +529,7 @@ export default function ContasPagarPage(): React.ReactElement {
         {/* Desktop: tabela por dia */}
         <ScrollFade className="hidden md:block rounded-md bg-muted/50 shadow-card">
           <div className="min-w-[880px]">
-            <div className="grid grid-cols-[3fr_3fr_1fr_1fr_1fr_1fr_2rem] gap-3 px-5 py-2.5 bg-muted/30 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <div className="grid grid-cols-[3fr_3fr_1fr_1fr_1fr_1fr_2.25rem] gap-3 px-5 py-2.5 bg-muted/30 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               <div className="flex items-center gap-3">
                 {isManager && (
                   <span className="-m-2.5 flex h-11 w-11 items-center justify-center md:-my-3.5">
@@ -582,7 +582,7 @@ export default function ContasPagarPage(): React.ReactElement {
         <div
           role="region"
           aria-label="Contas selecionadas"
-          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-2 right-[76px] z-30 md:bottom-6 md:left-60 md:right-0 md:px-6"
+          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-2 right-[76px] z-30 md:bottom-6 md:left-60 md:right-0 md:px-8"
         >
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background/95 px-4 py-3 shadow-lg backdrop-blur">
             <p className="min-w-0 flex-1 font-mono text-sm font-semibold tabular-nums text-foreground">
@@ -597,7 +597,6 @@ export default function ContasPagarPage(): React.ReactElement {
             <Button
               type="button"
               variant="ghost"
-              size="sm"
               onClick={() => {
                 setSelection({});
                 setPaidSel({});
@@ -606,7 +605,7 @@ export default function ContasPagarPage(): React.ReactElement {
               Limpar
             </Button>
             {paidCount > 0 && (
-              <Button type="button" variant="outline" size="sm" onClick={() => setReopenOpen(true)}>
+              <Button type="button" variant="outline" onClick={() => setReopenOpen(true)}>
                 Reabrir
               </Button>
             )}

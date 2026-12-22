@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useState } from "react"
 import { Controller, type UseFormReturn } from "react-hook-form"
@@ -35,14 +36,16 @@ interface VehicleSectionProps {
 /** Consulta o histórico de OS do mesmo veículo. */
 function HistoryButton({ count, onClick }: { count?: number; onClick: () => void }) {
   return (
-    <button
+    <Button
+      variant="ghost"
+      size="sm"
+      className="text-muted-foreground"
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
     >
       <History className="h-3.5 w-3.5" />
       Histórico ({count})
-    </button>
+    </Button>
   )
 }
 
@@ -106,14 +109,15 @@ export function VehicleSection({ form, order, hideHeading }: VehicleSectionProps
               value={formatPlate(plate)}
               onChange={handlePlateChange}
             />
-            <button
+            <Button
+              variant="outline"
+              className="shrink-0"
               type="button"
               onClick={() => placa.lookup(form.getValues("plate"))}
               disabled={placa.isFetching}
-              className="h-9 shrink-0 rounded-md border border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
             >
               Consultar
-            </button>
+            </Button>
             {placa.isFetching && (
               <div className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-primary" />
             )}

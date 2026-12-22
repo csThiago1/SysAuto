@@ -47,6 +47,7 @@ import {
 } from "@/hooks/usePricingCatalog"
 import { apiFetch } from "@/lib/api"
 import type { CategoriaMaoObra } from "@paddock/types"
+import { PageHeader } from "@/components/ui/page-header"
 
 // ─── Zod Schema ─────────────────────────────────────────────────────────────
 
@@ -158,20 +159,18 @@ export default function CategoriasMaoObraPage() {
   // ─── JSX ────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 px-0 py-3 md:p-6 max-w-3xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-3xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-title">Categorias de Mao de Obra</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Classificacao de mao de obra para o catalogo tecnico do Motor de Orcamentos.
-          </p>
-        </div>
-        <Button onClick={openCreate} className="gap-1.5">
-          <Plus className="h-4 w-4" />
-          Nova Categoria
-        </Button>
-      </div>
+      <PageHeader
+        title="Categorias de Mao de Obra"
+        description="Classificacao de mao de obra para o catalogo tecnico do Motor de Orcamentos."
+        actions={
+          <Button onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            Nova Categoria
+          </Button>
+        }
+      />
 
       {/* Filter */}
       <div className="flex items-center gap-4">
@@ -192,8 +191,8 @@ export default function CategoriasMaoObraPage() {
           icon={<HardHat className="h-8 w-8" />}
           title="Nenhuma categoria de mao de obra cadastrada."
           action={
-            <Button variant="outline" size="sm" onClick={openCreate}>
-              <Plus className="h-3.5 w-3.5 mr-1" />
+            <Button variant="outline" onClick={openCreate}>
+              <Plus className="h-3.5 w-3.5" />
               Nova Categoria
             </Button>
           }
@@ -235,8 +234,7 @@ export default function CategoriasMaoObraPage() {
                     <div className="flex items-center justify-end gap-1">
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
+                        size="icon-sm"
                         onClick={() => openEdit(c)}
                         title="Editar"
                       >
@@ -244,8 +242,7 @@ export default function CategoriasMaoObraPage() {
                       </Button>
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
+                        size="icon-sm"
                         onClick={() => setDeactivating(c)}
                         title={c.is_active ? "Desativar" : "Reativar"}
                       >
@@ -344,7 +341,7 @@ export default function CategoriasMaoObraPage() {
                 Cancelar
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
+                {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {editing ? "Salvar" : "Criar"}
               </Button>
             </div>

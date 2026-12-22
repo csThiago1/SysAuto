@@ -166,12 +166,13 @@ function UploadDialog({ orderId, folder, onClose }: UploadDialogProps) {
                   )}
                   {item.status === "error" && (
                     <Button
+                      type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-6 shrink-0 px-1.5 text-xs"
+                      className="shrink-0"
                       onClick={() => retry(item.id)}
                     >
-                      <RefreshCw className="mr-1 h-3 w-3" />
+                      <RefreshCw className="h-3 w-3" />
                       Reenviar
                     </Button>
                   )}
@@ -203,9 +204,9 @@ function UploadDialog({ orderId, folder, onClose }: UploadDialogProps) {
               {doneCount}/{items.length} enviada{items.length !== 1 ? "s" : ""}
             </span>
           )}
-          <Button onClick={handleClose} disabled={isUploading}>
+          <Button type="button" onClick={handleClose} disabled={isUploading}>
             {isUploading ? (
-              <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Enviando...</>
+              <><Loader2 className="h-4 w-4 animate-spin" /> Enviando...</>
             ) : (
               "Concluir"
             )}
@@ -341,24 +342,28 @@ function PhotoLightbox({ photos, index, onNavigate, onClose }: LightboxProps) {
             className="max-h-[75dvh] w-auto max-w-full object-contain"
           />
           {hasPrev && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-background/70 hover:bg-background"
               type="button"
               onClick={() => onNavigate(index - 1)}
               aria-label="Foto anterior"
-              className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-background/70 p-2 text-foreground/80 transition-colors hover:bg-background"
             >
               <ChevronLeft className="h-5 w-5" />
-            </button>
+            </Button>
           )}
           {hasNext && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-background/70 hover:bg-background"
               type="button"
               onClick={() => onNavigate(index + 1)}
               aria-label="Próxima foto"
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-background/70 p-2 text-foreground/80 transition-colors hover:bg-background"
             >
               <ChevronRight className="h-5 w-5" />
-            </button>
+            </Button>
           )}
         </div>
       </DialogContent>
@@ -419,27 +424,26 @@ function FolderSection({
             {count} {count === 1 ? "foto" : "fotos"}
           </Badge>
           {selectionMode && count > 0 && (
-            <button
+            <Button
+              variant="outline"
+              size="sm"
               type="button"
               onClick={(e) => { e.stopPropagation(); onSelectFolder(photos.map((p) => p.id)) }}
-              className="text-xs font-semibold px-2 py-1 rounded-md bg-background/70 hover:bg-muted/60 border border-border"
             >
               Selecionar todas
-            </button>
+            </Button>
           )}
           {canUpload && (
-            <button
+            <Button
+              variant="outline"
+              size="sm"
+              className={cfg.color}
               type="button"
               onClick={(e) => { e.stopPropagation(); setShowUpload(true) }}
-              className={cn(
-                "flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-md transition-colors",
-                cfg.color,
-                "bg-background/70 hover:bg-muted/60 border border-border"
-              )}
             >
               <Plus className="h-3 w-3" />
               Foto
-            </button>
+            </Button>
           )}
           {isOpen
             ? <ChevronDown className={cn("h-4 w-4", cfg.color)} />
@@ -456,6 +460,7 @@ function FolderSection({
               <p className="text-sm text-muted-foreground">Nenhuma foto nesta pasta</p>
               {canUpload && (
                 <Button
+                  type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => setShowUpload(true)}
@@ -615,27 +620,24 @@ export function FilesTab({ order }: FilesTabProps) {
         <div className="flex flex-wrap gap-1">
           {totalPhotos > 0 && (
             <Button
+              type="button"
               variant={selectionMode ? "secondary" : "ghost"}
-              size="sm"
-              className="text-xs h-7"
               onClick={() => (selectionMode ? exitSelection() : setSelectionMode(true))}
             >
-              <CheckSquare className="mr-1 h-3.5 w-3.5" />
+              <CheckSquare className="h-3.5 w-3.5" />
               {selectionMode ? "Cancelar seleção" : "Selecionar"}
             </Button>
           )}
           <Button
+            type="button"
             variant="ghost"
-            size="sm"
-            className="text-xs h-7"
             onClick={() => setOpenFolders(new Set(OS_PHOTO_FOLDER_ORDER))}
           >
             Expandir tudo
           </Button>
           <Button
+            type="button"
             variant="ghost"
-            size="sm"
-            className="text-xs h-7"
             onClick={() => setOpenFolders(new Set())}
           >
             Recolher tudo
@@ -672,29 +674,29 @@ export function FilesTab({ order }: FilesTabProps) {
           </span>
           <div className="flex gap-2">
             <Button
-              size="sm"
+              type="button"
               variant="outline"
               disabled={selectedCount === 0 || downloading}
               onClick={() => void download(Array.from(selectedIds))}
             >
               {downloading ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Download className="mr-1.5 h-3.5 w-3.5" />
+                <Download className="h-3.5 w-3.5" />
               )}
               Baixar ({selectedCount})
             </Button>
             {canDelete && (
               <Button
-                size="sm"
+                type="button"
                 variant="destructive"
                 disabled={selectedCount === 0 || bulkDelete.isPending}
                 onClick={() => setConfirmOpen(true)}
               >
                 {bulkDelete.isPending ? (
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                  <Trash2 className="h-3.5 w-3.5" />
                 )}
                 Excluir ({selectedCount})
               </Button>

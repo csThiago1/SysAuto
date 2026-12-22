@@ -28,7 +28,7 @@ const buttonVariants = cva(
         secondary:
           // secondary-950 e quase preto: um degrau de rampa calibrado so pro escuro.
         // No tema claro o botao saia preto no meio do papel.
-        "bg-secondary text-secondary-foreground border border-border shadow-sm hover:bg-accent",
+        "bg-secondary text-secondary-foreground border border-border shadow-sm hover:bg-accent aria-pressed:border-foreground/60 aria-pressed:font-semibold",
         ghost:
           "text-foreground/70 hover:bg-muted/50 hover:text-foreground/90",
         link:
@@ -40,6 +40,8 @@ const buttonVariants = cva(
         sm: "h-9 rounded px-3 text-[13px] max-md:min-h-11",
         lg: "h-11 rounded px-6 text-[15px]",
         icon: "h-10 w-10 max-md:h-11 max-md:w-11",
+        // Ícone dentro de linha de tabela ou card denso (par do `sm`).
+        "icon-sm": "h-9 w-9 max-md:h-11 max-md:w-11",
       },
     },
     defaultVariants: {
@@ -62,7 +64,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
-        aria-label={props["aria-label"] ?? (size === "icon" ? props.title : undefined)}
+        aria-label={props["aria-label"] ?? (size === "icon" || size === "icon-sm" ? props.title : undefined)}
         {...props}
       />
     );

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/table"
 import { useBanks, useDeleteBank, type Bank } from "@/hooks/useBanks"
 import { BankDialog } from "./_components/BankDialog"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function BancosPage() {
   const [search, setSearch] = useState("")
@@ -47,19 +48,17 @@ export default function BancosPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 px-0 py-3 md:p-6 max-w-4xl mx-auto">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-title">Bancos</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Catálogo de bancos (FEBRABAN) — usado nos dados bancários de fornecedores.
-          </p>
-        </div>
-        <Button onClick={handleNew} className="gap-1.5">
-          <Plus className="h-4 w-4" />
-          Novo Banco
-        </Button>
-      </div>
+    <div className="flex flex-col gap-4 md:gap-6 max-w-4xl mx-auto">
+      <PageHeader
+        title="Bancos"
+        description="Catálogo de bancos (FEBRABAN) — usado nos dados bancários de fornecedores."
+        actions={
+          <Button onClick={handleNew}>
+            <Plus className="h-4 w-4" />
+            Novo Banco
+          </Button>
+        }
+      />
 
       <div className="relative max-w-xs">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
@@ -78,8 +77,8 @@ export default function BancosPage() {
           icon={<Landmark className="h-8 w-8" />}
           title={search ? "Nenhum banco encontrado." : "Nenhum banco cadastrado."}
           action={!search && (
-            <Button variant="outline" size="sm" onClick={handleNew}>
-              <Plus className="h-3.5 w-3.5 mr-1" />
+            <Button variant="outline" onClick={handleNew}>
+              <Plus className="h-3.5 w-3.5" />
               Novo Banco
             </Button>
           )}
@@ -111,13 +110,13 @@ export default function BancosPage() {
                   <TableCell className="py-2 font-medium text-foreground/90">{bank.name}</TableCell>
                   <TableCell className="py-2 text-right">
                     <div className="flex justify-end gap-1">
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleEdit(bank)} title="Editar">
+                      <Button size="icon-sm" variant="ghost" onClick={() => handleEdit(bank)} title="Editar">
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                       <Button
-                        size="icon"
+                        size="icon-sm"
                         variant="ghost"
-                        className="h-7 w-7 text-error-400 hover:text-error-300"
+                        className="text-error-400 hover:text-error-300"
                         disabled={deletingId === bank.id}
                         onClick={() => handleDelete(bank)}
                         title="Remover"

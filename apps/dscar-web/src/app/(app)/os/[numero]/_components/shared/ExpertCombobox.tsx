@@ -80,14 +80,16 @@ export function ExpertCombobox({ value, onChange, insurerId, disabled, knownExpe
             </div>
           )}
         </div>
-        <button
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0 border-dashed"
           type="button"
           onClick={() => setShowCreate(!showCreate)}
-          className="shrink-0 rounded-md border border-dashed border-border px-2.5 py-1 text-xs text-foreground/60 hover:border-border hover:bg-muted/30"
           title="Cadastrar novo perito"
         >
           + Novo
-        </button>
+        </Button>
       </div>
 
       {showCreate && (
@@ -109,13 +111,14 @@ export function ExpertCombobox({ value, onChange, insurerId, disabled, knownExpe
             onChange={(e) => setNewPhone(onlyDigits(e.target.value))}
           />
           <div className="flex gap-2 justify-end">
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               type="button"
               onClick={() => setShowCreate(false)}
-              className="rounded px-3 py-1 text-xs text-foreground/60 hover:bg-muted"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="button"
               size="sm"

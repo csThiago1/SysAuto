@@ -27,6 +27,7 @@ import type { EmpresaPayload } from "@/hooks/usePricingProfile"
 import { TableSkeleton } from "@/components/ui/table-skeleton"
 import { formatCNPJ, onlyDigits } from "@paddock/utils"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
+import { PageHeader } from "@/components/ui/page-header"
 
 const DIAS_AVISO_VENCIMENTO = 30
 
@@ -116,7 +117,7 @@ function CertificadoEmpresa({
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
           />
-          <Button type="button" size="sm" variant="outline" className="w-full sm:w-auto" onClick={handleEnviar} disabled={isPending}>
+          <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={handleEnviar} disabled={isPending}>
             {isPending ? "Enviando..." : "Enviar certificado (.pfx)"}
           </Button>
         </div>
@@ -201,20 +202,17 @@ export default function EmpresasPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-y-2">
-        <div className="min-w-0">
-          <h1 className="page-title">Empresas</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Os CNPJs do grupo. Cada título e cada nota saem por um deles; o padrão de cada
-            pagador já vem escolhido no faturamento.
-          </p>
-        </div>
-        <Button onClick={openNew}>
-          <Plus className="h-4 w-4 mr-1" />
-          Nova Empresa
-        </Button>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Empresas"
+        description="Os CNPJs do grupo. Cada título e cada nota saem por um deles; o padrão de cada pagador já vem escolhido no faturamento."
+        actions={
+          <Button onClick={openNew}>
+            <Plus className="h-4 w-4" />
+            Nova Empresa
+          </Button>
+        }
+      />
 
       {isLoading ? (
         <TableSkeleton columns={6} rows={4} />
@@ -222,8 +220,8 @@ export default function EmpresasPage() {
         <div className="rounded-md border px-4 py-12 text-center space-y-3">
           <Building2 className="mx-auto h-8 w-8 text-muted-foreground/40" />
           <p className="text-sm text-muted-foreground">Nenhuma empresa cadastrada.</p>
-          <Button variant="outline" size="sm" onClick={openNew}>
-            <Plus className="h-3.5 w-3.5 mr-1" />
+          <Button variant="outline" onClick={openNew}>
+            <Plus className="h-3.5 w-3.5" />
             Cadastrar primeira empresa
           </Button>
         </div>

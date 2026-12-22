@@ -38,7 +38,7 @@ export function RemoteLinkDialog({ osId, onClose }: { osId: string; onClose: () 
         {send.isError ? (
           <div className="space-y-2">
             <p className="text-sm text-error-400">Não deu para gerar o link.</p>
-            <Button variant="outline" size="sm" onClick={() => mutate()}>
+            <Button type="button" variant="outline" size="sm" onClick={() => mutate()}>
               Tentar de novo
             </Button>
           </div>
@@ -48,14 +48,14 @@ export function RemoteLinkDialog({ osId, onClose }: { osId: string; onClose: () 
           <div className="space-y-3">
             <div className="flex gap-2">
               <Input readOnly value={send.data.url} aria-label="Link de confirmação" onFocus={(e) => e.target.select()} />
-              <Button variant="outline" onClick={() => void copy(send.data.url)}>
-                <Copy className="mr-1.5 h-4 w-4" />
+              <Button type="button" variant="outline" onClick={() => void copy(send.data.url)}>
+                <Copy className="h-4 w-4" />
                 Copiar
               </Button>
             </div>
             <Button asChild className="w-full">
               <a href={send.data.whatsapp_url} target="_blank" rel="noopener noreferrer">
-                <MessageCircle className="mr-1.5 h-4 w-4" />
+                <MessageCircle className="h-4 w-4" />
                 Abrir no WhatsApp
               </a>
             </Button>

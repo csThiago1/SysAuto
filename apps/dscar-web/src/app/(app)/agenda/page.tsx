@@ -12,6 +12,7 @@ import { WeekView } from "./_components/WeekView"
 import { DayView } from "./_components/DayView"
 import { SchedulingDialog } from "./_components/SchedulingDialog"
 import type { CalendarView } from "@paddock/types"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function AgendaPage() {
   const [currentDate, setCurrentDate] = useState(new Date())
@@ -71,8 +72,8 @@ export default function AgendaPage() {
   )
 
   return (
-    <div className="flex flex-col h-full gap-2 px-0 py-3 md:p-6 max-w-7xl mx-auto">
-      <h1 className="page-title">Agenda</h1>
+    <div className="flex flex-col h-full gap-2 max-w-7xl mx-auto">
+      <PageHeader title="Agenda" />
 
       <div className="bg-muted/50 rounded-md border border-border shadow-sm flex flex-col flex-1 overflow-hidden p-2 md:p-3">
         <CalendarHeader

@@ -14,6 +14,7 @@ import {
   SERVICE_CATALOG_CATEGORY_LABELS,
   type ServiceCatalogCategory,
 } from "@paddock/types"
+import { PageHeader } from "@/components/ui/page-header"
 
 const CATEGORY_EMOJI: Record<ServiceCatalogCategory, string> = {
   funilaria:   "🔧",
@@ -68,20 +69,18 @@ export default function ServicosPage() {
   const total = items.length
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 px-0 py-3 md:p-6 max-w-3xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-3xl mx-auto">
 
       {/* Cabeçalho */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-title">Serviços</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {total === 0 ? "Nenhum serviço cadastrado" : `${total} serviço${total !== 1 ? "s" : ""}`}
-          </p>
-        </div>
-        <Button onClick={handleNew} className="gap-2">
-          <Plus className="h-4 w-4" /> Novo Serviço
-        </Button>
-      </div>
+      <PageHeader
+        title="Serviços"
+        description={total === 0 ? "Nenhum serviço cadastrado" : `${total} serviço${total !== 1 ? "s" : ""}`}
+        actions={
+          <Button onClick={handleNew}>
+            <Plus className="h-4 w-4" /> Novo Serviço
+          </Button>
+        }
+      />
 
       {/* Busca */}
       <div className="relative max-w-sm">
@@ -111,7 +110,7 @@ export default function ServicosPage() {
             {search ? `Nenhum resultado para "${search}"` : "Ainda não há serviços cadastrados"}
           </p>
           {!search && (
-            <Button variant="outline" size="sm" onClick={handleNew}>
+            <Button variant="outline" onClick={handleNew}>
               Cadastrar primeiro serviço
             </Button>
           )}

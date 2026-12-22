@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/ui/page-header"
 import { useState } from "react"
 import { Plus, Search } from "lucide-react"
 import Link from "next/link"
@@ -103,24 +104,19 @@ export default function OrcamentosParticularesPage() {
   const aprovados = budgets.filter((b) => b.active_version?.status === "approved").length
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="page-title">Orçamentos Particulares</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {total} orçamento{total !== 1 ? "s" : ""}
-            </p>
-          </div>
-        </div>
-        <Link href={"/orcamentos-particulares/novo" as Route}>
-          <Button className="gap-2">
-            <Plus className="h-4 w-4" />
-            Novo Orçamento
+    <div className="space-y-6">
+      <PageHeader
+        title="Orçamentos Particulares"
+        description={`${total} orçamento${total !== 1 ? "s" : ""}`}
+        actions={
+          <Button asChild>
+            <Link href={"/orcamentos-particulares/novo" as Route}>
+              <Plus className="h-4 w-4" />
+              Novo Orçamento
+            </Link>
           </Button>
-        </Link>
-      </div>
+        }
+      />
 
       {/* KPI Strip */}
       <KpiStrip

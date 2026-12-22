@@ -19,6 +19,8 @@ import { getMonthRange } from "./_lib/period";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { DREGroup } from "@paddock/types";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -144,32 +146,25 @@ export default function DREPage(): React.ReactElement {
     <ErrorBoundary>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between flex-wrap gap-4">
-          <div>
-            <h1 className="page-title">DRE</h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Demonstração do Resultado do Exercício
-            </p>
-          </div>
-
-          {/* Period selector */}
-          <div className="flex items-center gap-1.5 bg-muted/50 rounded-lg p-1">
-            {PERIOD_OPTIONS.map((opt, idx) => (
-              <button
-                key={opt.label}
-                type="button"
-                onClick={() => setSelectedPeriod(idx)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                  selectedPeriod === idx
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <PageHeader
+          title="DRE"
+          description="Demonstração do Resultado do Exercício"
+          actions={
+            <div className="flex items-center gap-1.5 bg-muted/50 rounded-lg p-1">
+              {PERIOD_OPTIONS.map((opt, idx) => (
+                <Button
+                  variant={selectedPeriod === idx ? "secondary" : "ghost"}
+                  aria-pressed={selectedPeriod === idx}
+                  key={opt.label}
+                  type="button"
+                  onClick={() => setSelectedPeriod(idx)}
+                >
+                  {opt.label}
+                </Button>
+              ))}
+            </div>
+          }
+        />
 
         {/* Period info + resultado destaque */}
         {dre && (

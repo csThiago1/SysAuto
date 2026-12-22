@@ -98,13 +98,14 @@ export function SchedulingDialog({ open, onOpenChange, defaultDate }: Props) {
             {selectedOsLabel ? (
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium text-foreground/90 flex-1">{selectedOsLabel}</span>
-                <button
+                <Button
                   type="button"
-                  className="text-xs text-muted-foreground hover:text-foreground/60"
                   onClick={() => { setValue("osId", ""); setSelectedOsLabel("") }}
+                  variant="ghost"
+                  size="sm"
                 >
                   Trocar
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="relative">

@@ -7,12 +7,11 @@
  */
 
 import React from "react";
-import Link from "next/link";
-import type { Route } from "next";
-import { ChevronLeft, Lock, FileText, Download } from "lucide-react";
+import { Lock, FileText, Download } from "lucide-react";
 import { useMyEmployee, useEmployeePayslips } from "@/hooks";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Skeleton } from "@/components/ui";
+import { PageHeader } from "@/components/ui/page-header"
 
 const fmt = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -34,30 +33,14 @@ export default function ContrachequesSelfPage(): React.ReactElement {
   return (
     <ErrorBoundary>
       <div className="space-y-5 max-w-2xl mx-auto">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Link
-            href={"/rh/folha" as Route}
-            className="flex items-center gap-1 hover:text-primary"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Folha de Pagamento
-          </Link>
-          <span>/</span>
-          <span className="text-foreground">Meus contracheques</span>
-        </div>
-
         {/* Header */}
-        <div>
-          <h1 className="page-title">
-            Meus Contracheques
-          </h1>
-          {myEmployee && (
-            <p className="text-sm text-muted-foreground mt-0.5">
-              {myEmployee.user.name} · {myEmployee.position_display}
-            </p>
-          )}
-        </div>
+        <PageHeader
+          title="Meus Contracheques"
+          backHref="/rh/folha"
+          description={
+            myEmployee ? `${myEmployee.user.name} · ${myEmployee.position_display}` : undefined
+          }
+        />
 
         {/* No employee profile */}
         {!loadingEmployee && employeeError && (

@@ -31,6 +31,7 @@ import {
 import { BENCHMARK_INGESTAO_STATUS_LABEL, BENCHMARK_INGESTAO_STATUS_BADGE } from "@paddock/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DateField } from "@/components/ui/date-field"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function BenchmarkIngestoesPage() {
   const { data: ingestoes = [], isLoading, refetch } = useBenchmarkIngestoes()
@@ -66,30 +67,28 @@ export default function BenchmarkIngestoesPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="page-title">Ingestões de Benchmark</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">PDFs e arquivos de seguradora processados pelo motor.</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-muted-foreground hover:text-foreground"
-            onClick={() => refetch()}
-            title="Atualizar"
-          >
-            <RefreshCw className="h-4 w-4" />
-          </Button>
-          <Button size="sm" onClick={() => setShowForm(!showForm)}>
-            <Upload className="h-4 w-4 mr-1" />
-            Nova Ingestão
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Ingestões de Benchmark"
+        description="PDFs e arquivos de seguradora processados pelo motor."
+        actions={
+          <>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-muted-foreground hover:text-foreground"
+              onClick={() => refetch()}
+              title="Atualizar"
+            >
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+            <Button onClick={() => setShowForm(!showForm)}>
+              <Upload className="h-4 w-4 mr-1" />
+              Nova Ingestão
+            </Button>
+          </>
+        }
+      />
 
       {showForm && (
         <div className="rounded-lg border border-border bg-muted/50 p-4 space-y-4">
@@ -123,10 +122,10 @@ export default function BenchmarkIngestoesPage() {
             />
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setShowForm(false)}>
+            <Button variant="ghost" onClick={() => setShowForm(false)}>
               Cancelar
             </Button>
-            <Button size="sm" onClick={handleSubmit} disabled={isPending}>
+            <Button onClick={handleSubmit} disabled={isPending}>
               {isPending ? "Enviando..." : "Iniciar"}
             </Button>
           </div>

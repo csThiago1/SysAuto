@@ -170,21 +170,19 @@ export function DadosWorkspace({ order }: DadosWorkspaceProps) {
               name="customer_type"
               control={control}
               render={({ field }) => (
-                <div className="flex h-9 rounded-lg border border-border bg-muted/30 p-1">
+                <div className="flex rounded-lg border border-border bg-muted/30 p-1">
                   {(["private", "insurer"] as const).map((type) => (
-                    <button
+                    <Button
+                      size="sm"
+                      variant={field.value === type ? "secondary" : "ghost"}
+                      aria-pressed={field.value === type}
+                      className="flex-1"
                       key={type}
                       type="button"
                       onClick={() => field.onChange(type)}
-                      className={cn(
-                        "flex-1 rounded-md text-xs font-medium transition-colors",
-                        field.value === type
-                          ? "bg-primary text-primary-foreground shadow-sm"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
                     >
                       {type === "private" ? "Particular" : "Seguradora"}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}
@@ -351,7 +349,6 @@ export function DadosWorkspace({ order }: DadosWorkspaceProps) {
             <Button
               type="button"
               variant="ghost"
-              size="sm"
               onClick={() => {
                 form.reset(buildFormDefaults(order))
                 setPersonDirtyData(null)
@@ -359,11 +356,11 @@ export function DadosWorkspace({ order }: DadosWorkspaceProps) {
             >
               Descartar
             </Button>
-            <Button type="submit" size="sm" disabled={isPending}>
+            <Button type="submit" disabled={isPending}>
               {isPending ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Save className="mr-1.5 h-3.5 w-3.5" />
+                <Save className="h-3.5 w-3.5" />
               )}
               Salvar
             </Button>

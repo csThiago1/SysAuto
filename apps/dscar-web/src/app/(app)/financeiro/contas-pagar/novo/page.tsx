@@ -19,7 +19,6 @@ import { useExpenseAccounts } from "@/hooks/useAccounting";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { cn } from "@/lib/utils";
 import type { PayableSeriesMode } from "@paddock/types";
 import { DateField } from "@/components/ui/date-field";
 import { formatDate, todayISO } from "@paddock/utils";
@@ -31,6 +30,7 @@ import {
   FormField,
   SupplierInput,
 } from "../_components/form-parts";
+import { PageHeader } from "@/components/ui/page-header";
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -146,7 +146,7 @@ export default function NovoContaPagarPage(): React.ReactElement {
           <span className="text-foreground">Nova conta</span>
         </div>
 
-        <h1 className="page-title">Nova conta a pagar</h1>
+        <PageHeader title="Nova conta a pagar" />
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <section className="space-y-4 rounded-md bg-muted/50 p-4 shadow-card md:p-5">
@@ -213,21 +213,16 @@ export default function NovoContaPagarPage(): React.ReactElement {
           <section className="space-y-4 rounded-md bg-muted/50 p-4 shadow-card md:p-5">
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tipo da conta">
               {KINDS.map(([value, label]) => (
-                <button
+                <Button
+                  variant={kind === value ? "secondary" : "ghost"}
                   key={value}
                   type="button"
                   role="radio"
                   aria-checked={kind === value}
                   onClick={() => setKind(value)}
-                  className={cn(
-                    "rounded-md border px-3 py-1.5 text-sm transition-colors",
-                    kind === value
-                      ? "border-primary bg-primary/10 text-foreground"
-                      : "border-border text-muted-foreground hover:bg-muted"
-                  )}
                 >
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
             {kind !== "single" && (
@@ -330,9 +325,11 @@ export default function NovoContaPagarPage(): React.ReactElement {
           )}
 
           <div className="flex items-center justify-end gap-3">
-            <Link href={"/financeiro/contas-pagar" as Route} className="text-sm text-muted-foreground hover:underline">
-              Cancelar
-            </Link>
+            <Button asChild variant="ghost">
+              <Link href={"/financeiro/contas-pagar" as Route}>
+                Cancelar
+              </Link>
+            </Button>
             <Button type="submit" disabled={isSaving}>
               {isSaving
                 ? "Salvando..."

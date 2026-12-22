@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { useState } from "react"
 import { Loader2, MoreVertical, Package, Warehouse, ShoppingCart, Shield } from "lucide-react"
 import { toast } from "sonner"
@@ -136,23 +137,20 @@ export function PartsTab({ orderId }: PartsTabProps) {
           ]
             .filter((f) => f.id === "all" || f.count > 0)
             .map((f) => (
-              <button
+              <Button
+                size="sm"
+                variant={sourceFilter !== f.id ? "ghost" : f.color === "info" || f.color === "warning" ? "outline" : "secondary"}
+                aria-pressed={sourceFilter === f.id}
+                className={cn(
+                  sourceFilter === f.id && f.color === "info" && "border-info-500/40 bg-info-500/15 text-info-400",
+                  sourceFilter === f.id && f.color === "warning" && "border-warning-500/40 bg-warning-500/15 text-warning-400",
+                )}
                 key={f.id}
                 type="button"
                 onClick={() => setSourceFilter(f.id)}
-                className={cn(
-                  "rounded-full px-3 py-1 text-xs font-medium transition",
-                  sourceFilter === f.id
-                    ? f.color === "info"
-                      ? "bg-info-500/15 text-info-400"
-                      : f.color === "warning"
-                      ? "bg-warning-500/15 text-warning-400"
-                      : "bg-white/15 text-foreground"
-                    : "bg-muted/50 text-muted-foreground hover:bg-muted"
-                )}
               >
                 {f.label} ({f.count})
-              </button>
+              </Button>
             ))}
         </div>
       )}
@@ -283,12 +281,14 @@ export function PartsTab({ orderId }: PartsTabProps) {
                     <TableCell>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Ações da peça ${part.description}`}
                             type="button"
-                            className="p-1.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted/50"
                           >
                             <MoreVertical className="h-4 w-4" />
-                          </button>
+                          </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem
@@ -327,13 +327,15 @@ export function PartsTab({ orderId }: PartsTabProps) {
                   </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="-mr-1 shrink-0"
                         type="button"
                         aria-label={`Ações da peça ${part.description}`}
-                        className="-mr-1 shrink-0 rounded p-1.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
                       >
                         <MoreVertical className="h-4 w-4" />
-                      </button>
+                      </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
@@ -450,19 +452,14 @@ function AddPartMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button
+          variant={primary ? "default" : "outline"}
           type="button"
           data-testid="add-part-menu-btn"
-          className={cn(
-            "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-            primary
-              ? "bg-primary text-primary-foreground hover:bg-primary/90"
-              : "border border-border bg-muted/30 text-foreground/80 hover:bg-muted/60",
-          )}
         >
           <Package className="h-4 w-4" />
           Adicionar peça
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem data-testid="part-estoque-btn" onClick={onEstoque}>

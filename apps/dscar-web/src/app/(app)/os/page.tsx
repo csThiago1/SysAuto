@@ -195,11 +195,11 @@ export default function ServiceOrdersPage() {
   const lastItem = data ? Math.min(page * PAGE_SIZE, data.count) : 0
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 px-0 py-3 md:p-6 max-w-7xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-7xl mx-auto">
       {/* Cabecalho proprio (nao o PageHeader compartilhado): esta tela tem
           contagem + alternador de visao, e a 390px o bloco de 3 linhas do
           PageHeader empurrava a primeira OS pra fora da tela. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 items-baseline gap-2">
           <h1 className="page-title truncate">
             Ordens de Serviço
@@ -211,17 +211,14 @@ export default function ServiceOrdersPage() {
           )}
         </div>
         <div className="flex items-center gap-2 md:gap-3">
-            <Link
-              href="/os/kanban"
-              title="Ver Kanban"
-              aria-label="Ver Kanban"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-muted/50 text-sm font-medium text-foreground/70 hover:bg-muted/30 md:h-auto md:w-auto md:px-4 md:py-2"
-            >
-              <Columns3 className="h-4 w-4 md:hidden" />
-              <span className="hidden md:inline">Ver Kanban</span>
-            </Link>
+            <Button asChild variant="outline" className="max-md:w-11 max-md:px-0">
+              <Link href="/os/kanban" title="Ver Kanban" aria-label="Ver Kanban">
+                <Columns3 className="h-4 w-4 md:hidden" />
+                <span className="hidden md:inline">Ver Kanban</span>
+              </Link>
+            </Button>
             {podeAbrirOS(session?.role) && (
-              <Button asChild className="min-h-[44px] md:min-h-0">
+              <Button asChild>
                 <Link href="/recepcao">
                   <Plus className="h-4 w-4" />
                   Nova OS
@@ -250,32 +247,24 @@ export default function ServiceOrdersPage() {
         <div className="flex gap-2 md:hidden">
           <div className="flex min-w-0 flex-1 rounded-md border border-border bg-background p-0.5">
             {([true, false] as const).map((v) => (
-              <button
+              <Button
+                variant={excludeClosed === v ? "secondary" : "ghost"}
+                className="flex-1"
                 key={String(v)}
                 type="button"
                 onClick={() => setExcludeClosed(v)}
                 aria-pressed={excludeClosed === v}
-                className={cn(
-                  "min-h-[44px] flex-1 rounded-[5px] px-2 text-sm font-medium transition-colors",
-                  excludeClosed === v
-                    ? "bg-primary/15 text-primary"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
               >
                 {v ? "Na Oficina" : "Todas"}
-              </button>
+              </Button>
             ))}
           </div>
 
-          <button
+          <Button
+            variant="outline"
+            className={cn("shrink-0", advancedCount > 0 && "border-primary/40 bg-primary/10 text-primary")}
             type="button"
             onClick={() => setFiltersOpen(true)}
-            className={cn(
-              "inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors",
-              advancedCount > 0
-                ? "border-primary/40 bg-primary/10 text-primary"
-                : "border-border bg-background text-foreground/70",
-            )}
           >
             <SlidersHorizontal className="h-4 w-4" />
             Filtros
@@ -284,22 +273,19 @@ export default function ServiceOrdersPage() {
                 {advancedCount}
               </span>
             )}
-          </button>
+          </Button>
         </div>
 
         <div className="hidden md:flex md:flex-row md:flex-wrap gap-3">
-          <button
+          <Button
+            variant="outline"
+            aria-pressed={excludeClosed}
+            className={cn(excludeClosed && "border-primary bg-primary/10 text-primary")}
             type="button"
             onClick={() => setExcludeClosed(!excludeClosed)}
-            className={cn(
-              "h-9 rounded-md border px-3 py-1 text-sm font-medium shadow-sm transition-colors whitespace-nowrap",
-              excludeClosed
-                ? "border-primary bg-primary/10 text-primary"
-                : "border-border bg-muted/50 text-foreground/70 hover:bg-muted/30"
-            )}
           >
             {excludeClosed ? "Na Oficina" : "Todas"}
-          </button>
+          </Button>
 
           <AdvancedFilters
             status={status}
@@ -316,8 +302,8 @@ export default function ServiceOrdersPage() {
           />
 
           {hasFilters && (
-            <Button variant="ghost" onClick={clearFilters} className="text-muted-foreground hover:text-error-600 px-3">
-              <FilterX className="h-4 w-4 mr-2" /> Limpar
+            <Button variant="ghost" onClick={clearFilters} className="text-muted-foreground hover:text-error-600">
+              <FilterX className="h-4 w-4" /> Limpar
             </Button>
           )}
         </div>
@@ -349,7 +335,7 @@ export default function ServiceOrdersPage() {
             {advancedCount > 0 && (
               <Button
                 variant="outline"
-                className="min-h-[44px] flex-1"
+                className="flex-1"
                 onClick={() => {
                   setStatus("ALL")
                   setInsurerId("ALL")
@@ -358,10 +344,10 @@ export default function ServiceOrdersPage() {
                   setVehicleReview("ALL")
                 }}
               >
-                <FilterX className="mr-2 h-4 w-4" /> Limpar
+                <FilterX className="h-4 w-4" /> Limpar
               </Button>
             )}
-            <Button className="min-h-[44px] flex-1" onClick={() => setFiltersOpen(false)}>
+            <Button className="flex-1" onClick={() => setFiltersOpen(false)}>
               Ver resultados
             </Button>
           </SheetFooter>
@@ -489,9 +475,9 @@ export default function ServiceOrdersPage() {
                            size="sm"
                            onClick={() => setPage((p) => Math.max(1, p - 1))}
                            disabled={page === 1}
-                           className="h-8 px-2 text-foreground/60"
+                           className="text-foreground/60"
                          >
-                           <ChevronLeft className="h-4 w-4 mr-1" />
+                           <ChevronLeft className="h-4 w-4" />
                            Anterior
                          </Button>
                          <span className="text-xs text-foreground/60 px-2">
@@ -502,10 +488,10 @@ export default function ServiceOrdersPage() {
                            size="sm"
                            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                            disabled={page === totalPages}
-                           className="h-8 px-2 text-foreground/60"
+                           className="text-foreground/60"
                          >
                            Próxima
-                           <ChevronRight className="h-4 w-4 ml-1" />
+                           <ChevronRight className="h-4 w-4" />
                          </Button>
                        </div>
                      )}

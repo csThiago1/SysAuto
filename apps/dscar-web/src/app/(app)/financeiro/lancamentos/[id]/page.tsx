@@ -25,6 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ORIGIN_LABELS } from "@paddock/types";
+import { Button } from "@/components/ui/button";
 
 // ── Currency formatter ────────────────────────────────────────────────────────
 
@@ -111,7 +112,7 @@ export default function LancamentoDetailPage(): React.ReactElement {
         />
 
         {/* Header */}
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
           <div>
             <div className="flex items-center gap-3 flex-wrap">
               <h1 className="text-2xl font-bold text-foreground font-mono">
@@ -132,29 +133,29 @@ export default function LancamentoDetailPage(): React.ReactElement {
                 <Badge variant="destructive">Desbalanceado</Badge>
               )}
             </div>
-            <p className="mt-1 text-sm text-foreground/60">{entry.description}</p>
+            <p className="mt-1.5 text-sm text-muted-foreground">{entry.description}</p>
           </div>
 
           {/* Action buttons */}
           <div className="flex items-center gap-2 shrink-0">
             {!entry.is_approved && !entry.is_reversed && (
-              <button
+              <Button
+                variant="success"
                 onClick={handleApprove}
                 disabled={approve.isPending}
-                className="inline-flex items-center gap-2 rounded-md bg-success-600 px-3 py-2 text-sm font-medium text-foreground hover:bg-success-700 disabled:opacity-50 transition-colors"
               >
                 <CheckCircle className="h-4 w-4" />
                 {approve.isPending ? "Aprovando..." : "Aprovar"}
-              </button>
+              </Button>
             )}
             {entry.is_approved && !entry.is_reversed && (
-              <button
+              <Button
+                variant="destructive"
                 onClick={() => setReverseOpen(true)}
-                className="inline-flex items-center gap-2 rounded-md border border-error-500/20 px-3 py-2 text-sm font-medium text-error-400 hover:bg-error-500/10 transition-colors"
               >
                 <RotateCcw className="h-4 w-4" />
                 Estornar
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -313,25 +314,25 @@ export default function LancamentoDetailPage(): React.ReactElement {
             </div>
           </div>
           <DialogFooter>
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={() => {
                 setReverseOpen(false);
                 setReverseReason("");
                 setReverseError("");
               }}
-              className="text-sm text-muted-foreground hover:underline px-3 py-2"
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="destructive"
               type="button"
               onClick={handleReverse}
               disabled={reverse.isPending}
-              className="rounded-md bg-error-600 px-4 py-2 text-sm font-medium text-foreground hover:bg-error-700 disabled:opacity-50 transition-colors"
             >
               {reverse.isPending ? "Estornando..." : "Confirmar Estorno"}
-            </button>
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

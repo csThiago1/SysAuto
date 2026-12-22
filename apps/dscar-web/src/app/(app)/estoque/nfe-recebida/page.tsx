@@ -1,4 +1,5 @@
 "use client"
+import { PageHeader } from "@/components/ui/page-header"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 
 import { useState } from "react"
@@ -38,18 +39,11 @@ export default function NFeRecebidaPage() {
   )
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="page-title">NF-e de Entrada</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {notas.length} nota{notas.length !== 1 ? "s" : ""}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
+    <div className="space-y-4">
+      <PageHeader
+        title="NF-e de Entrada"
+        description={`${notas.length} nota${notas.length !== 1 ? "s" : ""}`}
+        actions={
           <NativeSelect
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -61,8 +55,8 @@ export default function NFeRecebidaPage() {
               <option key={k} value={k}>{v}</option>
             ))}
           </NativeSelect>
-        </div>
-      </div>
+        }
+      />
 
       {isLoading ? (
         <div className="text-muted-foreground text-sm">Carregando...</div>

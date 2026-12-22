@@ -8,7 +8,7 @@ import {
 } from "../../os/[numero]/_components/shared/CustomerSearch";
 import { InsurerSelect } from "../../os/[numero]/_components/shared/InsurerSelect";
 import type { NewOSInput } from "../../os/_components/new-os.schema";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button"
 
 /** Passo 2 — cliente (busca ou quick-create) e tipo de atendimento. */
 export function StepCliente(): React.ReactElement {
@@ -31,19 +31,15 @@ export function StepCliente(): React.ReactElement {
               { value: "insurer", label: "Seguradora" },
             ] as const
           ).map((opt) => (
-            <button
+            <Button
               key={opt.value}
               type="button"
+              variant={customerType === opt.value ? "secondary" : "ghost"}
+              aria-pressed={customerType === opt.value}
               onClick={() => setValue("customer_type", opt.value, { shouldValidate: true })}
-              className={cn(
-                "rounded-md px-3 py-2.5 text-sm font-medium",
-                customerType === opt.value
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-card text-muted-foreground"
-              )}
             >
               {opt.label}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -66,21 +62,17 @@ export function StepCliente(): React.ReactElement {
                   { value: "third", label: "Terceiro" },
                 ] as const
               ).map((opt) => (
-                <button
+                <Button
                   key={opt.value}
                   type="button"
+                  variant={watch("insured_type") === opt.value ? "secondary" : "ghost"}
+                  aria-pressed={watch("insured_type") === opt.value}
                   onClick={() =>
                     setValue("insured_type", opt.value, { shouldValidate: true })
                   }
-                  className={cn(
-                    "rounded-md px-3 py-2.5 text-sm font-medium",
-                    watch("insured_type") === opt.value
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-card text-muted-foreground"
-                  )}
                 >
                   {opt.label}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

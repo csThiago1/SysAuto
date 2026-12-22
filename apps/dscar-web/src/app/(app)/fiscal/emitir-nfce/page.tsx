@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { useEmitNfce } from "@/hooks/useFiscal"
 import { usePermission } from "@/hooks/usePermission"
 import { formatCurrency, formatCPF, onlyDigits } from "@paddock/utils"
+import { PageHeader } from "@/components/ui/page-header"
 
 const FORMA_PAGAMENTO_OPTIONS = [
   { value: "01", label: "Dinheiro" },
@@ -97,12 +98,12 @@ export default function EmitirNfcePage() {
   }
 
   if (!canEmit) {
-    return <div className="px-0 py-3 md:p-6 text-muted-foreground">Sem permissão para emitir NFC-e.</div>
+    return <div className="text-muted-foreground">Sem permissão para emitir NFC-e.</div>
   }
 
   if (result) {
     return (
-      <div className="px-0 py-3 md:p-6 max-w-2xl mx-auto space-y-6">
+      <div className="max-w-2xl mx-auto space-y-6">
         <div className="rounded-md bg-success-500/10 border border-success-500/20 p-6 space-y-3">
           <div className="flex items-center gap-2 text-success-400">
             <CheckCircle2 className="h-5 w-5" />
@@ -120,7 +121,7 @@ export default function EmitirNfcePage() {
               Visualizar Cupom (PDF)
             </a>
           )}
-          <Button variant="outline" size="sm" onClick={() => { setResult(null); setItems([{ ...emptyItem }]) }}>
+          <Button variant="outline" onClick={() => { setResult(null); setItems([{ ...emptyItem }]) }}>
             Emitir Outra
           </Button>
         </div>
@@ -129,13 +130,11 @@ export default function EmitirNfcePage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 max-w-3xl mx-auto space-y-6">
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="page-title">Emitir NFC-e</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">Cupom fiscal eletrônico ao consumidor</p>
-        </div>
-      </div>
+    <div className="max-w-3xl mx-auto space-y-6">
+      <PageHeader
+        title="Emitir NFC-e"
+        description="Cupom fiscal eletrônico ao consumidor"
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Consumidor (opcional) */}
@@ -158,7 +157,7 @@ export default function EmitirNfcePage() {
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-foreground/80">Itens</h3>
             <Button type="button" variant="ghost" size="sm" onClick={addItem}>
-              <Plus className="h-4 w-4 mr-1" /> Adicionar
+              <Plus className="h-4 w-4" /> Adicionar
             </Button>
           </div>
 
@@ -184,7 +183,7 @@ export default function EmitirNfcePage() {
                 <Label className="text-xs text-foreground/70">Unid</Label>
                 <Input value={item.unidade} onChange={e => updateItem(idx, "unidade", e.target.value)} />
               </div>
-              <Button type="button" variant="ghost" size="sm" onClick={() => removeItem(idx)} disabled={items.length <= 1}>
+              <Button type="button" variant="ghost" size="icon" aria-label="Remover item" onClick={() => removeItem(idx)} disabled={items.length <= 1}>
                 <Trash2 className="h-4 w-4 text-error-400" />
               </Button>
             </div>

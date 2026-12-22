@@ -57,12 +57,13 @@ export function TabFerias({ employee }: TabFeriasProps): React.ReactElement {
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-base font-semibold text-foreground">Saldo de férias</h3>
           {employee.status !== "terminated" && (
-            <button
+            <Button
               onClick={() => setShowForm((p) => !p)}
-              className="text-xs text-primary hover:underline"
+              variant="link"
+              size="sm"
             >
               {showForm ? "Cancelar" : "+ Agendar férias"}
-            </button>
+            </Button>
           )}
         </div>
 
@@ -139,9 +140,8 @@ export function TabFerias({ employee }: TabFeriasProps): React.ReactElement {
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowForm(false)} className="text-xs text-muted-foreground hover:underline">Cancelar</button>
-            <Button type="submit" disabled={createVacation.isPending}
-              size="sm">
+            <Button type="button" onClick={() => setShowForm(false)} variant="ghost">Cancelar</Button>
+            <Button type="submit" disabled={createVacation.isPending}>
               {createVacation.isPending ? "Salvando..." : "Agendar"}
             </Button>
           </div>
@@ -173,12 +173,13 @@ export function TabFerias({ employee }: TabFeriasProps): React.ReactElement {
                       </span>
                     </div>
                     {v.status === "scheduled" && (
-                      <button
+                      <Button
                         onClick={() => cancelVacation.mutate(v.id)}
-                        className="text-xs text-error-400 hover:underline"
+                        variant="outline"
+                        size="sm"
                       >
                         Cancelar
-                      </button>
+                      </Button>
                     )}
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs text-muted-foreground">

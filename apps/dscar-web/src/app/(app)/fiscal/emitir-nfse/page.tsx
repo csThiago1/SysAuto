@@ -25,6 +25,7 @@ import { withRoleGuard } from "@/lib/withRoleGuard"
 import type { FiscalDocument } from "@/hooks/useFiscal"
 import { cn } from "@/lib/utils"
 import { DateField } from "@/components/ui/date-field"
+import { PageHeader } from "@/components/ui/page-header"
 
 // ─── Person Search ───────────────────────────────────────────────────────────
 
@@ -54,9 +55,12 @@ function PersonSearchField({
         </div>
         <div className="flex items-center gap-2">
           <Check className="h-4 w-4 text-success-400" />
-          <button type="button" onClick={onClear} className="p-1 rounded text-muted-foreground hover:text-foreground/60">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Limpar seleção" type="button" onClick={onClear}>
             <X className="h-3.5 w-3.5" />
-          </button>
+          </Button>
         </div>
       </div>
     )
@@ -164,7 +168,7 @@ function EmitirNfseManualPageInner() {
 
   if (emitted) {
     return (
-      <div className="px-0 py-3 md:p-6 max-w-xl space-y-4">
+      <div className="max-w-xl space-y-4">
         <div className="flex items-center gap-3 rounded-md bg-success-950/40 border border-success-700/30 p-5">
           <CheckCircle2 className="h-6 w-6 text-success-400 shrink-0" />
           <div>
@@ -205,16 +209,12 @@ function EmitirNfseManualPageInner() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-6">
       {/* Page header */}
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="page-title">Emissão Manual de NFS-e</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Nota fiscal de serviço ad-hoc sem OS vinculada — requer ADMIN
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Emissão Manual de NFS-e"
+        description="Nota fiscal de serviço ad-hoc sem OS vinculada — requer ADMIN"
+      />
 
       <form onSubmit={form.handleSubmit(onSubmit, () => toast.error("Preencha todos os campos obrigatórios."))} className="space-y-6">
         {/* Destinatário */}
@@ -336,14 +336,16 @@ function EmitirNfseManualPageInner() {
             <h2 className="label-mono">
               Itens
             </h2>
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-primary hover:text-primary"
               type="button"
               onClick={() => append({ descricao: "", quantidade: "1.0000", valor_unitario: "", valor_desconto: "0" })}
-              className="flex items-center gap-1 text-xs text-primary hover:text-primary"
             >
               <Plus className="h-3.5 w-3.5" />
               Adicionar item
-            </button>
+            </Button>
           </div>
 
           {form.formState.errors.itens?.message && (
@@ -401,14 +403,17 @@ function EmitirNfseManualPageInner() {
 
                 {/* Remove */}
                 <div className={cn("col-span-1 flex", index === 0 && "mt-5")}>
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Remover item"
+                    className="hover:text-error-400"
                     type="button"
                     onClick={() => remove(index)}
                     disabled={fields.length === 1}
-                    className="p-1.5 rounded text-muted-foreground hover:text-error-400 disabled:opacity-20 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
@@ -431,12 +436,12 @@ function EmitirNfseManualPageInner() {
           >
             {emitMutation.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
                 Emitindo...
               </>
             ) : (
               <>
-                <FileText className="h-4 w-4 mr-1.5" />
+                <FileText className="h-4 w-4" />
                 Emitir NFS-e Manual
               </>
             )}

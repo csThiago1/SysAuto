@@ -254,13 +254,16 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                         onChange={(e) => updateListItem("warranty_coverage", i, e.target.value)}
                         className="h-9 text-base sm:h-7 sm:text-xs flex-1"
                       />
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Remover item"
+                        className="text-muted-foreground hover:text-error-400"
                         type="button"
                         onClick={() => removeListItem("warranty_coverage", i)}
-                        className="text-muted-foreground hover:text-error-400 mt-1"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     </div>
                   ))}
                   <Button
@@ -268,9 +271,9 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                     variant="ghost"
                     size="sm"
                     onClick={() => addListItem("warranty_coverage")}
-                    className="text-xs text-muted-foreground"
+                    className="text-muted-foreground"
                   >
-                    <Plus className="h-3 w-3 mr-1" /> Adicionar
+                    <Plus className="h-3 w-3" /> Adicionar
                   </Button>
                 </div>
               </section>
@@ -288,13 +291,16 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                         onChange={(e) => updateListItem("warranty_exclusions", i, e.target.value)}
                         className="h-9 text-base sm:h-7 sm:text-xs flex-1"
                       />
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Remover item"
+                        className="text-muted-foreground hover:text-error-400"
                         type="button"
                         onClick={() => removeListItem("warranty_exclusions", i)}
-                        className="text-muted-foreground hover:text-error-400 mt-1"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     </div>
                   ))}
                   <Button
@@ -302,9 +308,9 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                     variant="ghost"
                     size="sm"
                     onClick={() => addListItem("warranty_exclusions")}
-                    className="text-xs text-muted-foreground"
+                    className="text-muted-foreground"
                   >
-                    <Plus className="h-3 w-3 mr-1" /> Adicionar
+                    <Plus className="h-3 w-3" /> Adicionar
                   </Button>
                 </div>
               </section>
@@ -326,7 +332,7 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
             <div className="flex gap-2 justify-end border-t border-border pt-4">
               {generated ? (
                 <>
-                  <Button variant="ghost" onClick={onClose}>
+                  <Button type="button" variant="ghost" onClick={onClose}>
                     Fechar
                   </Button>
                   <PdfShareActions
@@ -337,14 +343,14 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                 </>
               ) : (
                 <>
-                  <Button variant="ghost" onClick={onClose}>
+                  <Button type="button" variant="ghost" onClick={onClose}>
                     Cancelar
                   </Button>
-                  <Button onClick={handleGenerate} disabled={generateMutation.isPending}>
+                  <Button type="button" onClick={handleGenerate} disabled={generateMutation.isPending}>
                     {generateMutation.isPending ? (
-                      <><Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> Gerando...</>
+                      <><Loader2 className="h-4 w-4 animate-spin" /> Gerando...</>
                     ) : (
-                      <><FileText className="h-4 w-4 mr-1.5" /> Gerar PDF</>
+                      <><FileText className="h-4 w-4" /> Gerar PDF</>
                     )}
                   </Button>
                 </>

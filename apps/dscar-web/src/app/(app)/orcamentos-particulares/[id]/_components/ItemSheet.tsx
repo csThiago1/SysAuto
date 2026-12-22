@@ -227,14 +227,16 @@ export function ItemSheet({ open, onOpenChange, budgetId, versionId, item }: Pro
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label className="text-foreground/70 text-xs">Operações de Mão de Obra</Label>
-              <button
+              <Button
                 type="button"
                 onClick={addOperation}
-                className="text-xs text-info-400 hover:text-info-300 flex items-center gap-1"
+                variant="ghost"
+                size="sm"
+                className="text-info-400 hover:text-info-300"
               >
                 <Plus className="h-3 w-3" />
                 Adicionar
-              </button>
+              </Button>
             </div>
 
             {operations.length === 0 && (
@@ -308,13 +310,16 @@ export function ItemSheet({ open, onOpenChange, budgetId, versionId, item }: Pro
                       = {(parseFloat(op.hours || "0") * parseFloat(op.hourly_rate || "0"))
                           .toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                     </span>
-                    <button
+                    <Button
                       type="button"
                       onClick={() => removeOp(idx)}
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Remover operação"
                       className="text-muted-foreground/50 hover:text-error-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -324,8 +329,8 @@ export function ItemSheet({ open, onOpenChange, budgetId, versionId, item }: Pro
           {/* Ações */}
           <div className="flex gap-2 pt-2">
             <Button
-              variant="ghost"
-              className="flex-1 text-muted-foreground hover:text-foreground border border-border"
+              variant="outline"
+              className="flex-1"
               onClick={() => onOpenChange(false)}
             >
               Cancelar

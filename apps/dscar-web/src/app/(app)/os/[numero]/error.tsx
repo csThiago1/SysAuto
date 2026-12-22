@@ -19,10 +19,10 @@ export default function ServiceOrderError({ error, reset }: ErrorProps) {
         <p className="mt-1 text-sm text-muted-foreground">{error.message}</p>
       </div>
       <div className="flex gap-3">
-        <Button variant="outline" onClick={() => router.back()}>
+        <Button type="button" variant="outline" onClick={() => router.back()}>
           Voltar
         </Button>
-        <Button onClick={reset}>Tentar novamente</Button>
+        <Button type="button" onClick={reset}>Tentar novamente</Button>
       </div>
     </div>
   )

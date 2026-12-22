@@ -1,6 +1,7 @@
 "use client"
 
-import { FileCheck, Plus, FileText } from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { Plus, FileText } from "lucide-react"
 import { useOrdensCompra, useCriarOC } from "@/hooks/usePurchasing"
 import type { OrdemCompra, StatusOrdemCompra } from "@paddock/types"
 import { useState } from "react"
@@ -150,13 +151,13 @@ function NovaOCDialog({
           )}
         </div>
         <DialogFooter>
-          <button
+          <Button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground/70 transition-colors"
+            variant="ghost"
           >
             Cancelar
-          </button>
+          </Button>
           <Button
             type="button"
             onClick={handleCreate}
@@ -178,31 +179,21 @@ export default function OrdensCompraPage() {
   const [dialogOpen, setDialogOpen] = useState(false)
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      {/* ── Header ── */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-muted/50 flex items-center justify-center">
-            <FileCheck size={20} className="text-foreground/60" />
-          </div>
-          <div>
-            <h1 className="page-title">Ordens de Compra</h1>
-            <p className="text-sm text-muted-foreground">
-              {isLoading
-                ? "Carregando..."
-                : `${ordens?.length ?? 0} ordem${(ordens?.length ?? 0) !== 1 ? "s" : ""}`}
-            </p>
-          </div>
-        </div>
-
-        <Button
-          type="button"
-          onClick={() => setDialogOpen(true)}
-        >
-          <Plus size={16} />
-          Nova OC
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Ordens de Compra"
+        description={
+          isLoading
+            ? "Carregando..."
+            : `${ordens?.length ?? 0} ordem${(ordens?.length ?? 0) !== 1 ? "s" : ""}`
+        }
+        actions={
+          <Button type="button" onClick={() => setDialogOpen(true)}>
+            <Plus size={16} />
+            Nova OC
+          </Button>
+        }
+      />
 
       {/* ── Mobile cards ── */}
       {isLoading ? (
@@ -340,17 +331,18 @@ export default function OrdensCompraPage() {
                     </span>
                   </TableCell>
                   <TableCell className="text-center">
-                    <a
-                      href={`/api/proxy/purchasing/ordens-compra/${oc.id}/pdf/`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      title="Baixar PDF"
-                      className="inline-flex items-center justify-center p-1.5 rounded text-muted-foreground/50
-                                 hover:text-foreground/70 hover:bg-muted transition-colors"
-                    >
-                      <FileText size={14} />
-                    </a>
+                    <Button variant="ghost" size="icon-sm" asChild>
+                      <a
+                        href={`/api/proxy/purchasing/ordens-compra/${oc.id}/pdf/`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        title="Baixar PDF"
+                        aria-label="Baixar PDF"
+                      >
+                        <FileText size={14} />
+                      </a>
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))

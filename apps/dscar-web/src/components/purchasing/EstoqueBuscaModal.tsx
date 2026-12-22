@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
+import { Button } from "@/components/ui/button"
 
 interface EstoqueBuscaModalProps {
   open: boolean
@@ -233,13 +234,14 @@ export function EstoqueBuscaModal({
                   {selected.sku_interno}
                 </p>
               </div>
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() => setSelected(null)}
-                className="text-xs text-muted-foreground hover:text-foreground/60"
               >
                 Trocar
-              </button>
+              </Button>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3">
@@ -280,21 +282,21 @@ export function EstoqueBuscaModal({
             </div>
 
             <div className="mt-4 flex justify-end gap-2">
-              <button
+              <Button
+                variant="outline"
                 type="button"
                 onClick={handleClose}
-                className="rounded-md border border-border bg-muted/50 px-4 py-2 text-sm text-foreground/60 hover:text-foreground hover:bg-muted transition-colors"
               >
                 Cancelar
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="success"
                 type="button"
                 onClick={handleConfirm}
                 disabled={!valorCobrado}
-                className="rounded-md bg-success-500 hover:bg-success-600 px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Bloquear e Adicionar
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -302,13 +304,13 @@ export function EstoqueBuscaModal({
         {/* Close button when no selection */}
         {!selected && (
           <div className="mt-4 flex justify-end">
-            <button
+            <Button
+              variant="outline"
               type="button"
               onClick={handleClose}
-              className="rounded-md border border-border bg-muted/50 px-4 py-2 text-sm text-foreground/60 hover:text-foreground hover:bg-muted transition-colors"
             >
               Fechar
-            </button>
+            </Button>
           </div>
         )}
       </DialogContent>

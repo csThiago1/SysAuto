@@ -16,6 +16,7 @@ import { usePayableDocument, useUpdatePayable } from "@/hooks/useFinanceiro";
 import { useExpenseAccounts } from "@/hooks/useAccounting";
 import type { PayableDocument } from "@paddock/types";
 import { BoletoInput, CategorySelect, FormField, SupplierInput } from "../../_components/form-parts";
+import { PageHeader } from "@/components/ui/page-header";
 
 function EditForm({ doc }: { doc: PayableDocument }): React.ReactElement {
   const router = useRouter();
@@ -131,9 +132,11 @@ function EditForm({ doc }: { doc: PayableDocument }): React.ReactElement {
         </p>
       )}
       <div className="flex items-center justify-end gap-3">
-        <Link href={back} className="text-sm text-muted-foreground hover:underline">
-          Cancelar
-        </Link>
+        <Button asChild variant="ghost">
+          <Link href={back}>
+            Cancelar
+          </Link>
+        </Button>
         <Button type="submit" disabled={update.isPending || invalid}>
           {update.isPending ? "Salvando..." : "Salvar"}
         </Button>
@@ -157,7 +160,7 @@ export default function EditarContaPagarPage(): React.ReactElement {
           <span>/</span>
           <span className="text-foreground">Editar conta</span>
         </div>
-        <h1 className="page-title">Editar conta a pagar</h1>
+        <PageHeader title="Editar conta a pagar" />
         {isLoading ? (
           <Skeleton className="h-96 rounded-md" />
         ) : isError || !doc ? (

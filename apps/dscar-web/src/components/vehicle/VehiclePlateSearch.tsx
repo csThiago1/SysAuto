@@ -115,20 +115,23 @@ export function VehiclePlateSearch({ value, onChange, showVersion = true }: Prop
             )}
           </div>
           <div className="flex items-center gap-1">
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               type="button"
               onClick={() => setEditing(true)}
-              className="text-xs text-muted-foreground hover:text-foreground/60 transition-colors px-2"
             >
               Editar
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Remover veículo"
               type="button"
               onClick={handleClear}
-              className="text-muted-foreground hover:text-foreground/60 transition-colors"
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -178,13 +181,14 @@ export function VehiclePlateSearch({ value, onChange, showVersion = true }: Prop
       <div className="rounded-lg border border-border bg-muted/50 p-4 space-y-4">
         <div className="flex items-center justify-between">
           <span className="label-mono">Editar Veículo</span>
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             type="button"
             onClick={() => setEditing(false)}
-            className="text-xs text-muted-foreground hover:text-foreground/70"
           >
             Concluir
-          </button>
+          </Button>
         </div>
         <VehicleForm value={value} onChange={onChange} showVersion={showVersion} />
       </div>
@@ -322,9 +326,10 @@ export function VehiclePlateSearch({ value, onChange, showVersion = true }: Prop
 
       {/* Nenhuma placa digitada ainda — link para preenchimento manual */}
       {!searchedPlate && (
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           type="button"
-          className="text-xs text-muted-foreground hover:text-muted-foreground transition-colors"
           onClick={() =>
             onChange({
               plate: "",
@@ -338,7 +343,7 @@ export function VehiclePlateSearch({ value, onChange, showVersion = true }: Prop
           }
         >
           Não sei a placa — preencher manualmente
-        </button>
+        </Button>
       )}
     </div>
   )

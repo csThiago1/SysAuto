@@ -16,6 +16,7 @@ import type { EmployeeStatus, HRDepartment } from "@paddock/types";
 import { DEPARTMENT_LABELS } from "@paddock/types";
 import { NativeSelect } from "@/components/ui/native-select"
 import { Button } from "@/components/ui/button"
+import { PageHeader } from "@/components/ui/page-header"
 
 type FilterStatus = EmployeeStatus | "";
 type FilterDepartment = HRDepartment | "";
@@ -38,24 +39,15 @@ export default function ColaboradoresPage(): React.ReactElement {
     <ErrorBoundary>
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="page-title">
-              Colaboradores
-            </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {data?.count ?? "—"} colaborador
-              {(data?.count ?? 0) !== 1 ? "es" : ""}
-            </p>
-          </div>
-          <Button asChild>
-            <Link
-              href={"/rh/colaboradores/novo" as Route}
-            >
-            + Admitir
-            </Link>
-          </Button>
-        </div>
+        <PageHeader
+          title="Colaboradores"
+          description={`${data?.count ?? "—"} colaborador${(data?.count ?? 0) !== 1 ? "es" : ""}`}
+          actions={
+            <Button asChild>
+              <Link href={"/rh/colaboradores/novo" as Route}>+ Admitir</Link>
+            </Button>
+          }
+        />
 
         {/* Filters */}
         <div className="flex flex-wrap gap-3">

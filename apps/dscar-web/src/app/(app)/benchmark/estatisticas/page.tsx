@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { useBenchmarkEstatisticas } from "@/hooks/useBenchmark"
 import { useServicosCanonico } from "@/hooks/usePricingCatalog"
 import { useSegmentos, useTamanhos } from "@/hooks/usePricingProfile"
+import { PageHeader } from "@/components/ui/page-header"
 
 const formatBRL = (v: string | null) =>
   v ? parseFloat(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"
@@ -31,15 +32,11 @@ export default function BenchmarkEstatisticasPage() {
   )
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="page-title">Estatísticas de Benchmark</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Preços p50/p90 de mercado por tipo de serviço, segmento e tamanho de veículo.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Estatísticas de Benchmark"
+        description="Preços p50/p90 de mercado por tipo de serviço, segmento e tamanho de veículo."
+      />
 
       <div className="rounded-lg border border-border bg-muted/50 p-4 space-y-4">
         {/* Busca de serviço */}
@@ -48,13 +45,16 @@ export default function BenchmarkEstatisticasPage() {
           {servicoSelecionado ? (
             <div className="flex items-center justify-between bg-muted/50 border border-border rounded-md px-3 py-2">
               <span className="text-sm text-foreground">{servicoSelecionado.nome}</span>
-              <button
+              <Button
                 type="button"
                 onClick={() => { setServicoSelecionado(null); setServicoSearch(""); setBuscar(false) }}
-                className="text-muted-foreground hover:text-foreground/70"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Limpar serviço"
+                className="text-muted-foreground"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="space-y-1">
@@ -113,7 +113,7 @@ export default function BenchmarkEstatisticasPage() {
           </div>
         </div>
 
-        <Button size="sm" onClick={() => setBuscar(true)} disabled={!servicoSelecionado}>
+        <Button onClick={() => setBuscar(true)} disabled={!servicoSelecionado}>
           Consultar preços de mercado
         </Button>
       </div>

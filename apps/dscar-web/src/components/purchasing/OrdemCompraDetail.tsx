@@ -303,7 +303,6 @@ function ReceberDialog({ ocId, item, open, onOpenChange }: ReceberDialogProps) {
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => onOpenChange(false)}
               disabled={receberItem.isPending}
             >
@@ -311,10 +310,9 @@ function ReceberDialog({ ocId, item, open, onOpenChange }: ReceberDialogProps) {
             </Button>
             <Button
               type="button"
-              size="sm"
+              variant="success"
               disabled={!canSubmit}
               onClick={() => void handleConfirmar()}
-              className="bg-success-500/15 text-success-400 border border-success-500/20 hover:bg-success-500/25"
             >
               <PackageCheck size={14} />
               {receberItem.isPending ? "Registrando..." : "Confirmar Recebimento"}
@@ -521,16 +519,15 @@ export function OrdemCompraDetail({
                       </TableCell>
                       <TableCell className="text-center">
                         {podeReceber ? (
-                          <button
+                          <Button
+                            variant="success"
+                            size="sm"
                             type="button"
                             onClick={() => setReceberItem(item)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium
-                                       bg-success-500/10 text-success-400 border border-success-500/20
-                                       hover:bg-success-500/20 transition-colors"
                           >
                             <Package size={12} />
                             Receber
-                          </button>
+                          </Button>
                         ) : (
                           <span className="text-xs text-success-400 flex items-center justify-center gap-1">
                             <CheckCircle size={12} />
@@ -694,57 +691,48 @@ export function OrdemCompraDetail({
                 className="w-full bg-muted/50 border border-border rounded-lg px-3 py-2 text-sm text-foreground/80 placeholder:text-muted-foreground/50 focus:outline-none focus:border-border resize-none"
               />
               <div className="flex items-center gap-2">
-                <button
+                <Button
+                  variant="destructive"
                   type="button"
                   onClick={handleRejeitar}
                   disabled={!motivoRejeicao.trim() || isRejecting}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
-                             bg-error-500/15 text-error-400 border border-error-500/20
-                             hover:bg-error-500/25 transition-colors
-                             disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <XCircle size={16} />
                   {isRejecting ? "Rejeitando..." : "Confirmar Rejeição"}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
                   type="button"
                   onClick={() => {
                     setShowRejectInput(false)
                     setMotivoRejeicao("")
                   }}
-                  className="px-4 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground/60 transition-colors"
                 >
                   Cancelar
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
             <div className="flex items-center gap-3">
-              <button
+              <Button
+                variant="destructive"
                 type="button"
                 onClick={() => setShowRejectInput(true)}
                 disabled={isRejecting}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
-                           bg-error-500/15 text-error-400 border border-error-500/20
-                           hover:bg-error-500/25 transition-colors
-                           disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <XCircle size={16} />
                 Rejeitar
-              </button>
+              </Button>
 
-              <button
+              <Button
+                variant="success"
                 type="button"
                 onClick={onAprovar}
                 disabled={isApproving}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold
-                           bg-success-400 text-black
-                           hover:bg-success-500 transition-colors
-                           disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <CheckCircle size={16} />
                 {isApproving ? "Aprovando..." : "Aprovar Compra"}
-              </button>
+              </Button>
             </div>
           )}
 

@@ -6,9 +6,6 @@
  */
 
 import React from "react";
-import Link from "next/link";
-import type { Route } from "next";
-import { ChevronLeft } from "lucide-react";
 import type { HRDepartment } from "@paddock/types";
 import { DEPARTMENT_LABELS } from "@paddock/types";
 import { useEmployees, useDailySummary } from "@/hooks";
@@ -16,6 +13,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Skeleton } from "@/components/ui";
 import { DateField } from "@/components/ui/date-field"
 import { NativeSelect } from "@/components/ui/native-select"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function EspelhoPontoPage(): React.ReactElement {
   const today = new Date().toISOString().split("T")[0];
@@ -32,26 +30,11 @@ export default function EspelhoPontoPage(): React.ReactElement {
     <ErrorBoundary>
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Link
-            href={"/rh/ponto" as Route}
-            className="flex items-center gap-1 hover:text-primary"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Ponto
-          </Link>
-          <span>/</span>
-          <span className="text-foreground">Espelho de ponto</span>
-        </div>
-
-        <div>
-          <h1 className="page-title">
-            Espelho de Ponto
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Visão consolidada do dia para gestores
-          </p>
-        </div>
+        <PageHeader
+          title="Espelho de Ponto"
+          backHref="/rh/ponto"
+          description="Visão consolidada do dia para gestores"
+        />
 
         {/* Filters */}
         <div className="flex flex-wrap gap-3">

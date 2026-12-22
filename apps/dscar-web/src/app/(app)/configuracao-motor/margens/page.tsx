@@ -42,6 +42,7 @@ import { useSegmentos } from "@/hooks/usePricingProfile"
 import { usePecasCanonicas } from "@/hooks/usePricingCatalog"
 import type { MargemOperacaoCreate, MarkupPecaCreate, TipoOperacao } from "@paddock/types"
 import { DateField } from "@/components/ui/date-field"
+import { PageHeader } from "@/components/ui/page-header"
 
 const TIPO_OPERACAO_LABELS: Record<TipoOperacao, string> = {
   servico_mao_obra: "Serviço / Mão de obra",
@@ -106,7 +107,7 @@ function MargensTab({ empresaId }: { empresaId: string }) {
           Margem base por segmento veicular e tipo de operação.
         </p>
         <Button size="sm" onClick={() => setOpen(true)}>
-          <Plus className="h-4 w-4 mr-1" />
+          <Plus className="h-4 w-4" />
           Nova margem
         </Button>
       </div>
@@ -149,8 +150,8 @@ function MargensTab({ empresaId }: { empresaId: string }) {
                   <TableCell>
                     <Button
                       variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-error-400"
+                      size="icon-sm"
+                      className="text-muted-foreground hover:text-error-400"
                       title="Remover"
                       onClick={() => handleDelete(m.id)}
                     >
@@ -313,7 +314,7 @@ function MarkupPecaTab({ empresaId }: { empresaId: string }) {
           Hierarquia: peça específica &gt; faixa &gt; margem do segmento.
         </p>
         <Button size="sm" onClick={() => setOpen(true)}>
-          <Plus className="h-4 w-4 mr-1" />
+          <Plus className="h-4 w-4" />
           Novo markup
         </Button>
       </div>
@@ -362,8 +363,8 @@ function MarkupPecaTab({ empresaId }: { empresaId: string }) {
                   <TableCell>
                     <Button
                       variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-error-400"
+                      size="icon-sm"
+                      className="text-muted-foreground hover:text-error-400"
                       title="Remover"
                       onClick={() => handleDelete(m.id)}
                     >
@@ -500,15 +501,11 @@ export default function MargensPage() {
   const empresaId = (session as { empresaId?: string } | null)?.empresaId ?? ""
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="page-title">Margens</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Margens de operação e markups por peça para o motor de precificação.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Margens"
+        description="Margens de operação e markups por peça para o motor de precificação."
+      />
 
       <Tabs defaultValue="margens">
         <TabsList className="bg-muted/50 border border-border">

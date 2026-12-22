@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react"
 import type { PartCatalogReference } from "@paddock/types"
+import { Button } from "@/components/ui/button"
 
 interface CatalogContextCardProps {
   reference: PartCatalogReference
@@ -19,13 +20,15 @@ export function CatalogContextCard({ reference, onClear }: CatalogContextCardPro
         <p className="font-medium text-foreground">
           Catalogo: {reference.manufacturer_code}
         </p>
-        <button
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Remover referência do catálogo"
           type="button"
           onClick={onClear}
-          className="text-muted-foreground hover:text-foreground p-0.5"
         >
           <X className="h-3.5 w-3.5" />
-        </button>
+        </Button>
       </div>
 
       <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-foreground/70">

@@ -1,10 +1,12 @@
 "use client"
+import { Button } from "@/components/ui/button"
+import { PageHeader } from "@/components/ui/page-header"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 
 import React, { useMemo } from "react"
 import Link from "next/link"
 import type { Route } from "next"
-import { ShoppingCart, ArrowRight, Clock, Search, Gavel, CheckCircle2 } from "lucide-react"
+import { ArrowRight, Clock, Search, Gavel, CheckCircle2 } from "lucide-react"
 import { useDashboardCompras, usePedidosCompra, useAprovacoes } from "@/hooks/usePurchasing"
 import type { AprovacaoCotacao } from "@paddock/types"
 import { ScrollFade } from "@/components/ui/scroll-fade"
@@ -87,28 +89,22 @@ interface OSRow {
 function RowAction({ row }: { row: OSRow }) {
   if (row.aprovacaoStatus === "pendente") {
     return (
-      <Link
-        href={`/compras/aprovacao/${row.aprovacaoId}` as Route}
-        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium
-                   bg-purple-500/10 text-purple-400 border border-purple-500/20
-                   hover:bg-purple-500/20 transition-colors"
-      >
-        Ver Aprovacao
-        <ArrowRight size={12} />
-      </Link>
+      <Button variant="outline" size="sm" className="border-purple-500/20 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20" asChild>
+        <Link href={`/compras/aprovacao/${row.aprovacaoId}` as Route}>
+          Ver Aprovacao
+          <ArrowRight size={12} />
+        </Link>
+      </Button>
     )
   }
   if (row.aprovacaoStatus === "aprovada") {
     return (
-      <Link
-        href={`/compras/ordens?service_order=${row.serviceOrderId}` as Route}
-        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium
-                   bg-success-500/10 text-success-400 border border-success-500/20
-                   hover:bg-success-500/20 transition-colors"
-      >
-        Ver OCs
-        <ArrowRight size={12} />
-      </Link>
+      <Button variant="outline" size="sm" className="border-success-500/20 bg-success-500/10 text-success-400 hover:bg-success-500/20" asChild>
+        <Link href={`/compras/ordens?service_order=${row.serviceOrderId}` as Route}>
+          Ver OCs
+          <ArrowRight size={12} />
+        </Link>
+      </Button>
     )
   }
   if (row.aprovacaoStatus === "rejeitada") {
@@ -117,29 +113,23 @@ function RowAction({ row }: { row: OSRow }) {
         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-error-500/10 text-error-400 border border-error-500/20">
           Rejeitada
         </span>
-        <Link
-          href={`/compras/cotacao/${row.serviceOrderId}` as Route}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium
-                     bg-warning-500/10 text-warning-400 border border-warning-500/20
-                     hover:bg-warning-500/20 transition-colors"
-        >
-          Reenviar
-          <ArrowRight size={12} />
-        </Link>
+        <Button variant="outline" size="sm" className="border-warning-500/20 bg-warning-500/10 text-warning-400 hover:bg-warning-500/20" asChild>
+          <Link href={`/compras/cotacao/${row.serviceOrderId}` as Route}>
+            Reenviar
+            <ArrowRight size={12} />
+          </Link>
+        </Button>
       </div>
     )
   }
   if (row.hasSolicitado || row.hasEmCotacao) {
     return (
-      <Link
-        href={`/compras/cotacao/${row.serviceOrderId}` as Route}
-        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium
-                   bg-info-500/10 text-info-400 border border-info-500/20
-                   hover:bg-info-500/20 transition-colors"
-      >
-        Gerenciar
-        <ArrowRight size={12} />
-      </Link>
+      <Button variant="outline" size="sm" className="border-info-500/20 bg-info-500/10 text-info-400 hover:bg-info-500/20" asChild>
+        <Link href={`/compras/cotacao/${row.serviceOrderId}` as Route}>
+          Gerenciar
+          <ArrowRight size={12} />
+        </Link>
+      </Button>
     )
   }
   return <span className="text-xs text-muted-foreground/50">--</span>
@@ -194,17 +184,8 @@ export default function ComprasPage() {
   }, [pedidos, aprovacoes])
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-lg bg-muted/50 flex items-center justify-center">
-          <ShoppingCart size={20} className="text-foreground/60" />
-        </div>
-        <div>
-          <h1 className="page-title">Compras</h1>
-          <p className="text-sm text-muted-foreground">Pedidos de compra e ordens de compra</p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="Compras" description="Pedidos de compra e ordens de compra" />
 
       {/* KPI Strip */}
       {statsLoading ? (

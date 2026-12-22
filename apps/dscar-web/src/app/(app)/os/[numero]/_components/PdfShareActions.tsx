@@ -74,11 +74,11 @@ export function PdfShareActions({
 
   if (touch && !failed) {
     return (
-      <Button size={size} onClick={share} disabled={!file}>
+      <Button type="button" size={size} onClick={share} disabled={!file}>
         {file ? (
-          <><Share2 className="h-4 w-4 mr-1.5" /> Compartilhar / Imprimir</>
+          <><Share2 className="h-4 w-4" /> Compartilhar / Imprimir</>
         ) : (
-          <><Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> Preparando PDF...</>
+          <><Loader2 className="h-4 w-4 animate-spin" /> Preparando PDF...</>
         )}
       </Button>
     )
@@ -87,7 +87,7 @@ export function PdfShareActions({
   return (
     <Button asChild size={size}>
       <a href={url} target="_blank" rel="noopener noreferrer">
-        <Printer className="h-4 w-4 mr-1.5" /> {openLabel}
+        <Printer className="h-4 w-4" /> {openLabel}
       </a>
     </Button>
   )

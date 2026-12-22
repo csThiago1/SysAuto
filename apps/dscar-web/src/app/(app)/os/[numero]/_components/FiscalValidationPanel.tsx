@@ -151,7 +151,6 @@ function NcmInlineFix({
         type="button"
         size="sm"
         variant="ghost"
-        className="h-7 px-2 text-xs"
         disabled={!valid || updatePart.isPending}
         onClick={handleSave}
       >

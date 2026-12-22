@@ -99,8 +99,6 @@ export function PaymentTermsCard({ budgetId, version }: Props) {
         <Button
           onClick={handleSave}
           disabled={saving}
-          size="sm"
-          className="gap-1.5"
         >
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           Salvar Condições

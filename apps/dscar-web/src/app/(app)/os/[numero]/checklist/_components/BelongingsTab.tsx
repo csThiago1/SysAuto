@@ -30,7 +30,7 @@ export function BelongingsTab({ osId }: { osId: string }): ReactElement {
     return (
       <div className="space-y-2 py-6 text-center">
         <p className="text-sm text-muted-foreground">Não deu para carregar os pertences.</p>
-        <Button variant="outline" size="sm" onClick={() => void belongings.refetch()}>
+        <Button type="button" variant="outline" size="sm" onClick={() => void belongings.refetch()}>
           Tentar de novo
         </Button>
       </div>
@@ -56,6 +56,7 @@ export function BelongingsTab({ osId }: { osId: string }): ReactElement {
             </span>
           ) : (
             <Button
+              type="button"
               size="sm"
               variant="outline"
               disabled={giveBack.isPending}

@@ -20,6 +20,7 @@ import { toast } from "sonner"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { PageHeader } from "@/components/ui/page-header"
 
 const STATUS_CLASSES: Record<string, string> = {
   success: "bg-success-500/10 text-success-400",
@@ -45,19 +46,11 @@ export default function MetasPage(): React.ReactElement {
     <ErrorBoundary>
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="page-title">Metas</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              {data?.count ?? "—"} meta{(data?.count ?? 0) !== 1 ? "s" : ""}
-            </p>
-          </div>
-          <Button
-            onClick={() => setShowCreate(true)}
-          >
-            + Nova meta
-          </Button>
-        </div>
+        <PageHeader
+          title="Metas"
+          description={`${data?.count ?? "—"} meta${(data?.count ?? 0) !== 1 ? "s" : ""}`}
+          actions={<Button onClick={() => setShowCreate(true)}>+ Nova meta</Button>}
+        />
 
         {showCreate && (
           <CreateGoalForm
@@ -188,13 +181,15 @@ export default function MetasPage(): React.ReactElement {
                     </div>
 
                     {goal.status === "active" && goal.employee && (
-                      <button
+                      <Button
                         onClick={() => achieve.mutate(goal.id)}
                         disabled={achieve.isPending}
-                        className="shrink-0 rounded-md border border-success-500/20 bg-success-500/10 px-3 py-1.5 text-xs font-medium text-success-400 hover:bg-success-500/20 transition-colors disabled:opacity-50"
+                        variant="success"
+                        size="sm"
+                        className="shrink-0"
                       >
                         Marcar atingida
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -422,17 +417,16 @@ function CreateGoalForm({ onClose }: CreateGoalFormProps): React.ReactElement {
       </div>
 
       <div className="flex justify-end gap-2">
-        <button
+        <Button
           type="button"
           onClick={onClose}
-          className="text-xs text-muted-foreground hover:underline"
+          variant="ghost"
         >
           Cancelar
-        </button>
+        </Button>
         <Button
           type="submit"
           disabled={create.isPending}
-          size="sm"
         >
           {create.isPending ? "Criando..." : "Criar meta"}
         </Button>

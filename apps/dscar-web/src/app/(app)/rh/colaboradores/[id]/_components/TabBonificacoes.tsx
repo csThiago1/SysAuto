@@ -43,12 +43,13 @@ export function TabBonificacoes({
         <h3 className="text-base font-semibold text-foreground">
           Bonificações ({bonuses.length})
         </h3>
-        <button
+        <Button
           onClick={() => setShowForm((p) => !p)}
-          className="text-xs font-medium text-primary hover:underline"
+          variant="link"
+          size="sm"
         >
           + Adicionar bônus
-        </button>
+        </Button>
       </div>
 
       {showForm && (
@@ -117,17 +118,16 @@ export function TabBonificacoes({
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => setShowForm(false)}
-              className="text-xs text-muted-foreground hover:underline"
+              variant="ghost"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="submit"
               disabled={create.isPending}
-              size="sm"
             >
               {create.isPending ? "Salvando..." : "Registrar bônus"}
             </Button>

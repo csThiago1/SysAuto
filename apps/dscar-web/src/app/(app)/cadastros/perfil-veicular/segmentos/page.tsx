@@ -3,19 +3,17 @@
 import { useSegmentos } from "@/hooks/usePricingProfile"
 import { TableSkeleton } from "@/components/ui/table-skeleton"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function SegmentosPage() {
   const { data: segmentos = [], isLoading } = useSegmentos()
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-4">
-      <div>
-        <h1 className="page-title">Segmentos Veiculares</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Fator de responsabilidade multiplica o custo base de serviços mais
-          complexos ou de maior risco.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Segmentos Veiculares"
+        description="Fator de responsabilidade multiplica o custo base de serviços mais complexos ou de maior risco."
+      />
 
       {isLoading ? (
         <TableSkeleton columns={5} rows={5} />

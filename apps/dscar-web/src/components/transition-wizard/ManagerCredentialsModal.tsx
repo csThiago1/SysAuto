@@ -77,11 +77,10 @@ export function ManagerCredentialsModal({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
           <Button
-            size="sm"
             disabled={!email || !password || isAuthorizing}
             onClick={onAuthorize}
           >

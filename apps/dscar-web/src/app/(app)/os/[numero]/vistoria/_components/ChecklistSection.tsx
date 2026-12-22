@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button"
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -95,7 +96,10 @@ export function ChecklistSection({
               <span className="min-w-0 truncate text-sm">{item.label}</span>
               <span className="flex gap-1">
                 {STATUS_OPTIONS.map((opt) => (
-                  <button
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={cn(item.status === opt.value ? opt.cls : "text-muted-foreground/60")}
                     key={opt.value}
                     type="button"
                     aria-pressed={item.status === opt.value}
@@ -107,17 +111,11 @@ export function ChecklistSection({
                         status: opt.value,
                       })
                     }
-                    className={cn(
-                      "rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors",
-                      item.status === opt.value
-                        ? opt.cls
-                        : "bg-muted text-muted-foreground/60"
-                    )}
                   >
                     {checklistType === "entrada" && opt.value !== "pending"
                       ? ENTRY_LABELS[opt.value]
                       : opt.label}
-                  </button>
+                  </Button>
                 ))}
               </span>
             </div>

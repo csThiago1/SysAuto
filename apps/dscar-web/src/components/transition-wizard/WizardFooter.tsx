@@ -49,7 +49,7 @@ export function WizardFooter({
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 px-2 text-xs text-muted-foreground"
+          className="text-muted-foreground"
           onClick={onRequestOverride}
         >
           <Unlock className="h-3.5 w-3.5 mr-1" aria-hidden="true" />

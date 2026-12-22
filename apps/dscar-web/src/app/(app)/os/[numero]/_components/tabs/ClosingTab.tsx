@@ -200,12 +200,13 @@ export function ClosingTab({ order }: ClosingTabProps) {
             </div>
           </div>
           <Button
+            type="button"
             onClick={() => setShowDelivery(true)}
             disabled={deliveryBlocked}
             variant="success"
             className="shrink-0"
           >
-            <Truck className="h-4 w-4 mr-1.5" />
+            <Truck className="h-4 w-4" />
             Registrar Entrega
           </Button>
         </div>
@@ -321,6 +322,7 @@ export function ClosingTab({ order }: ClosingTabProps) {
                   disabled={isDelivered}
                 />
                 <Button
+                  type="button"
                   size="sm"
                   onClick={saveMileageOut}
                   disabled={savingKm || !mileageOut || isDelivered}
@@ -389,9 +391,9 @@ export function ClosingTab({ order }: ClosingTabProps) {
           )}
           {!order.invoice_issued && (
             <Button
+              type="button"
               onClick={() => setShowBillingModal(true)}
               variant="success"
-              className="gap-1.5"
             >
               <DollarSign className="h-4 w-4" />
               Faturar OS

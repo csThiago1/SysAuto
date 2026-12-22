@@ -142,21 +142,22 @@ export function DeliveryConfirmationDialog({
 
         {/* Footer */}
         <DialogFooter className="px-5 pb-5">
-          <Button variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" onClick={onClose}>
             Cancelar
           </Button>
           <Button
+            type="button"
             onClick={handleConfirm}
             disabled={deliverMutation.isPending}
             variant="success"
           >
             {deliverMutation.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> Registrando...
+                <Loader2 className="h-4 w-4 animate-spin" /> Registrando...
               </>
             ) : (
               <>
-                <Truck className="h-4 w-4 mr-1.5" /> Confirmar Entrega
+                <Truck className="h-4 w-4" /> Confirmar Entrega
               </>
             )}
           </Button>

@@ -262,8 +262,9 @@ export function ImportBudgetModal({ order, defaultSource = "cilia", open, onClos
           )}
 
           <DialogFooter className="mt-6">
-            <Button variant="outline" onClick={onClose}>Cancelar</Button>
+            <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
             <Button
+              type="button"
               disabled={importMutation.isPending || (source === "xml_ifx" && !xmlCode)}
               onClick={() => importMutation.mutate()}
             >

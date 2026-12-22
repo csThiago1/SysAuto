@@ -29,13 +29,13 @@ export default function SnapshotDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="px-0 py-3 md:p-6 text-xs text-muted-foreground">Carregando snapshot…</div>
+      <div className="text-xs text-muted-foreground">Carregando snapshot…</div>
     )
   }
 
   if (!snap) {
     return (
-      <div className="px-0 py-3 md:p-6 text-xs text-error-400">Snapshot não encontrado.</div>
+      <div className="text-xs text-error-400">Snapshot não encontrado.</div>
     )
   }
 
@@ -50,12 +50,11 @@ export default function SnapshotDetailPage() {
   const hasFullData = "custo_mo" in snap
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6 max-w-3xl">
-      <div className="flex items-center gap-3">
+    <div className="space-y-6 max-w-3xl">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 text-muted-foreground"
           title="Voltar"
           onClick={() => router.back()}
         >

@@ -310,13 +310,16 @@ export function ImportReconcileModal({ orderId, payload, open, onClose, onApplie
                     />
                   </TableCell>
                   <TableCell className="px-2 py-1 text-center">
-                    <button
-                      onClick={() => removeItem(idx)}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
                       className="text-error-400 hover:text-error-700"
+                      onClick={() => removeItem(idx)}
                       title="Remover item"
                     >
                       <Trash2 className="h-4 w-4" />
-                    </button>
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -325,10 +328,10 @@ export function ImportReconcileModal({ orderId, payload, open, onClose, onApplie
         </div>
 
         <div className="flex gap-2 mt-3">
-          <Button variant="outline" size="sm" onClick={() => addItem("PART")}>
+          <Button type="button" variant="outline" onClick={() => addItem("PART")}>
             + Adicionar peça
           </Button>
-          <Button variant="outline" size="sm" onClick={() => addItem("SERVICE")}>
+          <Button type="button" variant="outline" onClick={() => addItem("SERVICE")}>
             + Adicionar serviço
           </Button>
         </div>
@@ -346,14 +349,15 @@ export function ImportReconcileModal({ orderId, payload, open, onClose, onApplie
             )}
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose} disabled={applyMutation.isPending}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={applyMutation.isPending}>
               Cancelar
             </Button>
             <Button
+              type="button"
               disabled={!derived.canApply || applyMutation.isPending}
               onClick={() => applyMutation.mutate()}
             >
-              {applyMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              {applyMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               Aplicar na OS
             </Button>
           </div>
@@ -396,12 +400,15 @@ function CategoryCard({ label, parser, source, diff, isGrandTotal, onAutoAdjust 
         <span>R$ {diff >= 0 ? "+" : ""}{formatBRL(diff)}</span>
       </div>
       {!ok && !isGrandTotal && onAutoAdjust && (
-        <button
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mt-2 w-full uppercase tracking-wide border-warning-500/40 text-warning-600 hover:bg-warning-500/10"
           onClick={onAutoAdjust}
-          className="mt-2 w-full text-xs uppercase tracking-wide rounded border border-warning-500/40 px-2 py-1 text-warning-600 hover:bg-warning-500/10"
         >
           + Linha de ajuste
-        </button>
+        </Button>
       )}
     </div>
   )

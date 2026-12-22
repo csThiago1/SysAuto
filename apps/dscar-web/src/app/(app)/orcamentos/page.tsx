@@ -1,5 +1,7 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
+import { PageHeader } from "@/components/ui/page-header"
 import { NativeSelect } from "@/components/ui/native-select";
 import { useState } from "react"
 import { Plus } from "lucide-react"
@@ -27,25 +29,19 @@ export default function OrcamentosPage() {
     .reduce((acc, o) => acc + parseFloat(o.total), 0)
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      {/* Cabeçalho */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="page-title">Orçamentos</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {orcamentos.length} orçamento{orcamentos.length !== 1 ? "s" : ""}
-            </p>
-          </div>
-        </div>
-        <Link
-          href={"/orcamentos/novo" as Route}
-          className="inline-flex items-center gap-1.5 rounded-md bg-primary hover:bg-primary/90 px-3 py-1.5 text-sm text-primary-foreground transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          Novo Orçamento
-        </Link>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Orçamentos"
+        description={`${orcamentos.length} orçamento${orcamentos.length !== 1 ? "s" : ""}`}
+        actions={
+          <Button asChild>
+            <Link href={"/orcamentos/novo" as Route}>
+              <Plus className="h-4 w-4" />
+              Novo Orçamento
+            </Link>
+          </Button>
+        }
+      />
 
       {/* KPI cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

@@ -7,6 +7,7 @@
  * ações; o input de data só aparece quando o usuário decide editar.
  */
 
+import { Button } from "@/components/ui/button"
 import { useState } from "react"
 import { useWatch, type UseFormReturn } from "react-hook-form"
 import { Check, Pencil, X, Zap } from "lucide-react"
@@ -105,54 +106,61 @@ export function MilestoneTimeline({ form }: MilestoneTimelineProps) {
                   <div className="min-w-0 flex-1">
                     <DateField withTime value={draft} onChange={setDraft} />
                   </div>
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="bg-success-500/15 text-success-400 hover:bg-success-500/25 hover:text-success-400"
                     type="button"
                     onClick={() => set(m.field, draft || null)}
                     aria-label="Confirmar data"
-                    className="rounded-md bg-success-500/15 p-1.5 text-success-400 hover:bg-success-500/25"
                   >
                     <Check className="h-3.5 w-3.5" />
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
                     type="button"
                     onClick={() => setEditing(null)}
                     aria-label="Cancelar edição"
-                    className="rounded-md p-1.5 text-muted-foreground hover:bg-muted/40"
                   >
                     <X className="h-3.5 w-3.5" />
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
                   {!done && (
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       type="button"
                       onClick={() => set(m.field, nowLocal())}
-                      className="rounded-md border border-border bg-muted/30 px-2.5 py-1 text-xs text-foreground/70 transition-colors hover:bg-muted/60 hover:text-foreground"
                     >
                       Agora
-                    </button>
+                    </Button>
                   )}
-                  <button
+                  <Button
+                    variant="outline"
+                    size="sm"
                     type="button"
                     onClick={() => {
                       setDraft(value ? value.slice(0, 16) : "")
                       setEditing(m.field)
                     }}
                     aria-label={done ? `Editar ${m.label}` : `Definir ${m.label}`}
-                    className="rounded-md border border-border bg-muted/30 px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                   >
                     {done ? <Pencil className="h-3 w-3" /> : "Definir"}
-                  </button>
+                  </Button>
                   {done && (
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="text-muted-foreground/60 hover:bg-error-500/10 hover:text-error-400"
                       type="button"
                       onClick={() => set(m.field, null)}
                       aria-label={`Limpar ${m.label}`}
-                      className="rounded-md p-1.5 text-muted-foreground/60 transition-colors hover:bg-error-500/10 hover:text-error-400"
                     >
                       <X className="h-3 w-3" />
-                    </button>
+                    </Button>
                   )}
                 </div>
               )}

@@ -276,20 +276,20 @@ export function OSWorkspaceV2({ order }: OSWorkspaceV2Props) {
             </span>
 
             {pendingCount > 0 && (
-              <button
+              <Button
+                variant="outline"
+                className="border-warning-500/40 bg-warning-500/10 text-warning-400 hover:bg-warning-500/20"
                 type="button"
                 onClick={() => setSection("overview")}
-                className="inline-flex min-h-11 items-center rounded border border-warning-500/40 bg-warning-500/10 px-3 text-sm font-medium text-warning-400 transition-colors hover:bg-warning-500/20 md:min-h-9"
               >
                 {pendingCount} pendência{pendingCount > 1 ? "s" : ""}
-              </button>
+              </Button>
             )}
 
             <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 md:ml-auto md:flex md:w-auto">
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={() => setImportOpen(true)}
                 aria-label="Importar orçamento"
               >
@@ -297,7 +297,7 @@ export function OSWorkspaceV2({ order }: OSWorkspaceV2Props) {
                 <span className="hidden lg:inline">Importar orçamento</span>
               </Button>
               <DocumentsDropdown order={order} />
-              <Button asChild size="sm">
+              <Button asChild>
                 <a href={`/os/${order.number}/checklist`}>
                   <Camera className="h-4 w-4" />
                   Checklist
@@ -395,21 +395,18 @@ export function OSWorkspaceV2({ order }: OSWorkspaceV2Props) {
                     assunto visto de três ângulos, não três destinos. */}
                 <div className="flex w-fit gap-1 rounded-lg border border-border bg-muted/20 p-1">
                   {EXEC_VIEWS.map((v) => (
-                    <button
+                    <Button
+                      size="sm"
+                      variant={execView === v.id ? "secondary" : "ghost"}
+                      aria-pressed={execView === v.id}
                       key={v.id}
                       type="button"
                       onClick={() => setExecView(v.id)}
                       aria-current={execView === v.id ? "true" : undefined}
-                      className={cn(
-                        "inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3 text-xs transition-colors",
-                        execView === v.id
-                          ? "bg-background font-medium text-foreground shadow-sm"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
                     >
                       {v.icon}
                       {v.label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
 
@@ -436,19 +433,16 @@ export function OSWorkspaceV2({ order }: OSWorkspaceV2Props) {
                       ["reminders", "Lembretes"],
                     ] as [ActivityView, string][]
                   ).map(([id, label]) => (
-                    <button
+                    <Button
+                      size="sm"
+                      variant={activityView === id ? "secondary" : "ghost"}
+                      aria-pressed={activityView === id}
                       key={id}
                       type="button"
                       onClick={() => setActivityView(id)}
-                      className={cn(
-                        "rounded-md px-3 py-1.5 text-xs transition-colors",
-                        activityView === id
-                          ? "bg-background text-foreground shadow-sm"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
                     >
                       {label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
                 <Suspense fallback={<Skeleton className="h-64 w-full" />}>
@@ -473,21 +467,17 @@ export function OSWorkspaceV2({ order }: OSWorkspaceV2Props) {
                     // Sem Person vinculada (OS de seguradora), só o veículo tem histórico.
                     const disabled = id === "cliente" && order.customer_person_id == null
                     return (
-                      <button
+                      <Button
+                        size="sm"
+                        variant={historicoView === id && !disabled ? "secondary" : "ghost"}
+                        aria-pressed={historicoView === id && !disabled}
                         key={id}
                         type="button"
                         disabled={disabled}
                         onClick={() => setHistoricoView(id)}
-                        className={cn(
-                          "rounded-md px-3 py-1.5 text-xs transition-colors",
-                          disabled && "cursor-not-allowed opacity-40",
-                          historicoView === id && !disabled
-                            ? "bg-background text-foreground shadow-sm"
-                            : "text-muted-foreground hover:text-foreground",
-                        )}
                       >
                         {label}
-                      </button>
+                      </Button>
                     )
                   })}
                 </div>

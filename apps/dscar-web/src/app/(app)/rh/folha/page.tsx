@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui";
 import { NativeSelect } from "@/components/ui/native-select"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function FolhaPage(): React.ReactElement {
   const { data, isLoading } = usePayslips();
@@ -82,29 +83,20 @@ export default function FolhaPage(): React.ReactElement {
     <ErrorBoundary>
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="page-title">
-              Folha de Pagamento
-            </h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              Contracheques e fechamentos mensais
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Link
-              href={"/rh/folha/contracheque" as Route}
-              className="rounded-md border border-border px-3 py-2 text-sm text-foreground/70 hover:bg-muted/30"
-            >
-              Meus contracheques
-            </Link>
-            <Button
-              onClick={() => setShowGenerate((p) => !p)}
-            >
-              Gerar contracheque
-            </Button>
-          </div>
-        </div>
+        <PageHeader
+          title="Folha de Pagamento"
+          description="Contracheques e fechamentos mensais"
+          actions={
+            <>
+              <Button variant="outline" asChild>
+                <Link href={"/rh/folha/contracheque" as Route}>Meus contracheques</Link>
+              </Button>
+              <Button onClick={() => setShowGenerate((p) => !p)}>
+                Gerar contracheque
+              </Button>
+            </>
+          }
+        />
 
         {/* Generate form */}
         {showGenerate && (
@@ -169,17 +161,16 @@ export default function FolhaPage(): React.ReactElement {
               </div>
             </div>
             <div className="flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
                 onClick={() => setShowGenerate(false)}
-                className="text-xs text-muted-foreground hover:underline"
+                variant="ghost"
               >
                 Cancelar
-              </button>
+              </Button>
               <Button
                 type="submit"
                 disabled={generate.isPending}
-                size="sm"
               >
                 {generate.isPending ? "Gerando..." : "Gerar"}
               </Button>

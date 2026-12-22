@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { usePersons } from "@/hooks/usePersons"
 import { PersonFormModal } from "@/components/Cadastros/PersonFormModal"
 import type { Person } from "@paddock/types"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function CorretoresPage() {
   const { data: officesData, isLoading: loadingOffices } = usePersons({ role: "BROKER", kind: "PJ" })
@@ -23,12 +24,14 @@ export default function CorretoresPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="page-title">Corretores</h1>
-        <Button onClick={() => setNewOfficeOpen(true)} className="gap-2">
-          <Plus className="h-4 w-4" /> Novo Escritório
-        </Button>
-      </div>
+      <PageHeader
+        title="Corretores"
+        actions={
+          <Button onClick={() => setNewOfficeOpen(true)}>
+            <Plus className="h-4 w-4" /> Novo Escritório
+          </Button>
+        }
+      />
 
       <div className="grid grid-cols-5 gap-6 min-h-[400px]">
         {/* Painel esquerdo — Escritórios */}
@@ -78,7 +81,6 @@ export default function CorretoresPage() {
                   variant="outline"
                   size="sm"
                   onClick={() => setNewBrokerOpen(true)}
-                  className="gap-1"
                 >
                   <Plus className="h-3 w-3" /> Corretor
                 </Button>

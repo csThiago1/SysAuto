@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { TableRow, TableCell } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
 import { Pencil, Trash2, Check, X } from "lucide-react"
@@ -92,41 +93,49 @@ export function ServiceSubRow({
         <TableCell className="py-2 px-3 text-center w-16">
           {isEditing ? (
             <div className="flex items-center gap-1 justify-center">
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-success-400 hover:text-success-300"
                 type="button"
                 onClick={() => void saveEdit(item.id)}
-                className="text-success-400 hover:text-success-300"
                 title="Salvar"
               >
                 <Check className="h-4 w-4" />
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground"
                 type="button"
                 onClick={cancelEdit}
-                className="text-muted-foreground hover:text-foreground/60"
                 title="Cancelar"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="flex items-center gap-1 justify-center">
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground"
                 type="button"
                 onClick={() => startEdit(item)}
-                className="text-muted-foreground hover:text-foreground/60"
                 title="Editar"
               >
                 <Pencil className="h-3.5 w-3.5" />
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-error-400"
                 type="button"
                 onClick={() => handleDelete(item.id, item.description)}
-                className="text-muted-foreground hover:text-error-400"
                 title="Remover"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              </Button>
             </div>
           )}
         </TableCell>

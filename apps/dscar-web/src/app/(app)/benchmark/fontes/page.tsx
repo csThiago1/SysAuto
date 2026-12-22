@@ -27,6 +27,7 @@ import { useBenchmarkFontes, useCreateBenchmarkFonte } from "@/hooks/useBenchmar
 import { useMinhaEmpresaId } from "@/hooks/usePricingProfile"
 import type { BenchmarkFonteTipo } from "@paddock/types"
 import { TableSkeleton } from "@/components/ui/table-skeleton"
+import { PageHeader } from "@/components/ui/page-header"
 
 const TIPO_LABELS: Record<BenchmarkFonteTipo, string> = {
   seguradora_pdf: "PDF Seguradora",
@@ -72,21 +73,17 @@ export default function BenchmarkFontesPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="page-title">Fontes de Benchmark</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Seguradoras, marketplaces e concorrentes como fonte de preços de mercado.
-            </p>
-          </div>
-        </div>
-        <Button size="sm" onClick={() => setShowForm(!showForm)}>
-          <Plus className="h-4 w-4 mr-1" />
-          Nova Fonte
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Fontes de Benchmark"
+        description="Seguradoras, marketplaces e concorrentes como fonte de preços de mercado."
+        actions={
+          <Button onClick={() => setShowForm(!showForm)}>
+            <Plus className="h-4 w-4 mr-1" />
+            Nova Fonte
+          </Button>
+        }
+      />
 
       {showForm && (
         <div className="rounded-lg border border-border bg-muted/50 p-4 space-y-4">
@@ -128,10 +125,10 @@ export default function BenchmarkFontesPage() {
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setShowForm(false)}>
+            <Button variant="ghost" onClick={() => setShowForm(false)}>
               Cancelar
             </Button>
-            <Button size="sm" onClick={handleSubmit} disabled={isPending}>
+            <Button onClick={handleSubmit} disabled={isPending}>
               {isPending ? "Criando..." : "Criar"}
             </Button>
           </div>
@@ -145,7 +142,7 @@ export default function BenchmarkFontesPage() {
           icon={<Database className="h-8 w-8" />}
           title="Nenhuma fonte cadastrada."
           action={
-            <Button variant="outline" size="sm" onClick={() => setShowForm(true)}>
+            <Button variant="outline" onClick={() => setShowForm(true)}>
               <Plus className="h-3.5 w-3.5 mr-1" />
               Nova Fonte
             </Button>

@@ -118,14 +118,14 @@ export function BudgetHeader({ budget }: Props) {
 
   return (
     <>
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         {/* Esquerda: voltar + info */}
         <div className="flex items-center gap-3">
-          <Link href={"/orcamentos-particulares" as Route}>
-            <Button variant="ghost" size="icon" title="Voltar" className="text-muted-foreground hover:text-foreground">
+          <Button variant="ghost" size="icon" title="Voltar" className="text-muted-foreground hover:text-foreground" asChild>
+            <Link href={"/orcamentos-particulares" as Route}>
               <ChevronLeft className="h-5 w-5" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <div>
             <div className="flex items-center gap-2">
               <span className="font-mono text-lg font-bold text-foreground">{budget.number}</span>
@@ -138,7 +138,7 @@ export function BudgetHeader({ budget }: Props) {
                 </Badge>
               )}
             </div>
-            <p className="text-sm text-muted-foreground mt-0.5 flex items-center gap-1.5">
+            <p className="mt-1.5 text-sm text-muted-foreground flex items-center gap-1.5">
               {budget.vehicle_make_logo && (
                 <img src={budget.vehicle_make_logo} alt="" className="h-4 w-4 object-contain inline-block" />
               )}
@@ -148,34 +148,33 @@ export function BudgetHeader({ budget }: Props) {
         </div>
 
         {/* Direita: ações */}
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
           {pdfUrl && (
-            <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
-              <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground hover:text-foreground">
+            <Button variant="ghost" className="text-muted-foreground hover:text-foreground" asChild>
+              <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
                 <Download className="h-4 w-4" />
                 PDF
-              </Button>
-            </a>
+              </a>
+            </Button>
           )}
 
           {/* OS vinculada */}
           {status === "approved" && budget.service_order_number && (
-            <Link href={`/os/${budget.service_order_number}` as Route}>
-              <Button variant="outline" size="sm" className="gap-1.5 border-success-400/30 text-success-400 hover:bg-success-400/10">
+            <Button variant="outline" className="border-success-400/30 text-success-400 hover:bg-success-400/10" asChild>
+              <Link href={`/os/${budget.service_order_number}` as Route}>
                 <ExternalLink className="h-4 w-4" />
                 Ver OS
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           )}
 
           {/* Clonar (rejected/expired) */}
           {(status === "rejected" || status === "expired") && (
             <Button
               variant="ghost"
-              size="sm"
               disabled={cloning}
               onClick={handleClone}
-              className="gap-1.5 text-foreground/60 hover:text-foreground"
+              className="text-foreground/60 hover:text-foreground"
             >
               <Copy className="h-4 w-4" />
               Clonar
@@ -186,10 +185,9 @@ export function BudgetHeader({ budget }: Props) {
           {status === "sent" && canManage && (
             <Button
               variant="ghost"
-              size="sm"
               disabled={revising}
               onClick={handleRevision}
-              className="gap-1.5 text-warning-400 hover:text-warning-300"
+              className="text-warning-400 hover:text-warning-300"
             >
               <RotateCcw className="h-4 w-4" />
               Revisão
@@ -200,9 +198,8 @@ export function BudgetHeader({ budget }: Props) {
           {status === "sent" && canManage && (
             <Button
               variant="ghost"
-              size="sm"
               onClick={() => setConfirmReject(true)}
-              className="gap-1.5 text-error-400 hover:text-error-300"
+              className="text-error-400 hover:text-error-300"
             >
               <XCircle className="h-4 w-4" />
               Rejeitar
@@ -212,11 +209,9 @@ export function BudgetHeader({ budget }: Props) {
           {/* Aprovar (sent) */}
           {status === "sent" && canManage && (
             <Button
-              size="sm"
               disabled={approving}
               onClick={() => setConfirmApprove(true)}
               variant="success"
-              className="gap-1.5"
             >
               <CheckCircle className="h-4 w-4" />
               Aprovar → OS
@@ -226,10 +221,8 @@ export function BudgetHeader({ budget }: Props) {
           {/* Enviar (draft) */}
           {status === "draft" && version && version.items.length > 0 && (
             <Button
-              size="sm"
               disabled={sending}
               onClick={() => setConfirmSend(true)}
-              className="gap-1.5"
             >
               <Send className="h-4 w-4" />
               Enviar ao Cliente

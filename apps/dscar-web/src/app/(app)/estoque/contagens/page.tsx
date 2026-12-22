@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/ui/page-header"
 import { useState } from "react"
 import { Plus } from "lucide-react"
 import Link from "next/link"
@@ -65,28 +66,17 @@ export default function ContagensPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="page-title">
-              Contagens de Inventário
-            </h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {contagens.length} contage{contagens.length !== 1 ? "ns" : "m"}
-            </p>
-          </div>
-        </div>
-
-        <Button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-        >
-          <Plus className="h-4 w-4" />
-          Nova Contagem
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Contagens de Inventário"
+        description={`${contagens.length} contage${contagens.length !== 1 ? "ns" : "m"}`}
+        actions={
+          <Button type="button" onClick={() => setShowForm((v) => !v)}>
+            <Plus className="h-4 w-4" />
+            Nova Contagem
+          </Button>
+        }
+      />
 
       {/* Inline create form */}
       {showForm && (
@@ -96,7 +86,7 @@ export default function ContagensPage() {
             <label className="label-mono text-muted-foreground mb-1.5 block">TIPO</label>
             <div className="flex gap-2">
               {(["ciclica", "total"] as const).map((t) => (
-                <button
+                <Button
                   key={t}
                   type="button"
                   onClick={() => {
@@ -104,14 +94,11 @@ export default function ContagensPage() {
                     setArmazemId("")
                     setRuaId("")
                   }}
-                  className={`rounded-md border px-4 py-2 text-sm font-medium transition-colors ${
-                    tipo === t
-                      ? "border-primary text-primary/80 bg-primary/10"
-                      : "border-border text-primary-foreground/60 hover:text-foreground hover:border-border"
-                  }`}
+                  variant={tipo === t ? "secondary" : "ghost"}
+                  aria-pressed={tipo === t}
                 >
                   {t === "ciclica" ? "Cíclica" : "Total"}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -165,16 +152,16 @@ export default function ContagensPage() {
           </div>
 
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => {
                 resetForm()
                 setShowForm(false)
               }}
-              className="rounded-md border border-border px-3 py-1.5 text-sm text-foreground/60 hover:text-foreground transition-colors"
+              variant="outline"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="button"
               onClick={handleCreate}

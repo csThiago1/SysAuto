@@ -19,6 +19,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -153,12 +154,10 @@ export default function NovaContaPage(): React.ReactElement {
           <span className="text-foreground">Nova Conta</span>
         </div>
 
-        <div>
-          <h1 className="page-title">Nova Conta Contabil</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Adicionar uma nova conta ao plano de contas DS Car.
-          </p>
-        </div>
+        <PageHeader
+          title="Nova Conta Contabil"
+          description="Adicionar uma nova conta ao plano de contas DS Car."
+        />
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <section className="rounded-md bg-muted/50 shadow-card p-5 space-y-4">
@@ -251,35 +250,27 @@ export default function NovaContaPage(): React.ReactElement {
             <div className="flex flex-col gap-1.5">
               <Label className="text-xs font-medium text-foreground/70">Tipo *</Label>
               <div className="flex items-center gap-1 rounded-md border border-border bg-muted/30 p-1 w-fit">
-                <button
+                <Button
+                  variant={form.is_analytical ? "secondary" : "ghost"}
+                  aria-pressed={form.is_analytical}
                   type="button"
                   onClick={() => {
                     setField("is_analytical", true);
                   }}
-                  className={cn(
-                    "rounded px-4 py-1.5 text-sm font-medium transition-colors",
-                    form.is_analytical
-                      ? "bg-muted/50 text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground/70"
-                  )}
                 >
                   Analitica
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant={!form.is_analytical ? "secondary" : "ghost"}
+                  aria-pressed={!form.is_analytical}
                   type="button"
                   onClick={() => {
                     setField("is_analytical", false);
                     setField("accepts_cost_center", false);
                   }}
-                  className={cn(
-                    "rounded px-4 py-1.5 text-sm font-medium transition-colors",
-                    !form.is_analytical
-                      ? "bg-muted/50 text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground/70"
-                  )}
                 >
                   Sintetica
-                </button>
+                </Button>
               </div>
               <p className="text-xs text-muted-foreground">
                 {form.is_analytical
@@ -319,12 +310,11 @@ export default function NovaContaPage(): React.ReactElement {
 
           {/* Actions */}
           <div className="flex items-center gap-3 justify-end">
-            <Link
-              href={"/financeiro/plano-contas" as Route}
-              className="text-sm text-muted-foreground hover:underline"
-            >
-              Cancelar
-            </Link>
+            <Button asChild variant="ghost">
+              <Link href={"/financeiro/plano-contas" as Route}>
+                Cancelar
+              </Link>
+            </Button>
             <Button
               type="submit"
               disabled={create.isPending}

@@ -329,6 +329,7 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
         {preview && (
           <div className="flex gap-2 justify-end mt-5 pt-4 border-t border-border">
             <Button
+              type="button"
               variant="ghost"
               onClick={() => onOpenChange(false)}
               className="text-foreground/60"
@@ -336,6 +337,7 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
               Cancelar
             </Button>
             <Button
+              type="button"
               onClick={handleConfirm}
               disabled={
                 billMutation.isPending || !preview.can_bill || validation?.ready === false
@@ -344,12 +346,12 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
             >
               {billMutation.isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                   Faturando...
                 </>
               ) : (
                 <>
-                  <DollarSign className="h-4 w-4 mr-1.5" />
+                  <DollarSign className="h-4 w-4" />
                   Faturar e Emitir NF
                 </>
               )}

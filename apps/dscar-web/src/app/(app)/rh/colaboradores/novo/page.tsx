@@ -10,7 +10,6 @@ import React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { Route } from "next";
-import { ChevronLeft } from "lucide-react";
 import { z } from "zod";
 import type { CreateEmployeePayload, HRDepartment, HRPosition, ContractType } from "@paddock/types";
 import { DEPARTMENT_LABELS, POSITION_LABELS, CONTRACT_TYPE_LABELS } from "@paddock/types";
@@ -24,6 +23,7 @@ import { DateField } from "@/components/ui/date-field"
 import { formatPhone, formatCPF, formatCEP, onlyDigits } from "@paddock/utils"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Button } from "@/components/ui/button"
+import { PageHeader } from "@/components/ui/page-header"
 
 // ─── Validation schema ────────────────────────────────────────────────────────
 
@@ -170,27 +170,11 @@ export default function NovoColaboradorPage(): React.ReactElement {
   return (
     <ErrorBoundary>
       <div className="space-y-5 max-w-2xl">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Link
-            href={"/rh/colaboradores" as Route}
-            className="flex items-center gap-1 hover:text-primary transition-colors"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Colaboradores
-          </Link>
-          <span>/</span>
-          <span className="text-foreground">Nova admissão</span>
-        </div>
-
-        <div>
-          <h1 className="page-title">
-            Admitir colaborador
-          </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            O acesso ao sistema será criado automaticamente com o e-mail informado.
-          </p>
-        </div>
+        <PageHeader
+          title="Admitir colaborador"
+          backHref="/rh/colaboradores"
+          description="O acesso ao sistema será criado automaticamente com o e-mail informado."
+        />
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Identificação */}
@@ -416,12 +400,9 @@ export default function NovoColaboradorPage(): React.ReactElement {
 
           {/* Actions */}
           <div className="flex items-center gap-3 justify-end">
-            <Link
-              href={"/rh/colaboradores" as Route}
-              className="text-sm text-muted-foreground hover:underline"
-            >
-              Cancelar
-            </Link>
+            <Button variant="ghost" asChild>
+              <Link href={"/rh/colaboradores" as Route}>Cancelar</Link>
+            </Button>
             <Button
               type="submit"
               disabled={create.isPending}

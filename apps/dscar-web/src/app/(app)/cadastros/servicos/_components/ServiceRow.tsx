@@ -50,18 +50,18 @@ export function ServiceRow({ item, onEdit }: Props) {
         {/* Ações — visíveis no hover */}
         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
           <Button
-            size="icon"
+            size="icon-sm"
             variant="ghost"
-            className="h-7 w-7 text-muted-foreground hover:text-foreground/90"
+            className="text-muted-foreground hover:text-foreground/90"
             title="Editar"
             onClick={() => onEdit(item)}
           >
             <Pencil className="h-3.5 w-3.5" />
           </Button>
           <Button
-            size="icon"
+            size="icon-sm"
             variant="ghost"
-            className="h-7 w-7 text-muted-foreground hover:text-error-400"
+            className="text-muted-foreground hover:text-error-400"
             title="Remover"
             onClick={() => setConfirmOpen(true)}
             disabled={deleteMutation.isPending}

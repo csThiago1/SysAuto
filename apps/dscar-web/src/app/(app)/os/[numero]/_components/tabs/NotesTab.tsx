@@ -51,14 +51,14 @@ export function NotesTab({ orderId, initialNotes = "" }: NotesTabProps) {
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold text-foreground">Observações Gerais</h2>
         <Button
-          size="sm"
+          type="button"
           disabled={!isDirty || updateNotes.isPending}
           onClick={handleSave}
         >
           {updateNotes.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin mr-1" />
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Save className="h-4 w-4 mr-1" />
+            <Save className="h-4 w-4" />
           )}
           Salvar
         </Button>

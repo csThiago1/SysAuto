@@ -52,7 +52,7 @@ export function NextActionCard({ order, onNavigate }: NextActionCardProps): Reac
                 key={t}
                 type="button"
                 size="sm"
-                variant={t === target ? "default" : "outline"}
+                variant={t === target ? "secondary" : "ghost"}
                 aria-pressed={t === target}
                 onClick={() => setChoice(t)}
               >

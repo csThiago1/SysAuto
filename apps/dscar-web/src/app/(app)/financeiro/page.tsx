@@ -18,10 +18,12 @@ import { SummaryCard } from "@/components/financeiro";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@paddock/utils";
+import { formatCurrency, formatDate } from "@paddock/utils";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 
 type Preset = "month" | "quarter" | "year";
-const PRESETS: Record<Preset, string> = { month: "Mes", quarter: "Trimestre", year: "Ano" };
+const PRESETS: Record<Preset, string> = { month: "Mês", quarter: "Trimestre", year: "Ano" };
 
 function dateRange(p: Preset): { start: string; end: string } {
   const now = new Date(), y = now.getFullYear(), m = now.getMonth();
@@ -42,24 +44,16 @@ export default function FinanceiroDashboardPage(): React.ReactElement {
   return (
     <ErrorBoundary>
       <div className="space-y-6">
-        {/* Header + period selector */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="page-title">Financeiro</h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Dashboard financeiro — {range.start} a {range.end}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {(Object.keys(PRESETS) as Preset[]).map((p) => (
-              <button key={p} type="button" onClick={() => setPreset(p)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors ${
-                  preset === p ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-muted/50 text-muted-foreground border-border hover:border-primary/30"
-                }`}>{PRESETS[p]}</button>
-            ))}
-          </div>
-        </div>
+        <PageHeader
+          title="Financeiro"
+          description={`${formatDate(range.start)} a ${formatDate(range.end)}`}
+          actions={(Object.keys(PRESETS) as Preset[]).map((p) => (
+            <Button key={p} type="button" aria-pressed={preset === p}
+              variant={preset === p ? "secondary" : "ghost"} onClick={() => setPreset(p)}>
+              {PRESETS[p]}
+            </Button>
+          ))}
+        />
 
         {/* 4 KPI cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -83,11 +77,11 @@ export default function FinanceiroDashboardPage(): React.ReactElement {
           ].map((c) => (
             <div key={c.label} className="rounded-md bg-muted/50 shadow-card p-4">
               <p className="text-xs text-muted-foreground font-medium">{c.label}</p>
-              {isLoading ? <Skeleton className="h-6 w-20 mt-1" /> : (
+              {isLoading ? <Skeleton className="h-6 w-20 mt-0.5" /> : (
                 <>
-                  <p className="text-lg font-bold text-foreground mt-1 font-mono">{formatCurrency(c.total)}</p>
+                  <p className="text-xl font-bold text-foreground mt-0.5 tabular-nums">{formatCurrency(c.total)}</p>
                   {(c.count ?? 0) > 0 && (
-                    <Badge variant={c.badge} className="mt-1">{c.count} titulo{(c.count ?? 0) !== 1 ? "s" : ""}</Badge>
+                    <Badge variant={c.badge} className="mt-2">{c.count} título{(c.count ?? 0) !== 1 ? "s" : ""}</Badge>
                   )}
                 </>
               )}
@@ -113,7 +107,7 @@ export default function FinanceiroDashboardPage(): React.ReactElement {
                 <TableBody>{data.fluxo_caixa_30d.map((r) => (
                   <TableRow key={r.semana}>
                     <TableCell className="font-medium text-foreground">S{r.semana}</TableCell>
-                    <TableCell className="text-muted-foreground text-xs">{r.inicio} a {r.fim}</TableCell>
+                    <TableCell className="text-muted-foreground text-xs tabular-nums">{formatDate(r.inicio)} a {formatDate(r.fim)}</TableCell>
                     <TableCell className="text-right text-success-400 font-mono">{formatCurrency(r.entradas)}</TableCell>
                     <TableCell className="text-right text-error-400 font-mono">{formatCurrency(r.saidas)}</TableCell>
                     <TableCell className="text-right font-mono font-semibold text-foreground">{formatCurrency(r.saldo)}</TableCell>

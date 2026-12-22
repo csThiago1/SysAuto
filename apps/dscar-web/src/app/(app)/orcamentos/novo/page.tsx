@@ -1,8 +1,9 @@
 "use client"
 
+import { PageHeader } from "@/components/ui/page-header"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ChevronLeft, Search, X } from "lucide-react"
+import { Search, X } from "lucide-react"
 import Link from "next/link"
 import type { Route } from "next"
 import { toast } from "sonner"
@@ -67,16 +68,12 @@ export default function NovoOrcamentoPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 max-w-2xl space-y-6">
-      <div className="flex items-center gap-3">
-        <Link href={"/orcamentos" as Route} className="text-muted-foreground hover:text-foreground/70 transition-colors">
-          <ChevronLeft className="h-4 w-4" />
-        </Link>
-        <div>
-          <h1 className="page-title">Novo Orçamento</h1>
-          <p className="text-xs text-muted-foreground">Preencha as informações para criar o orçamento.</p>
-        </div>
-      </div>
+    <div className="max-w-2xl space-y-6">
+      <PageHeader
+        title="Novo Orçamento"
+        description="Preencha as informações para criar o orçamento."
+        backHref="/orcamentos"
+      />
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Cliente */}
@@ -88,13 +85,15 @@ export default function NovoOrcamentoPage() {
                 <p className="text-sm text-foreground font-medium">{clienteSelecionado.name}</p>
                 <p className="text-xs text-muted-foreground">{clienteSelecionado.cpf_masked}</p>
               </div>
-              <button
+              <Button
                 type="button"
                 onClick={() => { setClienteSelecionado(null); setClienteSearch("") }}
-                className="text-muted-foreground hover:text-foreground/70"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Remover cliente"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="space-y-2">
@@ -152,12 +151,11 @@ export default function NovoOrcamentoPage() {
         </div>
 
         <div className="flex justify-end gap-3">
-          <Link
-            href={"/orcamentos" as Route}
-            className="px-4 py-2 text-sm text-foreground/60 hover:text-foreground transition-colors"
-          >
-            Cancelar
-          </Link>
+          <Button variant="ghost" asChild>
+            <Link href={"/orcamentos" as Route}>
+              Cancelar
+            </Link>
+          </Button>
           <Button type="submit" disabled={isPending || !empresaId}>
             {isPending ? "Criando..." : "Criar Orçamento"}
           </Button>

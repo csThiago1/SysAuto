@@ -20,6 +20,7 @@ import { useEmployees } from "@/hooks";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { StatCard } from "@/app/(app)/dashboard/_components/StatCard";
 import { Button } from "@/components/ui/button"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function RHDashboardPage(): React.ReactElement {
   const { data: activeData, isLoading: loadingActive } = useEmployees({
@@ -45,23 +46,15 @@ export default function RHDashboardPage(): React.ReactElement {
     <ErrorBoundary>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="page-title">
-              Recursos Humanos
-            </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Gestão de colaboradores, ponto, metas e folha
-            </p>
-          </div>
-          <Button asChild>
-            <Link
-              href={"/rh/colaboradores/novo" as Route}
-            >
-            + Admitir colaborador
-            </Link>
-          </Button>
-        </div>
+        <PageHeader
+          title="Recursos Humanos"
+          description="Gestão de colaboradores, ponto, metas e folha"
+          actions={
+            <Button asChild>
+              <Link href={"/rh/colaboradores/novo" as Route}>+ Admitir colaborador</Link>
+            </Button>
+          }
+        />
 
         {/* Headcount stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/ui/page-header"
 import { useState, useMemo } from "react"
 import { Plus, Pencil, Trash2, Search } from "lucide-react"
 import { toast } from "sonner"
@@ -54,28 +55,17 @@ export default function ProdutosInsumosPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="page-title">
-              Produtos &mdash; Insumos
-            </h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {produtos.length} insumo{produtos.length !== 1 ? "s" : ""}
-            </p>
-          </div>
-        </div>
-
-        <Button
-          type="button"
-          onClick={handleNew}
-        >
-          <Plus className="h-4 w-4" />
-          Novo Insumo
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Produtos — Insumos"
+        description={`${produtos.length} insumo${produtos.length !== 1 ? "s" : ""}`}
+        actions={
+          <Button type="button" onClick={handleNew}>
+            <Plus className="h-4 w-4" />
+            Novo Insumo
+          </Button>
+        }
+      />
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
@@ -129,17 +119,19 @@ export default function ProdutosInsumosPage() {
                     {p.sku_interno}
                   </p>
                 </div>
-                <button
+                <Button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation()
                     handleDelete(p)
                   }}
-                  className="shrink-0 rounded p-1 text-muted-foreground hover:bg-error-500/10 hover:text-error-400 transition-colors"
                   title="Remover"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0 text-muted-foreground hover:bg-error-500/10 hover:text-error-400"
                 >
                   <Trash2 className="h-4 w-4" />
-                </button>
+                </Button>
               </div>
               <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-[11px] text-muted-foreground">
                 <span className="truncate uppercase">{p.unidade_base}</span>
@@ -208,28 +200,32 @@ export default function ProdutosInsumosPage() {
                   </TableCell>
                   <TableCell className="py-2.5 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <button
+                      <Button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation()
                           handleEdit(p)
                         }}
-                        className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                         title="Editar"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="text-muted-foreground"
                       >
                         <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation()
                           handleDelete(p)
                         }}
-                        className="rounded p-1 text-muted-foreground hover:text-error-400 hover:bg-error-500/10 transition-colors"
                         title="Remover"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="text-muted-foreground hover:bg-error-500/10 hover:text-error-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>

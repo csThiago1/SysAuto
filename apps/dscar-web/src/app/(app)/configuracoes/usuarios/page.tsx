@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { apiFetch, fetchList } from "@/lib/api"
 import { useHasPermission } from "@/hooks/usePermission"
+import { PageHeader } from "@/components/ui/page-header"
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -206,20 +207,18 @@ export default function UsuariosPage() {
   // ─── Render ─────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 px-0 py-3 md:p-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="page-title">Usuarios</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Gerencie acessos, convites e permissoes dos usuarios do sistema.
-          </p>
-        </div>
-        <Button onClick={() => setInviteOpen(true)} className="gap-1.5">
-          <Plus className="h-4 w-4" />
-          Convidar Usuario
-        </Button>
-      </div>
+      <PageHeader
+        title="Usuarios"
+        description="Gerencie acessos, convites e permissoes dos usuarios do sistema."
+        actions={
+          <Button onClick={() => setInviteOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Convidar Usuario
+          </Button>
+        }
+      />
 
       {/* Search + Filter */}
       <div className="flex items-center gap-4">
@@ -306,8 +305,7 @@ export default function UsuariosPage() {
                     <div className="flex items-center justify-end gap-1">
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
+                        size="icon-sm"
                         onClick={() => setEditTarget(user)}
                         title="Editar"
                       >
@@ -315,8 +313,7 @@ export default function UsuariosPage() {
                       </Button>
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
+                        size="icon-sm"
                         onClick={() => setToggling(user)}
                         title={user.is_active ? "Desativar" : "Reativar"}
                       >
@@ -493,10 +490,10 @@ function InviteSheet({
               <Label className="text-xs font-medium">Link do convite</Label>
               <Input readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="text-xs" />
               <div className="flex gap-2">
-                <Button type="button" variant="outline" className="flex-1 gap-1.5" onClick={copy}>
+                <Button type="button" variant="outline" className="flex-1" onClick={copy}>
                   <Copy className="h-4 w-4" /> Copiar
                 </Button>
-                <Button asChild type="button" className="flex-1 gap-1.5">
+                <Button asChild type="button" className="flex-1">
                   <a href={whatsapp} target="_blank" rel="noopener noreferrer">
                     <Send className="h-4 w-4" /> WhatsApp
                   </a>

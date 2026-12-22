@@ -18,6 +18,8 @@ import {
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Skeleton } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header"
+import { Button } from "@/components/ui/button"
 
 const STATUS_TABS: { id: AllowanceStatus; label: string }[] = [
   { id: "requested", label: "Pendentes" },
@@ -45,14 +47,10 @@ export default function ValesPage(): React.ReactElement {
     <ErrorBoundary>
       <div className="space-y-5">
         {/* Header */}
-        <div>
-          <h1 className="page-title">
-            Vales e Benefícios
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Gestão de solicitações, aprovações e pagamentos
-          </p>
-        </div>
+        <PageHeader
+          title="Vales e Benefícios"
+          description="Gestão de solicitações, aprovações e pagamentos"
+        />
 
         {/* Status tabs */}
         <div className="border-b border-border">
@@ -145,22 +143,24 @@ export default function ValesPage(): React.ReactElement {
                       </span>
 
                       {allowance.status === "requested" && (
-                        <button
+                        <Button
                           onClick={() => approve.mutate(allowance.id)}
                           disabled={approve.isPending}
-                          className="rounded-md border border-success-500/20 bg-success-500/10 px-3 py-1.5 text-xs font-medium text-success-400 hover:bg-success-500/20 disabled:opacity-50"
+                          variant="success"
+                          size="sm"
                         >
                           Aprovar
-                        </button>
+                        </Button>
                       )}
                       {allowance.status === "approved" && (
-                        <button
+                        <Button
                           onClick={() => pay.mutate({ id: allowance.id })}
                           disabled={pay.isPending}
-                          className="rounded-md border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary/80 hover:bg-primary/20 disabled:opacity-50"
+                          variant="outline"
+                          size="sm"
                         >
                           Marcar pago
-                        </button>
+                        </Button>
                       )}
                       {allowance.status === "paid" && allowance.paid_at && (
                         <span className="text-xs text-muted-foreground">

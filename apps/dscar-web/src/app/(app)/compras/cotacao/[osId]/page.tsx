@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { use, useState, useMemo } from "react"
 import Link from "next/link"
 import type { Route } from "next"
@@ -208,7 +209,7 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
   const podaEnviar = temRespostas && !aprovacaoExiste
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6 max-w-5xl">
+    <div className="space-y-6 max-w-5xl">
       {/* Header com breadcrumb */}
       <div>
         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
@@ -220,7 +221,7 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
         </div>
         <h1 className="page-title">{osTitle}</h1>
         {firstPedido?.os_plate && (
-          <p className="text-sm text-muted-foreground mt-0.5">Placa: {firstPedido.os_plate}</p>
+          <p className="mt-1.5 text-sm text-muted-foreground">Placa: {firstPedido.os_plate}</p>
         )}
         {aprovacaoPendente && (
           <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20">
@@ -243,13 +244,15 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
         <div className="flex items-center gap-3 mb-3">
           <div className="section-divider flex-1">PECAS SOLICITADAS</div>
           {pedidosEmCotacao.length > 0 && (
-            <button
+            <Button
               type="button"
               onClick={selectAllEmCotacao}
-              className="text-xs text-info-400 hover:text-info-300 transition-colors shrink-0"
+              variant="ghost"
+              size="sm"
+              className="shrink-0 text-info-400 hover:text-info-300"
             >
               Selecionar em cotacao
-            </button>
+            </Button>
           )}
         </div>
 
@@ -315,29 +318,27 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
 
         <div className="flex items-center gap-2 mt-3">
           {selectedPedidos.length > 0 && (
-            <button
+            <Button
               type="button"
               onClick={() => setShowQuotation(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium
-                         bg-success-500/10 text-success-400 border border-success-500/20
-                         hover:bg-success-500/20 transition-colors"
+              variant="outline"
+              className="border-success-500/20 bg-success-500/10 text-success-400 hover:bg-success-500/20"
             >
               <MessageSquare size={12} />
               Cotacao WhatsApp ({selectedPedidos.length}{" "}
               {selectedPedidos.length === 1 ? "peca" : "pecas"})
-            </button>
+            </Button>
           )}
           {pedidos?.some((p) => p.status === "solicitado") && (
-            <button
+            <Button
               type="button"
               onClick={() => void handleIniciarTodos()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium
-                         bg-warning-500/10 text-warning-400 border border-warning-500/20
-                         hover:bg-warning-500/20 transition-colors"
+              variant="outline"
+              className="border-warning-500/20 bg-warning-500/10 text-warning-400 hover:bg-warning-500/20"
             >
               <ArrowRight size={12} />
               Iniciar Cotacao (todos solicitados)
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -346,16 +347,16 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
       <div>
         <div className="flex items-center gap-3 mb-3">
           <div className="section-divider flex-1">RESPOSTAS DOS FORNECEDORES</div>
-          <button
+          <Button
             type="button"
             onClick={() => setShowResposta(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium
-                       bg-info-500/10 text-info-400 border border-info-500/20
-                       hover:bg-info-500/20 transition-colors shrink-0"
+            variant="outline"
+            size="sm"
+            className="shrink-0 border-info-500/20 bg-info-500/10 text-info-400 hover:bg-info-500/20"
           >
             <PlusCircle size={12} />
             Registrar Resposta
-          </button>
+          </Button>
         </div>
 
         {pedidosComResposta.length > 0 && respostas ? (
@@ -399,27 +400,21 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
       {/* ACAO FINAL — Enviar para Aprovacao */}
       <div className="flex justify-end pt-2">
         {aprovacaoPendente ? (
-          <Link
-            href={`/compras/aprovacao/${aprovacaoPendente.id}` as Route}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium
-                       bg-purple-500/10 text-purple-400 border border-purple-500/20
-                       hover:bg-purple-500/20 transition-colors"
-          >
-            Ver Aprovacao
-            <ArrowRight size={14} />
-          </Link>
+          <Button variant="outline" className="border-purple-500/20 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20" asChild>
+            <Link href={`/compras/aprovacao/${aprovacaoPendente.id}` as Route}>
+              Ver Aprovacao
+              <ArrowRight size={14} />
+            </Link>
+          </Button>
         ) : podaEnviar ? (
-          <button
+          <Button
             type="button"
             onClick={() => void handleEnviarParaAprovacao()}
             disabled={enviando}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium
-                       bg-primary text-primary-foreground hover:bg-primary/90 transition-colors
-                       disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Send size={14} />
             {enviando ? "Enviando..." : "Enviar para Aprovacao Financeira"}
-          </button>
+          </Button>
         ) : null}
       </div>
 

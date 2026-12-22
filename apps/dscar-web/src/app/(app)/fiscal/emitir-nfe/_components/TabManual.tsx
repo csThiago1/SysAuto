@@ -95,9 +95,12 @@ function PersonSearchField({
         </div>
         <div className="flex items-center gap-2">
           <Check className="h-4 w-4 text-success-400" />
-          <button type="button" onClick={onClear} className="p-1 rounded text-muted-foreground hover:text-foreground/60">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Limpar seleção" type="button" onClick={onClear}>
             <X className="h-3.5 w-3.5" />
-          </button>
+          </Button>
         </div>
       </div>
     )
@@ -227,7 +230,10 @@ export function TabManual({ onSuccess }: { onSuccess: (doc: FiscalDocument) => v
           <h2 className="label-mono">
             Itens / Mercadorias
           </h2>
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-primary hover:text-primary"
             type="button"
             onClick={() =>
               append({
@@ -240,11 +246,10 @@ export function TabManual({ onSuccess }: { onSuccess: (doc: FiscalDocument) => v
                 valor_desconto: "0",
               })
             }
-            className="flex items-center gap-1 text-xs text-primary hover:text-primary"
           >
             <Plus className="h-3.5 w-3.5" />
             Adicionar item
-          </button>
+          </Button>
         </div>
 
         {form.formState.errors.itens?.message && (
@@ -331,12 +336,12 @@ export function TabManual({ onSuccess }: { onSuccess: (doc: FiscalDocument) => v
         >
           {emitMutation.isPending ? (
             <>
-              <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
               Emitindo...
             </>
           ) : (
             <>
-              <Package className="h-4 w-4 mr-1.5" />
+              <Package className="h-4 w-4" />
               Emitir NF-e Manual
             </>
           )}

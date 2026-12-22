@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { use, useState, useMemo } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -48,24 +49,22 @@ function RejeitarDialog({
                      focus:outline-none focus:ring-1 focus:ring-primary/50"
         />
         <div className="flex justify-end gap-2 mt-4">
-          <button
+          <Button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm rounded-md border border-border text-muted-foreground hover:bg-muted/50 transition-colors"
+            variant="outline"
           >
             Cancelar
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => onConfirm(motivo)}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-md
-                       bg-error-500/10 text-error-400 border border-error-500/20
-                       hover:bg-error-500/20 transition-colors disabled:opacity-50"
+            variant="destructive"
           >
             <XCircle size={14} />
             {loading ? "Rejeitando..." : "Rejeitar"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -207,7 +206,7 @@ export default function AprovacaoPage({ params }: { params: Promise<{ id: string
 
   if (aprovLoading) {
     return (
-      <div className="px-0 py-3 md:p-6">
+      <div>
         <div className="animate-pulse space-y-4">
           <div className="h-8 bg-muted/50 rounded w-64" />
           <div className="h-4 bg-muted/50 rounded w-48" />
@@ -218,7 +217,7 @@ export default function AprovacaoPage({ params }: { params: Promise<{ id: string
 
   if (!aprovacao) {
     return (
-      <div className="px-0 py-3 md:p-6">
+      <div>
         <p className="text-muted-foreground text-sm">Aprovacao nao encontrada.</p>
       </div>
     )
@@ -230,7 +229,7 @@ export default function AprovacaoPage({ params }: { params: Promise<{ id: string
   const isProcessada = aprovacao.status !== "pendente"
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6 max-w-5xl">
+    <div className="space-y-6 max-w-5xl">
       {/* Header */}
       <div>
         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
@@ -241,7 +240,7 @@ export default function AprovacaoPage({ params }: { params: Promise<{ id: string
           <span>Aprovacao</span>
         </div>
         <h1 className="page-title">Aprovacao de Cotacao — {osTitle}</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
+        <p className="mt-1.5 text-sm text-muted-foreground">
           {aprovacao.os_plate && <span>{aprovacao.os_plate} · </span>}
           Solicitado por {enviadoPor} em {dataEnvio}
         </p>
@@ -427,30 +426,25 @@ export default function AprovacaoPage({ params }: { params: Promise<{ id: string
       {/* BOTOES */}
       {!isProcessada && (
         <div className="flex items-center justify-between pt-2">
-          <button
+          <Button
             type="button"
             onClick={() => setShowRejeitar(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium
-                       bg-error-500/10 text-error-400 border border-error-500/20
-                       hover:bg-error-500/20 transition-colors"
+            variant="destructive"
           >
             <XCircle size={14} />
             Rejeitar
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => void handleAprovar()}
             disabled={selections.size === 0 || aprovarCotacao.isPending}
-            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-md text-sm font-medium
-                       bg-success-500/10 text-success-400 border border-success-500/20
-                       hover:bg-success-500/20 transition-colors
-                       disabled:opacity-50 disabled:cursor-not-allowed"
+            variant="success"
           >
             <CheckCircle2 size={14} />
             {aprovarCotacao.isPending
               ? "Aprovando..."
               : `Aprovar e Gerar OCs (${previewOCs.length})`}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -462,15 +456,12 @@ export default function AprovacaoPage({ params }: { params: Promise<{ id: string
             <FileText size={12} className="inline mx-1 text-muted-foreground/60" />
             para baixar cada PDF.
           </p>
-          <Link
-            href={`/compras/ordens?service_order=${aprovacao.service_order}`}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium
-                       bg-success-500/10 text-success-400 border border-success-500/20
-                       hover:bg-success-500/20 transition-colors"
-          >
-            Ver Ordens de Compra
-            <ArrowRight size={14} />
-          </Link>
+          <Button variant="outline" className="border-success-500/20 bg-success-500/10 text-success-400 hover:bg-success-500/20" asChild>
+            <Link href={`/compras/ordens?service_order=${aprovacao.service_order}`}>
+              Ver Ordens de Compra
+              <ArrowRight size={14} />
+            </Link>
+          </Button>
         </div>
       )}
 

@@ -124,22 +124,23 @@ export function DocumentHistorySection({ order }: Props) {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Button
+                        type="button"
                         variant="ghost"
                         size="sm"
                         onClick={() => handleDownload(latest.id)}
-                        className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                        className="text-muted-foreground hover:text-foreground"
                       >
-                        <Download className="h-3.5 w-3.5 mr-1" />
+                        <Download className="h-3.5 w-3.5" />
                         PDF
                       </Button>
                       {hasOlderVersions && (
                         <Button
+                          type="button"
                           variant="ghost"
                           size="sm"
                           onClick={() =>
                             setExpandedType(isExpanded ? null : (type as PDFDocumentType))
-                          }
-                          className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                          } className="text-muted-foreground hover:text-foreground"
                         >
                           {isExpanded ? (
                             <ChevronDown className="h-3.5 w-3.5" />
@@ -184,24 +185,26 @@ export function DocumentHistorySection({ order }: Props) {
                             — {doc.generated_by_name}
                           </span>
                           <Button
+                            type="button"
                             variant="ghost"
-                            size="sm"
+                            size="icon-sm" aria-label="Baixar PDF"
                             onClick={() => handleDownload(doc.id)}
-                            className="h-6 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                            className="text-muted-foreground hover:text-foreground"
                           >
                             <Download className="h-3 w-3" />
                           </Button>
                           <Button
+                            type="button"
                             variant="ghost"
-                            size="sm"
+                            size="icon-sm"
                             onClick={() =>
                               window.open(
                                 `/api/proxy/documents/${doc.id}/snapshot/`,
                                 "_blank",
                               )
                             }
-                            className="h-6 px-1.5 text-xs text-muted-foreground hover:text-foreground"
                             title="Ver snapshot (auditoria)"
+                            className="text-muted-foreground hover:text-foreground"
                           >
                             <Eye className="h-3 w-3" />
                           </Button>

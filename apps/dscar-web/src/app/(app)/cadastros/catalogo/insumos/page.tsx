@@ -55,6 +55,7 @@ import {
 } from "@/hooks/usePricingCatalog"
 import { apiFetch } from "@/lib/api"
 import type { InsumoMaterial } from "@paddock/types"
+import { PageHeader } from "@/components/ui/page-header"
 
 // ─── Zod Schema ─────────────────────────────────────────────────────────────
 
@@ -182,20 +183,18 @@ export default function InsumosPage() {
   // ─── JSX ────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 px-0 py-3 md:p-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-title">Insumos / Materiais</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            SKUs especificos de materiais canonicos — marcas, GTINs e fatores de conversao.
-          </p>
-        </div>
-        <Button onClick={openCreate} className="gap-1.5">
-          <Plus className="h-4 w-4" />
-          Novo Insumo
-        </Button>
-      </div>
+      <PageHeader
+        title="Insumos / Materiais"
+        description="SKUs especificos de materiais canonicos — marcas, GTINs e fatores de conversao."
+        actions={
+          <Button onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            Novo Insumo
+          </Button>
+        }
+      />
 
       {/* Filter */}
       <div className="flex items-center gap-4">
@@ -216,8 +215,8 @@ export default function InsumosPage() {
           icon={<FlaskConical className="h-8 w-8" />}
           title="Nenhum insumo cadastrado."
           action={
-            <Button variant="outline" size="sm" onClick={openCreate}>
-              <Plus className="h-3.5 w-3.5 mr-1" />
+            <Button variant="outline" onClick={openCreate}>
+              <Plus className="h-3.5 w-3.5" />
               Novo Insumo
             </Button>
           }
@@ -270,8 +269,7 @@ export default function InsumosPage() {
                     <div className="flex items-center justify-end gap-1">
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
+                        size="icon-sm"
                         onClick={() => openEdit(i)}
                         title="Editar"
                       >
@@ -279,8 +277,7 @@ export default function InsumosPage() {
                       </Button>
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
+                        size="icon-sm"
                         onClick={() => setDeactivating(i)}
                         title={i.is_active ? "Desativar" : "Reativar"}
                       >
@@ -451,7 +448,7 @@ export default function InsumosPage() {
                 Cancelar
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
+                {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {editing ? "Salvar" : "Criar"}
               </Button>
             </div>

@@ -188,7 +188,6 @@ export function InsurerDialog({ open, onOpenChange, editing }: Props) {
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-7 gap-1.5 text-xs"
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <Upload className="h-3 w-3" />
@@ -196,14 +195,16 @@ export function InsurerDialog({ open, onOpenChange, editing }: Props) {
                 </Button>
                 {pendingFile && (
                   <>
-                    <button
+                    <Button
                       type="button"
                       onClick={clearLogo}
-                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-error-400"
+                      variant="ghost"
+                      size="sm"
+                      className="text-muted-foreground hover:text-error-400"
                     >
                       <X className="h-3 w-3" />
                       Remover seleção
-                    </button>
+                    </Button>
                     <span className="text-xs text-muted-foreground truncate max-w-[160px]">
                       {pendingFile.name}
                     </span>
@@ -337,7 +338,7 @@ export function InsurerDialog({ open, onOpenChange, editing }: Props) {
               type="submit"
               disabled={saving}
             >
-              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
+              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {editing ? "Salvar" : "Criar Seguradora"}
             </Button>
           </div>

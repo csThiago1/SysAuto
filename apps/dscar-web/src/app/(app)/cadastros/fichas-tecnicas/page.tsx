@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge"
 import { useFichas } from "@/hooks/useFichaTecnica"
 import type { FichaTecnicaServico } from "@paddock/types"
 import { formatDate } from "@paddock/utils"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function FichasTecnicasPage() {
   const [search, setSearch] = useState("")
@@ -40,16 +41,12 @@ export default function FichasTecnicasPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 px-0 py-3 md:p-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-title">Fichas Técnicas</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Fichas técnicas versionadas — mão de obra e insumos por serviço.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Fichas Técnicas"
+        description="Fichas técnicas versionadas — mão de obra e insumos por serviço."
+      />
 
       {/* Search */}
       <div className="relative max-w-xs">

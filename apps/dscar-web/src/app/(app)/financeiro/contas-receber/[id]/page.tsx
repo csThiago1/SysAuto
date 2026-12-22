@@ -204,22 +204,22 @@ export default function ContaReceberDetailPage(): React.ReactElement {
                 </Button>
               )}
               {canReceive && isManager && (
-                <button
+                <Button
+                  variant="success"
                   type="button"
                   onClick={() => setReceiptDialogOpen(true)}
-                  className="rounded-md bg-success-600 px-4 py-2 text-sm font-medium text-foreground hover:bg-success-700 transition-colors"
                 >
                   Registrar Recebimento
-                </button>
+                </Button>
               )}
               {canCancel && isManager && (
-                <button
+                <Button
+                  variant="destructive"
                   type="button"
                   onClick={() => setCancelDialogOpen(true)}
-                  className="rounded-md border border-error-500/20 bg-error-500/10 px-4 py-2 text-sm font-medium text-error-400 hover:bg-error-500/20 transition-colors"
                 >
                   Cancelar Titulo
-                </button>
+                </Button>
               )}
             </div>
           </div>

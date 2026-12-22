@@ -223,7 +223,7 @@ export function OrcamentoTab({ osId, osStatus }: OrcamentoTabProps): React.React
 
               <div className="space-y-2 p-3">
                 {!avulso ? (
-                  <Button type="button" variant="outline" size="sm" className="w-full justify-start" onClick={() => setAvulso(true)}>
+                  <Button type="button" variant="outline" className="w-full justify-start" onClick={() => setAvulso(true)}>
                     Serviço avulso: “{texto.trim()}”
                   </Button>
                 ) : (
@@ -246,7 +246,7 @@ export function OrcamentoTab({ osId, osStatus }: OrcamentoTabProps): React.React
                       className="w-32 font-mono"
                       aria-invalid={preco !== "" && !precoValido ? true : undefined}
                     />
-                    <Button type="submit" size="sm" disabled={!precoValido || addLabor.isPending}>
+                    <Button type="submit" disabled={!precoValido || addLabor.isPending}>
                       {addLabor.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                       Adicionar serviço
                     </Button>
@@ -254,15 +254,15 @@ export function OrcamentoTab({ osId, osStatus }: OrcamentoTabProps): React.React
                 )}
 
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <Button type="button" variant="outline" size="sm" className="justify-start" onClick={() => abrirPeca("compra")}>
+                  <Button type="button" variant="outline" className="justify-start" onClick={() => abrirPeca("compra")}>
                     <ShoppingCart className="h-4 w-4" />
                     Peça: comprar
                   </Button>
-                  <Button type="button" variant="outline" size="sm" className="justify-start" onClick={() => abrirPeca("estoque")}>
+                  <Button type="button" variant="outline" className="justify-start" onClick={() => abrirPeca("estoque")}>
                     <Warehouse className="h-4 w-4" />
                     Peça: do estoque
                   </Button>
-                  <Button type="button" variant="outline" size="sm" className="justify-start" onClick={() => abrirPeca("seguradora")}>
+                  <Button type="button" variant="outline" className="justify-start" onClick={() => abrirPeca("seguradora")}>
                     <Shield className="h-4 w-4" />
                     Peça: seguradora fornece
                   </Button>
@@ -317,14 +317,16 @@ export function OrcamentoTab({ osId, osStatus }: OrcamentoTabProps): React.React
                 {blocked ? (
                   <span />
                 ) : (
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-muted-foreground hover:text-error-400"
                     type="button"
                     onClick={() => setRemover(l)}
                     aria-label={`Remover ${l.description}`}
-                    className="flex h-11 w-11 items-center justify-center rounded text-muted-foreground hover:bg-muted/60 hover:text-error-400"
                   >
                     <Trash2 className="h-4 w-4" />
-                  </button>
+                  </Button>
                 )}
               </li>
             ))}

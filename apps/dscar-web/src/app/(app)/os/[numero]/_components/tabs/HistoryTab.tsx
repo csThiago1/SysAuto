@@ -267,11 +267,11 @@ export function HistoryTab({ order }: HistoryTabProps) {
         />
         <div className="flex justify-end">
           <Button
-            size="sm"
+            type="button"
             disabled={!note.trim() || addNote.isPending}
             onClick={() => addNote.mutate(note)}
           >
-            {addNote.isPending && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+            {addNote.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             Anotar
           </Button>
         </div>

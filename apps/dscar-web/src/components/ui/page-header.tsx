@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 
 interface PageHeaderProps {
   title: string;
-  description?: string;
+  description?: ReactNode;
   backHref?: string;
   /** Elementos de ação — ex: <Button>Nova OS</Button> */
   actions?: ReactNode;
@@ -41,7 +41,7 @@ export function PageHeader({ title, description, backHref, actions }: PageHeader
       </div>
 
       {actions && (
-        <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>
       )}
     </div>
   );

@@ -1,12 +1,12 @@
 "use client"
 
+import { PageHeader } from "@/components/ui/page-header"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { ChevronLeft, Search, X, Loader2 } from "lucide-react"
-import Link from "next/link"
+import { Search, X, Loader2 } from "lucide-react"
 import type { Route } from "next"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -121,16 +121,8 @@ export default function NovoBudgetPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 max-w-xl space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link href={"/orcamentos-particulares" as Route}>
-          <Button variant="ghost" size="icon" title="Voltar" className="text-muted-foreground hover:text-foreground">
-            <ChevronLeft className="h-5 w-5" />
-          </Button>
-        </Link>
-        <h1 className="page-title">Novo Orçamento Particular</h1>
-      </div>
+    <div className="max-w-xl space-y-6">
+      <PageHeader title="Novo Orçamento Particular" backHref="/orcamentos-particulares" />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         {/* Cliente */}
@@ -139,13 +131,15 @@ export default function NovoBudgetPage() {
           {cliente ? (
             <div className="flex items-center justify-between rounded-lg bg-muted/50 border border-border px-3 py-2">
               <span className="text-foreground text-sm">{cliente.name}</span>
-              <button
+              <Button
                 type="button"
                 onClick={() => { setValue("customer", null); setClienteSearch("") }}
-                className="text-muted-foreground hover:text-foreground"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Remover cliente"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="space-y-1">
@@ -205,7 +199,6 @@ export default function NovoBudgetPage() {
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={() => placa.lookup(watch("plate"))}
                 disabled={placa.isFetching}
               >

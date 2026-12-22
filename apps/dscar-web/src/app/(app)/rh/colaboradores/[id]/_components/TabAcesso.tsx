@@ -10,6 +10,7 @@ import type { Employee, UpdateEmployeePayload } from "@paddock/types";
 import { ROLE_LABEL, type PaddockRole } from "@paddock/types";
 import { useUpdateEmployee } from "@/hooks";
 import { NativeSelect } from "@/components/ui/native-select"
+import { Button } from "@/components/ui/button"
 
 interface TabAcessoProps {
   employee: Employee;
@@ -64,28 +65,31 @@ export function TabAcesso({ employee }: TabAcessoProps): React.ReactElement {
             Nível de acesso
           </h3>
           {!editing ? (
-            <button
+            <Button
               onClick={() => setEditing(true)}
-              className="text-xs text-primary hover:underline"
+              variant="link"
+              size="sm"
             >
               Editar
-            </button>
+            </Button>
           ) : (
             <div className="flex gap-2">
-              <button
+              <Button
                 onClick={handleCancel}
-                className="text-xs text-muted-foreground hover:underline"
                 disabled={update.isPending}
+                variant="ghost"
+                size="sm"
               >
                 Cancelar
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={handleSave}
                 disabled={update.isPending}
-                className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                variant="link"
+                size="sm"
               >
                 {update.isPending ? "Salvando..." : "Salvar"}
-              </button>
+              </Button>
             </div>
           )}
         </div>

@@ -381,18 +381,15 @@ export function PersonFormModal({
                 render={({ field }) => (
                   <div className="flex rounded-lg border border-border bg-muted/50 p-0.5 w-fit mt-1.5">
                     {(["PF", "PJ"] as const).map((kind) => (
-                      <button
+                      <Button
+                        variant={field.value === kind ? "secondary" : "ghost"}
+                        aria-pressed={field.value === kind}
                         key={kind}
                         type="button"
                         onClick={() => field.onChange(kind)}
-                        className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors ${
-                          field.value === kind
-                            ? "bg-primary text-primary-foreground shadow-sm"
-                            : "text-muted-foreground hover:text-foreground/70"
-                        }`}
                       >
                         {kind === "PF" ? "Pessoa Física (CPF)" : "Pessoa Jurídica (CNPJ)"}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 )}
@@ -402,18 +399,16 @@ export function PersonFormModal({
               <Label className="text-sm font-medium">Categorias</Label>
               <div className="flex flex-wrap gap-2 mt-1.5">
                 {visibleRoles.map((role) => (
-                  <button
+                  <Button
+                    variant={selectedRoles.includes(role) ? "secondary" : "ghost"}
+                    size="sm"
+                    aria-pressed={selectedRoles.includes(role)}
                     key={role}
                     type="button"
                     onClick={() => toggleRole(role)}
-                    className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                      selectedRoles.includes(role)
-                        ? "bg-primary text-white border-primary"
-                        : "bg-muted/50 text-primary-foreground/60 border-border hover:border-border"
-                    }`}
                   >
                     {PERSON_ROLE_LABEL[role]}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -582,8 +577,9 @@ export function PersonFormModal({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0 text-muted-foreground hover:text-error-400"
+                    size="icon-sm"
+                    className="text-muted-foreground hover:text-error-400"
+                    aria-label="Remover documento"
                     onClick={() => removeDocument(index)}
                   >
                     ✕
@@ -709,7 +705,8 @@ export function PersonFormModal({
                   <Input {...register(`contacts.${index}.value`)} placeholder="Valor" className="flex-1" />
                 )}
                 <Input {...register(`contacts.${index}.label`)} placeholder="Rótulo (opcional)" className="w-28" />
-                <Button type="button" variant="ghost" size="sm" className="h-9 w-9 p-0 text-muted-foreground hover:text-error-400"
+                <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-error-400"
+                  aria-label="Remover contato"
                   onClick={() => removeContact(index)}>
                   ✕
                 </Button>
@@ -748,7 +745,8 @@ export function PersonFormModal({
                       </Select>
                     )}
                   />
-                  <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-error-400"
+                  <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-error-400"
+                    aria-label="Remover endereço"
                     onClick={() => removeAddress(index)}>✕</Button>
                 </div>
                 <div className="grid grid-cols-4 gap-2">

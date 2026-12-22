@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import React, { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -138,14 +139,16 @@ export function ServiceOrderTable({ orders, ordering, onOrderingChange }: Servic
             {(isBillable || order.invoice_issued) && (
               <div className="mt-1.5 flex items-center border-t border-border/60 pt-1 text-xs">
                 {isBillable ? (
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="-ml-2 text-success-400 hover:bg-success-500/10 hover:text-success-400"
                     type="button"
                     onClick={(e) => { e.stopPropagation(); setBillingOrder(order) }}
-                    className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-success-400 transition-colors hover:bg-success-500/10"
                   >
                     <DollarSign className="h-3.5 w-3.5" />
                     Faturar OS
-                  </button>
+                  </Button>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 py-1 text-success-400" title="OS faturada">
                     <CheckCircle className="h-3.5 w-3.5" />
@@ -282,13 +285,16 @@ export function ServiceOrderTable({ orders, ordering, onOrderingChange }: Servic
                 {/* Faturamento */}
                 <TableCell>
                   {!order.invoice_issued && BILLABLE_STATUSES.has(order.status) ? (
-                    <button
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="text-success-400 hover:bg-success-500/10 hover:text-success-400"
                       onClick={(e) => { e.stopPropagation(); setBillingOrder(order) }}
-                      className="inline-flex items-center justify-center h-8 w-8 rounded-md text-success-400 hover:bg-success-500/10 transition-colors"
                       aria-label="Faturar OS"
                     >
                       <DollarSign className="h-4 w-4" />
-                    </button>
+                    </Button>
                   ) : order.invoice_issued ? (
                     <span className="inline-flex w-full justify-center" title="OS faturada">
                       <CheckCircle className="h-4 w-4 text-success-400" />
@@ -298,12 +304,11 @@ export function ServiceOrderTable({ orders, ordering, onOrderingChange }: Servic
 
                 {/* Ação */}
                 <TableCell className="text-right">
-                  <Link
-                    href={`/os/${order.number}`}
-                    className="inline-flex items-center justify-center h-8 w-8 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </Link>
+                  <Button asChild variant="ghost" size="icon-sm">
+                    <Link href={`/os/${order.number}`} aria-label="Abrir OS">
+                      <ExternalLink className="h-4 w-4" />
+                    </Link>
+                  </Button>
                 </TableCell>
               </TableRow>
             )

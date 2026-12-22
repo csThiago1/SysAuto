@@ -110,14 +110,15 @@ function AddIntervencaoForm({
 
   if (!open) {
     return (
-      <button
+      <Button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-dashed border-border text-muted-foreground hover:text-foreground/70 hover:border-white/30 transition-colors text-sm w-full"
+        variant="outline"
+        className="w-full justify-start border-dashed text-muted-foreground"
       >
         <Plus className="h-4 w-4" />
         <Package className="h-4 w-4" />
         Adicionar peça / intervenção
-      </button>
+      </Button>
     )
   }
 
@@ -163,13 +164,14 @@ function AddIntervencaoForm({
         {pecaSelecionada ? (
           <div className="flex items-center justify-between bg-muted/50 border border-border rounded-md px-3 py-2">
             <span className="text-sm text-foreground">{pecaSelecionada.nome}</span>
-            <button
+            <Button
               type="button"
               onClick={() => { setPecaSelecionada(null); setPecaSearch("") }}
-              className="text-muted-foreground hover:text-foreground/70 text-xs"
+              variant="ghost"
+              size="sm"
             >
               trocar
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="space-y-1">
@@ -230,10 +232,10 @@ function AddIntervencaoForm({
       </div>
 
       <div className="flex justify-end gap-2 pt-1">
-        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+        <Button variant="ghost" onClick={() => setOpen(false)}>
           Cancelar
         </Button>
-        <Button size="sm" onClick={handleAdd} disabled={isPending || !pecaSelecionada}>
+        <Button onClick={handleAdd} disabled={isPending || !pecaSelecionada}>
           {isPending ? "Adicionando..." : "Adicionar"}
         </Button>
       </div>
@@ -276,14 +278,15 @@ function AddItemAdicionalForm({ orcamentoId }: { orcamentoId: string }) {
 
   if (!open) {
     return (
-      <button
+      <Button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-dashed border-border text-muted-foreground hover:text-foreground/70 hover:border-white/30 transition-colors text-sm w-full"
+        variant="outline"
+        className="w-full justify-start border-dashed text-muted-foreground"
       >
         <Plus className="h-4 w-4" />
         <Wrench className="h-4 w-4" />
         Adicionar serviço (alinhamento, polimento, lavagem...)
-      </button>
+      </Button>
     )
   }
 
@@ -296,13 +299,14 @@ function AddItemAdicionalForm({ orcamentoId }: { orcamentoId: string }) {
         {selecionado ? (
           <div className="flex items-center justify-between bg-muted/50 border border-border rounded-md px-3 py-2">
             <span className="text-sm text-foreground">{selecionado.name}</span>
-            <button
+            <Button
               type="button"
               onClick={() => { setSelecionado(null); setSearch("") }}
-              className="text-muted-foreground hover:text-foreground/70 text-xs"
+              variant="ghost"
+              size="sm"
             >
               trocar
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="space-y-1">
@@ -348,10 +352,10 @@ function AddItemAdicionalForm({ orcamentoId }: { orcamentoId: string }) {
       </div>
 
       <div className="flex justify-end gap-2 pt-1">
-        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+        <Button variant="ghost" onClick={() => setOpen(false)}>
           Cancelar
         </Button>
-        <Button size="sm" onClick={handleAdd} disabled={isPending || !selecionado}>
+        <Button onClick={handleAdd} disabled={isPending || !selecionado}>
           {isPending ? "Adicionando..." : "Adicionar"}
         </Button>
       </div>
@@ -371,8 +375,8 @@ export default function OrcamentoDetailPage() {
   const { mutateAsync: aprovar,    isPending: aprovando } = useAprovarOrcamento(id)
   const { mutateAsync: novaVersao, isPending: clonando }  = useNovaVersaoOrcamento(id)
 
-  if (isLoading) return <div className="px-0 py-3 md:p-6 text-muted-foreground text-sm">Carregando orçamento...</div>
-  if (error || !orc) return <div className="px-0 py-3 md:p-6 text-error-400 text-sm">Orçamento não encontrado.</div>
+  if (isLoading) return <div className="text-muted-foreground text-sm">Carregando orçamento...</div>
+  if (error || !orc) return <div className="text-error-400 text-sm">Orçamento não encontrado.</div>
 
   const isRascunho = orc.status === "rascunho"
   const canEnviar  = isRascunho
@@ -419,13 +423,16 @@ export default function OrcamentoDetailPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="flex items-center gap-3 min-w-0">
-          <Link href={"/orcamentos" as Route} className="text-muted-foreground hover:text-foreground/70 transition-colors shrink-0">
-            <ChevronLeft className="h-4 w-4" />
-          </Link>
+          <Button variant="ghost" size="icon" className="shrink-0" asChild>
+            <Link href={"/orcamentos" as Route}>
+              <ChevronLeft className="h-4 w-4" />
+              <span className="sr-only">Voltar</span>
+            </Link>
+          </Button>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="page-title">{orc.numero}</h1>
@@ -434,7 +441,7 @@ export default function OrcamentoDetailPage() {
                 {STATUS_LABELS[orc.status]}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5 truncate">
+            <p className="mt-1.5 text-sm text-muted-foreground truncate">
               {orc.customer_nome} · {orc.veiculo_marca} {orc.veiculo_modelo} {orc.veiculo_ano}
               {orc.veiculo_placa && ` · ${orc.veiculo_placa}`}
             </p>
@@ -444,32 +451,32 @@ export default function OrcamentoDetailPage() {
         {/* Ações de fluxo */}
         <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
           {canClone && (
-            <Button variant="outline" size="sm" onClick={handleNovaVersao} disabled={clonando}>
-              <Copy className="h-3.5 w-3.5 mr-1" />
+            <Button variant="outline" onClick={handleNovaVersao} disabled={clonando}>
+              <Copy className="h-3.5 w-3.5" />
               Nova versão
             </Button>
           )}
           {canEnviar && (
-            <Button variant="outline" size="sm" onClick={handleEnviar} disabled={enviando}
+            <Button variant="outline" onClick={handleEnviar} disabled={enviando}
               className="border-info-500/40 text-info-400 hover:bg-info-500/10"
             >
-              <Send className="h-3.5 w-3.5 mr-1" />
+              <Send className="h-3.5 w-3.5" />
               {enviando ? "Enviando..." : "Enviar"}
             </Button>
           )}
           {canRecusar && orc.status !== "rascunho" && (
-            <Button variant="outline" size="sm" onClick={handleRecusar} disabled={recusando}
+            <Button variant="outline" onClick={handleRecusar} disabled={recusando}
               className="border-error-500/40 text-error-400 hover:bg-error-500/10"
             >
-              <XCircle className="h-3.5 w-3.5 mr-1" />
+              <XCircle className="h-3.5 w-3.5" />
               Recusar
             </Button>
           )}
           {canAprovar && (
-            <Button size="sm" onClick={handleAprovar} disabled={aprovando}
+            <Button onClick={handleAprovar} disabled={aprovando}
               variant="success"
             >
-              <CheckCircle className="h-3.5 w-3.5 mr-1" />
+              <CheckCircle className="h-3.5 w-3.5" />
               {aprovando ? "Aprovando..." : "Aprovar → OS"}
             </Button>
           )}

@@ -56,12 +56,13 @@ export function TabDescontos({ employee }: TabDescontosProps): React.ReactElemen
         <h3 className="text-base font-semibold text-foreground">
           Descontos ({deductions.length})
         </h3>
-        <button
+        <Button
           onClick={() => setShowForm((p) => !p)}
-          className="text-xs font-medium text-primary hover:underline"
+          variant="link"
+          size="sm"
         >
           + Adicionar desconto
-        </button>
+        </Button>
       </div>
 
       {showForm && (
@@ -169,17 +170,16 @@ export function TabDescontos({ employee }: TabDescontosProps): React.ReactElemen
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => setShowForm(false)}
-              className="text-xs text-muted-foreground hover:underline"
+              variant="ghost"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="submit"
               disabled={create.isPending}
-              size="sm"
             >
               {create.isPending ? "Salvando..." : "Registrar desconto"}
             </Button>

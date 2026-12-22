@@ -64,22 +64,19 @@ function Chips<T extends string>({
           const active = o.value === value
           const color = colorOf?.(o.value)
           return (
-            <button
+            <Button
+              variant="outline"
+              size="sm"
+              className={cn(active ? "border-primary bg-primary/15" : "text-muted-foreground")}
               key={o.value}
               type="button"
               aria-pressed={active}
               disabled={disabled}
               onClick={() => onChange(o.value)}
-              className={cn(
-                "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-sm transition-colors disabled:opacity-50",
-                active
-                  ? "border-primary bg-primary/15 text-foreground"
-                  : "border-border bg-muted/40 text-muted-foreground hover:text-foreground",
-              )}
             >
               {color && <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />}
               {o.label}
-            </button>
+            </Button>
           )
         })}
       </div>
@@ -165,7 +162,7 @@ export function DamagePanel({ osId, panelKey, point, damage, locked, onClose }: 
   return (
     <div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Voltar">
+        <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Voltar">
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h2 className="text-base font-semibold">
@@ -273,16 +270,16 @@ export function DamagePanel({ osId, panelKey, point, damage, locked, onClose }: 
 
       {!locked && (
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
-          <Button onClick={() => void save()} disabled={busy || !panel || !type || !severity}>
+          <Button type="button" onClick={() => void save()} disabled={busy || !panel || !type || !severity}>
             Salvar dano
           </Button>
           {damage &&
             (confirmDeactivate ? (
-              <Button variant="destructive" onClick={() => void handleDeactivate()} disabled={busy}>
+              <Button type="button" variant="destructive" onClick={() => void handleDeactivate()} disabled={busy}>
                 Confirmar: desativar dano {damage.number}
               </Button>
             ) : (
-              <Button variant="ghost" onClick={() => setConfirmDeactivate(true)} disabled={busy}>
+              <Button type="button" variant="ghost" onClick={() => setConfirmDeactivate(true)} disabled={busy}>
                 Desativar dano
               </Button>
             ))}

@@ -305,7 +305,7 @@ describe("PersonFormModal — papéis e CPF", () => {
     mockApi({ person })
     renderModal({ person })
     const btn = await screen.findByRole("button", { name: "Seguradora" })
-    expect(btn.className).toContain("bg-primary")
+    expect(btn.getAttribute("aria-pressed")).toBe("true")
   })
 
   it("link Conferir na Receita abre em nova aba sem levar o CPF na URL", async () => {

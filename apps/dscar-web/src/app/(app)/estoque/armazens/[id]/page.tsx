@@ -134,14 +134,14 @@ export default function ArmazemDetailPage({
 
   if (isLoading || !armazem) {
     return (
-      <div className="px-0 py-3 md:p-6 text-muted-foreground text-sm">Carregando armazém...</div>
+      <div className="text-muted-foreground text-sm">Carregando armazém...</div>
     )
   }
 
   const badge = TIPO_BADGE[armazem.tipo] ?? TIPO_BADGE.galpao
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
+    <div className="space-y-6">
       {/* Breadcrumb */}
       <Breadcrumb
         items={[
@@ -152,7 +152,7 @@ export default function ArmazemDetailPage({
       />
 
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="flex items-center gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -165,7 +165,7 @@ export default function ArmazemDetailPage({
                 {badge.label}
               </span>
             </div>
-            <div className="flex items-center gap-3 mt-1">
+            <div className="mt-1.5 flex items-center gap-3 text-sm text-muted-foreground">
               <span className="label-mono">{armazem.codigo}</span>
               <span className="text-xs text-muted-foreground">
                 {armazem.total_ruas} rua{armazem.total_ruas !== 1 ? "s" : ""}
@@ -176,7 +176,7 @@ export default function ArmazemDetailPage({
 
         <div className="flex items-center gap-2">
           {(["rua", "prateleira", "nivel"] as const).map((form) => (
-            <button
+            <Button
               key={form}
               type="button"
               onClick={() =>
@@ -185,11 +185,8 @@ export default function ArmazemDetailPage({
                   return prev === form ? null : form
                 })
               }
-              className={`flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-                activeForm === form
-                  ? "border-primary text-primary/80 bg-primary/10"
-                  : "border-border text-primary-foreground/60 hover:text-foreground hover:border-border"
-              }`}
+              variant={activeForm === form ? "secondary" : "ghost"}
+              aria-pressed={activeForm === form}
             >
               <Plus className="h-3 w-3" />
               {form === "rua"
@@ -197,7 +194,7 @@ export default function ArmazemDetailPage({
                 : form === "prateleira"
                   ? "Prateleira"
                   : "Nível"}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -231,16 +228,16 @@ export default function ArmazemDetailPage({
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => {
                 resetForms()
                 setActiveForm(null)
               }}
-              className="rounded-md border border-border px-3 py-1.5 text-sm text-foreground/60 hover:text-foreground transition-colors"
+              variant="outline"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="button"
               onClick={handleCreateRua}
@@ -298,16 +295,16 @@ export default function ArmazemDetailPage({
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => {
                 resetForms()
                 setActiveForm(null)
               }}
-              className="rounded-md border border-border px-3 py-1.5 text-sm text-foreground/60 hover:text-foreground transition-colors"
+              variant="outline"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="button"
               onClick={handleCreatePrateleira}
@@ -376,16 +373,16 @@ export default function ArmazemDetailPage({
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => {
                 resetForms()
                 setActiveForm(null)
               }}
-              className="rounded-md border border-border px-3 py-1.5 text-sm text-foreground/60 hover:text-foreground transition-colors"
+              variant="outline"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="button"
               onClick={handleCreateNivel}

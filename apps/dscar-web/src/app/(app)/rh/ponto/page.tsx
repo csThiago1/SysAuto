@@ -13,6 +13,8 @@ import { CLOCK_ENTRY_LABELS } from "@paddock/types";
 import { useMyEmployee, useDailySummary, useRegisterClock } from "@/hooks";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Skeleton } from "@/components/ui";
+import { PageHeader } from "@/components/ui/page-header"
+import { Button, type ButtonProps } from "@/components/ui/button"
 
 // Próxima batida válida dado o último tipo registrado
 const NEXT_VALID: Record<string | "none", TimeClockEntryType | null> = {
@@ -24,11 +26,20 @@ const NEXT_VALID: Record<string | "none", TimeClockEntryType | null> = {
 };
 
 // Cor do botão por tipo de batida
-const BUTTON_COLORS: Record<TimeClockEntryType, string> = {
-  clock_in: "bg-success-600 hover:bg-success-700",
-  break_start: "bg-warning-500 hover:bg-warning-600",
-  break_end: "bg-info-600 hover:bg-info-700",
-  clock_out: "bg-error-600 hover:bg-error-700",
+const CLOCK_BUTTON_STYLES: Record<
+  TimeClockEntryType,
+  Pick<ButtonProps, "variant" | "className">
+> = {
+  clock_in: { variant: "success" },
+  break_start: {
+    variant: "outline",
+    className: "border-warning-500/40 bg-warning-500/10 text-warning-400 hover:bg-warning-500/20",
+  },
+  break_end: {
+    variant: "outline",
+    className: "border-info-500/40 bg-info-500/10 text-info-400 hover:bg-info-500/20",
+  },
+  clock_out: { variant: "destructive" },
 };
 
 function LiveClock(): React.ReactElement {
@@ -80,20 +91,15 @@ export default function PontoPage(): React.ReactElement {
   return (
     <ErrorBoundary>
       <div className="space-y-6 max-w-lg mx-auto">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="page-title">Ponto</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              Registro de ponto do colaborador
-            </p>
-          </div>
-          <Link
-            href={"/rh/ponto/espelho" as Route}
-            className="text-xs text-primary hover:underline"
-          >
-            Espelho (gestor) →
-          </Link>
-        </div>
+        <PageHeader
+          title="Ponto"
+          description="Registro de ponto do colaborador"
+          actions={
+            <Button variant="link" asChild>
+              <Link href={"/rh/ponto/espelho" as Route}>Espelho (gestor) →</Link>
+            </Button>
+          }
+        />
 
         {/* Clock */}
         <div className="rounded-md bg-muted/50 shadow-card p-8 space-y-6">
@@ -121,29 +127,32 @@ export default function PontoPage(): React.ReactElement {
               {lastType === "break_start" ? (
                 // After break_start: two options
                 <div className="flex gap-3">
-                  <button
+                  <Button
                     onClick={() => handleRegister("break_end")}
                     disabled={register.isPending || !myEmployee}
-                    className="rounded-md bg-info-600 hover:bg-info-700 px-6 py-3 text-sm font-semibold text-foreground transition-colors disabled:opacity-50"
+                    size="lg"
+                    {...CLOCK_BUTTON_STYLES.break_end}
                   >
                     {CLOCK_ENTRY_LABELS["break_end"]}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     onClick={() => handleRegister("clock_out")}
                     disabled={register.isPending || !myEmployee}
-                    className="rounded-md bg-error-600 hover:bg-error-700 px-6 py-3 text-sm font-semibold text-foreground transition-colors disabled:opacity-50"
+                    size="lg"
+                    {...CLOCK_BUTTON_STYLES.clock_out}
                   >
                     {CLOCK_ENTRY_LABELS["clock_out"]}
-                  </button>
+                  </Button>
                 </div>
               ) : lastType !== "clock_out" ? (
-                <button
+                <Button
                   onClick={() => handleRegister(nextType)}
                   disabled={register.isPending || !myEmployee}
-                  className={`rounded-md ${BUTTON_COLORS[nextType]} px-8 py-3 text-base font-semibold text-foreground transition-colors disabled:opacity-50`}
+                  size="lg"
+                  {...CLOCK_BUTTON_STYLES[nextType]}
                 >
                   {register.isPending ? "Registrando..." : CLOCK_ENTRY_LABELS[nextType]}
-                </button>
+                </Button>
               ) : (
                 <p className="text-sm text-muted-foreground font-medium">
                   Expediente encerrado. Até amanhã!

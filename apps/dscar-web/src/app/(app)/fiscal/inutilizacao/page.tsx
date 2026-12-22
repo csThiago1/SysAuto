@@ -16,6 +16,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { useInutilizacao, useInutilizacoes } from "@/hooks/useFiscal"
 import { usePermission } from "@/hooks/usePermission"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function InutilizacaoPage() {
   const isAdmin = usePermission("ADMIN")
@@ -30,7 +31,7 @@ export default function InutilizacaoPage() {
 
   if (!isAdmin) {
     return (
-      <div className="px-0 py-3 md:p-6">
+      <div>
         <p className="text-sm text-muted-foreground">
           Acesso restrito a administradores.
         </p>
@@ -71,18 +72,12 @@ export default function InutilizacaoPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="page-title">
-            Inutilizacao de Numeracao NF-e
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Inutilize faixas de numeracao que nao serao utilizadas
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Inutilizacao de Numeracao NF-e"
+        description="Inutilize faixas de numeracao que nao serao utilizadas"
+      />
 
       {/* Formulario */}
       <form
@@ -158,7 +153,7 @@ export default function InutilizacaoPage() {
         >
           {inutilizacao.isPending ? (
             <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
               Inutilizando...
             </>
           ) : (

@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { DateField } from "@/components/ui/date-field"
 import { todayISO } from "@paddock/utils";
 import { computeInstallments } from "../_lib/installments";
+import { PageHeader } from "@/components/ui/page-header";
 
 // ── Zod schema ────────────────────────────────────────────────────────────────
 
@@ -207,14 +208,10 @@ export default function NovoContaReceberPage(): React.ReactElement {
           <span className="text-foreground">Novo Título</span>
         </div>
 
-        <div>
-          <h1 className="page-title">
-            Novo Título a Receber
-          </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Cadastre um novo título de contas a receber.
-          </p>
-        </div>
+        <PageHeader
+          title="Novo Título a Receber"
+          description="Cadastre um novo título de contas a receber."
+        />
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Cliente */}
@@ -231,7 +228,10 @@ export default function NovoContaReceberPage(): React.ReactElement {
                     <p className="text-sm font-medium text-foreground">{clienteSelecionado.name}</p>
                     <p className="text-xs text-muted-foreground">{clienteSelecionado.cpf_masked}</p>
                   </div>
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Remover cliente"
                     type="button"
                     onClick={() => {
                       setClienteSelecionado(null);
@@ -239,10 +239,9 @@ export default function NovoContaReceberPage(): React.ReactElement {
                       setField("customer_id", "");
                       setField("customer_name", "");
                     }}
-                    className="text-muted-foreground hover:text-foreground/70"
                   >
                     <X className="h-4 w-4" />
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -424,12 +423,11 @@ export default function NovoContaReceberPage(): React.ReactElement {
 
           {/* Actions */}
           <div className="flex items-center gap-3 justify-end">
-            <Link
-              href={"/financeiro/contas-receber" as Route}
-              className="text-sm text-muted-foreground hover:underline"
-            >
-              Cancelar
-            </Link>
+            <Button asChild variant="ghost">
+              <Link href={"/financeiro/contas-receber" as Route}>
+                Cancelar
+              </Link>
+            </Button>
             <Button
               type="submit"
               disabled={isSaving}

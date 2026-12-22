@@ -20,6 +20,7 @@ import {
   useRejectAlias,
 } from "@/hooks/usePricingCatalog"
 import type { AliasServico } from "@paddock/types"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function AliasesRevisaoPage() {
   const { data: aliases = [], isLoading } = useAliasesServicoRevisao()
@@ -59,14 +60,12 @@ export default function AliasesRevisaoPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 px-0 py-3 md:p-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
       {/* Header */}
-      <div>
-        <h1 className="page-title">Aliases — Fila de Revisão</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Aliases gerados automaticamente com confiança média que precisam de revisão humana.
-        </p>
-      </div>
+      <PageHeader
+        title="Aliases — Fila de Revisão"
+        description="Aliases gerados automaticamente com confiança média que precisam de revisão humana."
+      />
 
       {/* Contador */}
       {!isLoading && (
@@ -120,9 +119,9 @@ export default function AliasesRevisaoPage() {
                   <TableCell className="py-2 text-right">
                     <div className="flex justify-end gap-1">
                       <Button
-                        size="icon"
+                        size="icon-sm"
                         variant="ghost"
-                        className="h-7 w-7 text-success-400 hover:text-success-300 hover:bg-success-500/10"
+                        className="text-success-400 hover:text-success-300 hover:bg-success-500/10"
                         disabled={processingId === alias.id}
                         onClick={() => handleApprove(alias)}
                         title="Aprovar mapeamento"
@@ -130,9 +129,9 @@ export default function AliasesRevisaoPage() {
                         <Check className="h-3.5 w-3.5" />
                       </Button>
                       <Button
-                        size="icon"
+                        size="icon-sm"
                         variant="ghost"
-                        className="h-7 w-7 text-error-400 hover:text-error-300 hover:bg-error-500/10"
+                        className="text-error-400 hover:text-error-300 hover:bg-error-500/10"
                         disabled={processingId === alias.id}
                         onClick={() => handleReject(alias)}
                         title="Rejeitar mapeamento"

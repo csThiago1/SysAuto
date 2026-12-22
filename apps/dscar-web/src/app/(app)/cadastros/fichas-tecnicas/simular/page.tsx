@@ -25,6 +25,7 @@ import { useTiposPintura, useTamanhos } from "@/hooks/usePricingProfile"
 import { useFichaResolver } from "@/hooks/useFichaTecnica"
 import type { FichaResolvida } from "@paddock/types"
 import type { CategoriaTamanho } from "@/hooks/usePricingProfile"
+import { PageHeader } from "@/components/ui/page-header"
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -85,14 +86,12 @@ function SimuladorContent() {
       : null
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 px-0 py-3 md:p-6 max-w-6xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-6xl mx-auto">
       {/* Header */}
-      <div>
-        <h1 className="page-title">Simulador de Fichas Técnicas</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Visualize a ficha base e o resultado com multiplicadores de tamanho.
-        </p>
-      </div>
+      <PageHeader
+        title="Simulador de Fichas Técnicas"
+        description="Visualize a ficha base e o resultado com multiplicadores de tamanho."
+      />
 
       {/* Filtros */}
       <div className="grid grid-cols-3 gap-4 p-4 bg-muted/50 rounded-md border border-border">

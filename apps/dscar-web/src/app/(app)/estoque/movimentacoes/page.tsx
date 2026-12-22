@@ -1,4 +1,5 @@
 "use client"
+import { PageHeader } from "@/components/ui/page-header"
 import { Input } from "@/components/ui/input"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 
@@ -108,16 +109,11 @@ export default function MovimentacoesPage() {
 
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-4">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="page-title">Movimentações</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {movimentacoes.length} registro{movimentacoes.length !== 1 ? "s" : ""}
-          </p>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Movimentações"
+        description={`${movimentacoes.length} registro${movimentacoes.length !== 1 ? "s" : ""}`}
+      />
 
       {/* Filters */}
       <div className="flex flex-wrap gap-3">

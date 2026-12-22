@@ -9,6 +9,7 @@ import { User, Calendar, Hash, Palmtree, AlertTriangle } from "lucide-react";
 import type { Employee } from "@paddock/types";
 import { EmployeeStatusBadge } from "../../_components/EmployeeStatusBadge";
 import { useVacationBalance } from "@/hooks";
+import { Button } from "@/components/ui/button"
 
 interface EmployeeHeaderProps {
   employee: Employee;
@@ -82,12 +83,14 @@ export function EmployeeHeader({
 
         {/* Actions */}
         {employee.status !== "terminated" && onTerminate && (
-          <button
+          <Button
             onClick={onTerminate}
-            className="shrink-0 rounded-md border border-error-500/20 bg-error-500/10 px-3 py-1.5 text-xs font-medium text-error-400 hover:bg-error-500/20 transition-colors"
+            variant="destructive"
+            size="sm"
+            className="shrink-0"
           >
             Desligar
-          </button>
+          </Button>
         )}
       </div>
     </div>

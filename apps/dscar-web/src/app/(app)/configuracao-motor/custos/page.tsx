@@ -45,6 +45,7 @@ import type { CustoHoraFallbackCreate, ParametroCustoHoraCreate, ParametroRateio
 import Link from "next/link"
 import type { Route } from "next"
 import { DateField } from "@/components/ui/date-field"
+import { PageHeader } from "@/components/ui/page-header"
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -317,7 +318,6 @@ function AbaParametros({ empresaId }: { empresaId: string }) {
         </div>
         <PermissionGate role="ADMIN">
           <Button
-            size="sm"
             onClick={handleSaveRateio}
             disabled={createRateio.isPending}
           >
@@ -404,7 +404,6 @@ function AbaParametros({ empresaId }: { empresaId: string }) {
         </div>
         <PermissionGate role="ADMIN">
           <Button
-            size="sm"
             onClick={handleSaveCustoHora}
             disabled={createCustoHora.isPending}
           >
@@ -444,12 +443,12 @@ function AbaDespesas() {
             As despesas fixas da oficina (aluguel, energia, etc.) são gerenciadas no módulo financeiro.
           </p>
         </div>
-        <Link href={"/financeiro/contas-pagar" as Route}>
-          <Button variant="outline" size="sm" className="border-border text-foreground/70 hover:text-foreground gap-2">
+        <Button variant="outline" size="sm" asChild>
+          <Link href={"/financeiro/contas-pagar" as Route}>
             <ExternalLink className="h-3.5 w-3.5" />
             Ir para Contas a Pagar
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
       <p className="text-xs text-muted-foreground text-center">
         O Motor de Orçamentos lê automaticamente as despesas com vigência ativa para o mês de referência.
@@ -533,15 +532,11 @@ export default function ConfiguracaoMotorCustosPage() {
   const empresaId = useMinhaEmpresaId()
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="page-title">Configuração do Motor — Custos</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Parâmetros de custo/hora, rateio de despesas e diagnóstico.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Configuração do Motor — Custos"
+        description="Parâmetros de custo/hora, rateio de despesas e diagnóstico."
+      />
 
       <Tabs defaultValue="custo-hora" className="space-y-4">
         <TabsList className="bg-muted/50 border border-border">

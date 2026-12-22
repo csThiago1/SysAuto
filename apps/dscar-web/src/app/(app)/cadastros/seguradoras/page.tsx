@@ -26,6 +26,7 @@ import {
   type InsurerListItem,
 } from "@/hooks/useInsurers"
 import { InsurerDialog } from "./_components/InsurerDialog"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function SeguradorasPage() {
   const [search, setSearch] = useState("")
@@ -87,22 +88,20 @@ export default function SeguradorasPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 px-0 py-3 md:p-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-title">Seguradoras</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Seguradoras cadastradas no sistema — compartilhadas entre todas as unidades.
-          </p>
-        </div>
-        <PermissionGate role="ADMIN">
-          <Button onClick={handleNew} className="gap-1.5">
-            <Plus className="h-4 w-4" />
-            Nova Seguradora
-          </Button>
-        </PermissionGate>
-      </div>
+      <PageHeader
+        title="Seguradoras"
+        description="Seguradoras cadastradas no sistema — compartilhadas entre todas as unidades."
+        actions={
+          <PermissionGate role="ADMIN">
+            <Button onClick={handleNew}>
+              <Plus className="h-4 w-4" />
+              Nova Seguradora
+            </Button>
+          </PermissionGate>
+        }
+      />
 
       {/* Search */}
       <div className="relative max-w-xs">
@@ -130,8 +129,8 @@ export default function SeguradorasPage() {
           title={search ? "Nenhuma seguradora encontrada." : "Nenhuma seguradora cadastrada."}
           action={!search && (
             <PermissionGate role="ADMIN">
-              <Button variant="outline" size="sm" onClick={handleNew}>
-                <Plus className="h-3.5 w-3.5 mr-1" />
+              <Button variant="outline" onClick={handleNew}>
+                <Plus className="h-3.5 w-3.5" />
                 Nova Seguradora
               </Button>
             </PermissionGate>
@@ -199,9 +198,8 @@ export default function SeguradorasPage() {
                   <TableCell className="py-2 text-right">
                     <div className="flex justify-end gap-1">
                       <Button
-                        size="icon"
+                        size="icon-sm"
                         variant="ghost"
-                        className="h-7 w-7"
                         asChild
                         title="Perfil Operacional"
                       >
@@ -211,9 +209,8 @@ export default function SeguradorasPage() {
                       </Button>
                       <PermissionGate role="ADMIN">
                         <Button
-                          size="icon"
+                          size="icon-sm"
                           variant="ghost"
-                          className="h-7 w-7"
                           onClick={() => handleEdit(ins)}
                           title="Editar"
                           aria-label="Editar"
@@ -221,9 +218,9 @@ export default function SeguradorasPage() {
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
                         <Button
-                          size="icon"
+                          size="icon-sm"
                           variant="ghost"
-                          className={ins.is_active ? "h-7 w-7 text-error-400 hover:text-error-300" : "h-7 w-7"}
+                          className={ins.is_active ? "text-error-400 hover:text-error-300" : undefined}
                           disabled={togglingId === ins.id}
                           onClick={() => handleToggleActive(ins)}
                           title={ins.is_active ? "Desativar" : "Reativar"}

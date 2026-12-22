@@ -187,19 +187,16 @@ export function FiscalEmissionModal({
                     <p className="text-xs text-muted-foreground mb-1.5">Forma de Pagamento</p>
                     <div className="flex flex-wrap gap-2">
                       {FORMA_PAGAMENTO_OPTIONS.map((o) => (
-                        <button
+                        <Button
+                          size="sm"
+                          variant={formaPagamento === o.value ? "secondary" : "ghost"}
+                          aria-pressed={formaPagamento === o.value}
                           key={o.value}
                           type="button"
                           onClick={() => setFormaPagamento(o.value)}
-                          className={cn(
-                            "px-3 py-1.5 rounded-md text-xs border transition-colors",
-                            formaPagamento === o.value
-                              ? "border-primary bg-primary/10 text-primary/80"
-                              : "border-border bg-muted/30 text-muted-foreground hover:text-foreground/70"
-                          )}
                         >
                           {o.label}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </div>
@@ -249,25 +246,26 @@ export function FiscalEmissionModal({
 
         {/* Footer */}
         <DialogFooter className="px-5 pb-5 pt-4 shrink-0 border-t border-border">
-          <Button variant="ghost" onClick={onClose} className="text-foreground/60">
+          <Button type="button" variant="ghost" onClick={onClose} className="text-foreground/60">
             {emitted ? "Fechar" : "Cancelar"}
           </Button>
           {!emitted && (
             <Button
+              type="button"
               onClick={handleEmit}
               disabled={mutation.isPending}
             >
               {mutation.isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                   Emitindo...
                 </>
               ) : (
                 <>
                   {docType === "nfe" ? (
-                    <Package className="h-4 w-4 mr-1.5" />
+                    <Package className="h-4 w-4" />
                   ) : (
-                    <FileText className="h-4 w-4 mr-1.5" />
+                    <FileText className="h-4 w-4" />
                   )}
                   Emitir {docType === "nfe" ? "NF-e" : "NFS-e"}
                 </>

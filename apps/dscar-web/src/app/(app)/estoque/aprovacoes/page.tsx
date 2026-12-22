@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { useState } from "react"
 import { CheckCircle2 } from "lucide-react"
 import { toast } from "sonner"
@@ -72,9 +73,9 @@ export default function AprovacoesPage() {
   const count = pendentes.length
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-4">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="flex items-center gap-2">
           <h1 className="page-title">
             Aprovacoes Pendentes
@@ -236,22 +237,24 @@ function ApprovalRow({
         </TableCell>
         <TableCell className="px-3 py-2 text-right">
           <div className="flex items-center justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={handleAprovar}
               disabled={aprovarMut.isPending}
-              className="rounded-md bg-success-500/10 text-success-400 px-3 py-1 text-xs font-medium hover:bg-success-500/20 disabled:opacity-50 transition-colors"
+              variant="success"
+              size="sm"
             >
               {aprovarMut.isPending ? "..." : "Aprovar"}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={onOpenReject}
               disabled={rejeitarMut.isPending}
-              className="rounded-md border border-border text-muted-foreground px-3 py-1 text-xs hover:text-foreground hover:border-border disabled:opacity-50 transition-colors"
+              variant="outline"
+              size="sm"
             >
               Rejeitar
-            </button>
+            </Button>
           </div>
         </TableCell>
       </TableRow>
@@ -272,21 +275,23 @@ function ApprovalRow({
                   autoFocus
                 />
               </div>
-              <button
+              <Button
                 type="button"
                 onClick={handleRejeitar}
                 disabled={rejeitarMut.isPending}
-                className="rounded-md bg-error-500/10 text-error-400 px-3 py-2 text-xs font-medium hover:bg-error-500/20 disabled:opacity-50 transition-colors"
+                variant="destructive"
+                size="sm"
               >
                 {rejeitarMut.isPending ? "..." : "Confirmar"}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={onCancelReject}
-                className="rounded-md border border-border text-muted-foreground px-3 py-2 text-xs hover:text-foreground transition-colors"
+                variant="outline"
+                size="sm"
               >
                 Cancelar
-              </button>
+              </Button>
             </div>
           </TableCell>
         </TableRow>

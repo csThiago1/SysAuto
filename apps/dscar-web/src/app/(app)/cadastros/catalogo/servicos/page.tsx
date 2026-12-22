@@ -55,6 +55,7 @@ import {
 } from "@/hooks/usePricingCatalog"
 import { apiFetch } from "@/lib/api"
 import type { ServicoCanonico } from "@paddock/types"
+import { PageHeader } from "@/components/ui/page-header"
 
 // ─── Zod Schema ──────────────────────────────────────────────────────────────
 
@@ -180,20 +181,18 @@ export default function ServicosCanonicoPage() {
   // ─── JSX ─────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 px-0 py-3 md:p-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-title">Servicos Canonicos</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Catalogo de servicos na forma canonica — base do Motor de Orcamentos.
-          </p>
-        </div>
-        <Button onClick={openCreate} className="gap-1.5">
-          <Plus className="h-4 w-4" />
-          Novo Servico
-        </Button>
-      </div>
+      <PageHeader
+        title="Servicos Canonicos"
+        description="Catalogo de servicos na forma canonica — base do Motor de Orcamentos."
+        actions={
+          <Button onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            Novo Servico
+          </Button>
+        }
+      />
 
       {/* Search + Filter */}
       <div className="flex items-center gap-4">
@@ -236,8 +235,8 @@ export default function ServicosCanonicoPage() {
           icon={<Wrench className="h-8 w-8" />}
           title={search ? "Nenhum servico encontrado." : "Nenhum servico cadastrado."}
           action={!search && (
-            <Button variant="outline" size="sm" onClick={openCreate}>
-              <Plus className="h-3.5 w-3.5 mr-1" />
+            <Button variant="outline" onClick={openCreate}>
+              <Plus className="h-3.5 w-3.5" />
               Novo Servico
             </Button>
           )}
@@ -300,8 +299,7 @@ export default function ServicosCanonicoPage() {
                     <div className="flex items-center justify-end gap-1">
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
+                        size="icon-sm"
                         onClick={() => openEdit(s)}
                         title="Editar"
                       >
@@ -309,8 +307,7 @@ export default function ServicosCanonicoPage() {
                       </Button>
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
+                        size="icon-sm"
                         onClick={() => setDeactivating(s)}
                         title={s.is_active ? "Desativar" : "Reativar"}
                       >
@@ -469,7 +466,7 @@ export default function ServicosCanonicoPage() {
                 Cancelar
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
+                {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {editing ? "Salvar" : "Criar"}
               </Button>
             </div>

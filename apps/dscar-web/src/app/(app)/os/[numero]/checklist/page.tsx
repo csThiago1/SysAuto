@@ -35,7 +35,7 @@ export default function ChecklistPage({ params }: { params: Promise<{ numero: st
         description={os.data ? `${os.data.plate ?? "Sem placa"} · OS ${os.data.number}` : `OS ${numero}`}
         backHref={`/os/${numero}`}
         actions={
-          <Button asChild variant="ghost" size="sm">
+          <Button asChild variant="ghost">
             <Link href={`/os/${numero}/vistoria` as Route}>Vistoria de saída</Link>
           </Button>
         }
@@ -45,7 +45,7 @@ export default function ChecklistPage({ params }: { params: Promise<{ numero: st
       ) : os.isError || !os.data ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <p className="text-sm text-muted-foreground">Não deu para carregar a OS {numero}.</p>
-          <Button variant="outline" onClick={() => void os.refetch()}>
+          <Button type="button" variant="outline" onClick={() => void os.refetch()}>
             Tentar de novo
           </Button>
         </div>

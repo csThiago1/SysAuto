@@ -82,7 +82,6 @@ function CriarPrazoInline({ onCreated }: { onCreated: (id: string) => void }) {
         type="button"
         size="sm"
         variant="outline"
-        className="h-7 text-xs px-2"
         disabled={createPrazo.isPending}
         onClick={() => void handleCreate()}
       >
@@ -123,7 +122,6 @@ function CriarCondicaoInline({ onCreated }: { onCreated: (id: string) => void })
         type="button"
         size="sm"
         variant="outline"
-        className="h-7 text-xs px-2"
         disabled={createCondicao.isPending}
         onClick={() => void handleCreate()}
       >
@@ -354,7 +352,6 @@ export function RespostaForm({ pedidos, open, onOpenChange }: RespostaFormProps)
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => onOpenChange(false)}
               disabled={isSaving}
             >
@@ -362,7 +359,6 @@ export function RespostaForm({ pedidos, open, onOpenChange }: RespostaFormProps)
             </Button>
             <Button
               type="button"
-              size="sm"
               disabled={isSaving}
               onClick={() => void handleSave()}
             >

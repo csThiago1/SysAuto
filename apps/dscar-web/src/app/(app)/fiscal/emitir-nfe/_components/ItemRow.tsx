@@ -5,6 +5,7 @@ import { Trash2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { ManualFormValues } from "./TabManual"
+import { Button } from "@/components/ui/button"
 
 export function ItemRow({
   form,
@@ -26,14 +27,17 @@ export function ItemRow({
     >
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-muted-foreground">Item {index + 1}</span>
-        <button
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Remover item"
+          className="hover:text-error-400"
           type="button"
           onClick={() => onRemove(index)}
           disabled={totalFields === 1}
-          className="p-1 rounded text-muted-foreground hover:text-error-400 disabled:opacity-20 transition-colors"
         >
           <Trash2 className="h-3.5 w-3.5" />
-        </button>
+        </Button>
       </div>
 
       {/* Linha 1: descrição + código produto */}

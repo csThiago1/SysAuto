@@ -15,6 +15,8 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollFade } from "@/components/ui/scroll-fade";
 import { formatCurrency } from "@paddock/utils";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 
 const isMoney = (val: unknown): val is string =>
   typeof val === "string" && /^\d+\.\d{2}$/.test(val);
@@ -71,42 +73,37 @@ export default function FaturamentoPage(): React.ReactElement {
     <ErrorBoundary>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="page-title">Relatorio de Faturamento</h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {range.start} a {range.end}
-            </p>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            {(Object.keys(PRESET_LABELS) as Preset[]).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setPreset(p)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors ${
-                  preset === p
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-muted/50 text-muted-foreground border-border hover:border-primary/30"
-                }`}
-              >
-                {PRESET_LABELS[p]}
-              </button>
-            ))}
-            <NativeSelect
-              value={groupBy}
-              onChange={(e) => setGroupBy(e.target.value)}
-              className="w-auto text-xs font-medium"
-              wrapperClassName="w-auto"
-            >
-              {GROUP_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  Agrupar: {opt.label}
-                </option>
+        <PageHeader
+          title="Relatorio de Faturamento"
+          description={`${range.start} a ${range.end}`}
+          actions={
+            <>
+              {(Object.keys(PRESET_LABELS) as Preset[]).map((p) => (
+                <Button
+                  variant={preset === p ? "secondary" : "ghost"}
+                  aria-pressed={preset === p}
+                  key={p}
+                  type="button"
+                  onClick={() => setPreset(p)}
+                >
+                  {PRESET_LABELS[p]}
+                </Button>
               ))}
-            </NativeSelect>
-          </div>
-        </div>
+              <NativeSelect
+                value={groupBy}
+                onChange={(e) => setGroupBy(e.target.value)}
+                className="w-auto text-xs font-medium"
+                wrapperClassName="w-auto"
+              >
+                {GROUP_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    Agrupar: {opt.label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </>
+          }
+        />
 
         {/* Totals */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

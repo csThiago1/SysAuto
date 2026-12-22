@@ -29,6 +29,7 @@ import type { HeatmapDia, EmployeeListItem } from "@paddock/types"
 import { TableSkeleton } from "@/components/ui/table-skeleton"
 import { DateField } from "@/components/ui/date-field"
 import { NativeSelect } from "@/components/ui/native-select"
+import { PageHeader } from "@/components/ui/page-header"
 
 function startOfWeek(d: Date): string {
   const day = d.getDay()
@@ -106,9 +107,9 @@ function TecnicoSearch({
     return (
       <div className="flex items-center justify-between bg-muted/50 border border-border rounded-md px-3 py-2">
         <span className="text-sm text-foreground">{value.nome}</span>
-        <button type="button" onClick={() => onChange(null)} className="text-muted-foreground hover:text-foreground/70">
+        <Button type="button" onClick={() => onChange(null)} variant="ghost" size="icon-sm" aria-label="Limpar técnico" className="text-muted-foreground">
           <X className="h-4 w-4" />
-        </button>
+        </Button>
       </div>
     )
   }
@@ -211,15 +212,11 @@ export default function CapacidadePage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="page-title">Capacidade Técnica</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Disponibilidade e utilização da equipe técnica por categoria.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Capacidade Técnica"
+        description="Disponibilidade e utilização da equipe técnica por categoria."
+      />
 
       {/* Heatmap semanal */}
       {heatmap.length > 0 && <HeatmapWidget dias={heatmap} />}
@@ -271,10 +268,10 @@ export default function CapacidadePage() {
               </div>
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setShowCapForm(false)}>
+              <Button variant="ghost" onClick={() => setShowCapForm(false)}>
                 Cancelar
               </Button>
-              <Button size="sm" onClick={handleCriarCap} disabled={criandoCap}>
+              <Button onClick={handleCriarCap} disabled={criandoCap}>
                 {criandoCap ? "Criando..." : "Criar"}
               </Button>
             </div>
@@ -309,8 +306,8 @@ export default function CapacidadePage() {
                     <TableCell>
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-error-400"
+                        size="icon-sm"
+                        className="text-muted-foreground hover:text-error-400"
                         title="Remover"
                         onClick={async () => {
                           try {
@@ -367,10 +364,10 @@ export default function CapacidadePage() {
               </div>
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setShowBlqForm(false)}>
+              <Button variant="ghost" onClick={() => setShowBlqForm(false)}>
                 Cancelar
               </Button>
-              <Button size="sm" onClick={handleCriarBlq} disabled={criandoBlq}>
+              <Button onClick={handleCriarBlq} disabled={criandoBlq}>
                 {criandoBlq ? "Criando..." : "Criar"}
               </Button>
             </div>
@@ -403,8 +400,8 @@ export default function CapacidadePage() {
                     <TableCell>
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-error-400"
+                        size="icon-sm"
+                        className="text-muted-foreground hover:text-error-400"
                         title="Remover"
                         onClick={async () => {
                           try {

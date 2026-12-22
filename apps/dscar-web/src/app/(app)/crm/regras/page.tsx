@@ -9,7 +9,7 @@
  */
 
 import React, { useState } from "react";
-import { Pencil, Plus, Settings2, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import {
@@ -29,6 +29,7 @@ import {
   type FollowUpRulePayload,
 } from "@/hooks/useFollowups";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header"
 
 const EMPTY: FollowUpRulePayload = {
   name: "",
@@ -72,18 +73,15 @@ function RegrasContent(): React.ReactElement {
 
   return (
     <div className="max-w-4xl space-y-5">
-      <div className="flex flex-wrap items-center gap-y-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <Settings2 className="h-5 w-5 shrink-0 text-muted-foreground" />
-          <h1 className="page-title truncate">Regras de retorno</h1>
-        </div>
-        <div className="ml-auto">
-          <Button size="sm" onClick={() => setEditing("new")}>
+      <PageHeader
+        title="Regras de retorno"
+        actions={
+          <Button onClick={() => setEditing("new")}>
             <Plus className="mr-1.5 h-3.5 w-3.5" />
             Nova regra
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {editing && (
         <RuleForm
@@ -280,10 +278,10 @@ function RuleForm({
         </label>
 
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={handleSave} disabled={busy}>
+          <Button onClick={handleSave} disabled={busy}>
             Salvar
           </Button>
-          <Button size="sm" variant="ghost" onClick={onClose} disabled={busy}>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancelar
           </Button>
         </div>

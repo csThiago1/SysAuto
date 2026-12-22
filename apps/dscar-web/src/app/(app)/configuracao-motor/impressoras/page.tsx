@@ -15,6 +15,8 @@ import {
 } from "@/hooks/useInventory"
 import type { ModeloImpressora } from "@paddock/types"
 import type { ImpressoraEtiqueta } from "@/hooks/useInventory"
+import { PageHeader } from "@/components/ui/page-header"
+import { Button } from "@/components/ui/button"
 
 const MODELOS: { value: ModeloImpressora; label: string }[] = [
   { value: "zebra_gk420", label: "Zebra GK420t" },
@@ -65,22 +67,26 @@ function ImpressoraRow({ impressora }: { impressora: ImpressoraEtiqueta }) {
       </TableCell>
       <TableCell>
         <div className="flex items-center gap-2">
-          <button
+          <Button
             onClick={handleTestar}
             disabled={testar.isPending}
-            className="flex items-center gap-1 text-xs text-info-400 hover:text-info-500 disabled:opacity-50 transition-colors"
+            variant="ghost"
+            size="sm"
+            className="text-info-400 hover:text-info-500"
           >
             <Wifi className="h-3 w-3" />
             Testar
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={handleDelete}
             disabled={deleteMutation.isPending}
-            className="flex items-center gap-1 text-xs text-error-400 hover:text-error-400 disabled:opacity-50 transition-colors"
+            variant="ghost"
+            size="sm"
+            className="text-error-400 hover:text-error-400"
           >
             <Trash2 className="h-3 w-3" />
             Remover
-          </button>
+          </Button>
         </div>
       </TableCell>
     </TableRow>
@@ -113,25 +119,21 @@ export default function ImpressorasPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="page-title">Impressoras de Etiqueta</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {impressoras.length} impressora{impressoras.length !== 1 ? "s" : ""} cadastrada{impressoras.length !== 1 ? "s" : ""}
-            </p>
-          </div>
-        </div>
-
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 text-sm bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-md transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          Nova Impressora
-        </button>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Impressoras de Etiqueta"
+        description={
+          <>
+            {impressoras.length} impressora{impressoras.length !== 1 ? "s" : ""} cadastrada{impressoras.length !== 1 ? "s" : ""}
+          </>
+        }
+        actions={
+          <Button onClick={() => setShowForm(!showForm)}>
+            <Plus className="h-4 w-4" />
+            Nova Impressora
+          </Button>
+        }
+      />
 
       {showForm && (
         <form onSubmit={handleCreate} className="rounded-lg border border-border bg-muted/50 p-4 space-y-4">
@@ -188,20 +190,19 @@ export default function ImpressorasPage() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <button
+            <Button
               type="submit"
               disabled={createMutation.isPending}
-              className="text-sm bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground px-4 py-2 rounded-md transition-colors"
             >
               {createMutation.isPending ? "Salvando..." : "Salvar"}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => setShowForm(false)}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              variant="ghost"
             >
               Cancelar
-            </button>
+            </Button>
           </div>
         </form>
       )}

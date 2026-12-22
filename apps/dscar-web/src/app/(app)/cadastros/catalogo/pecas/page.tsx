@@ -44,6 +44,7 @@ import { apiFetch } from "@/lib/api"
 import type { PecaCanonica } from "@paddock/types"
 import type { PecaCanonicoPayload } from "@/hooks/usePricingCatalog"
 import { NativeSelect } from "@/components/ui/native-select"
+import { PageHeader } from "@/components/ui/page-header"
 
 const TIPO_PECA_LABELS: Record<PecaCanonica["tipo_peca"], string> = {
   genuina: "Genuina",
@@ -165,20 +166,18 @@ export default function PecasCanonicoPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 px-0 py-3 md:p-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="page-title">Pecas Canonicas</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Catalogo de pecas automotivas — base do Motor de Orcamentos. NCM obrigatorio para emissao de NF-e.
-          </p>
-        </div>
-        <Button onClick={openCreate} className="gap-1.5">
-          <Plus className="h-4 w-4" />
-          Nova Peca
-        </Button>
-      </div>
+      <PageHeader
+        title="Pecas Canonicas"
+        description="Catalogo de pecas automotivas — base do Motor de Orcamentos. NCM obrigatorio para emissao de NF-e."
+        actions={
+          <Button onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            Nova Peca
+          </Button>
+        }
+      />
 
       {/* Search + Filter */}
       <div className="flex items-center gap-4">
@@ -210,8 +209,8 @@ export default function PecasCanonicoPage() {
             {search ? "Nenhuma peca encontrada." : "Nenhuma peca cadastrada."}
           </p>
           {!search && (
-            <Button variant="outline" size="sm" onClick={openCreate}>
-              <Plus className="h-3.5 w-3.5 mr-1" />
+            <Button variant="outline" onClick={openCreate}>
+              <Plus className="h-3.5 w-3.5" />
               Cadastrar primeira peca
             </Button>
           )}
@@ -263,8 +262,7 @@ export default function PecasCanonicoPage() {
                     <div className="flex items-center justify-end gap-1">
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
+                        size="icon-sm"
                         onClick={() => openEdit(p)}
                         title="Editar"
                       >
@@ -272,8 +270,7 @@ export default function PecasCanonicoPage() {
                       </Button>
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
+                        size="icon-sm"
                         onClick={() => setDeactivating(p)}
                         title={p.is_active ? "Desativar" : "Reativar"}
                       >

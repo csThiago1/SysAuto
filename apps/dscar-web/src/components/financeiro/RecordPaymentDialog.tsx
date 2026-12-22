@@ -189,13 +189,13 @@ export function RecordPaymentDialog({
           )}
 
           <DialogFooter>
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={() => onOpenChange(false)}
-              className="text-sm text-muted-foreground hover:underline px-3 py-2"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="submit"
               disabled={isPending}

@@ -102,6 +102,7 @@ function BodyTypePicker({ osId, state }: { osId: string; state: EntryChecklistSt
         ))}
       </div>
       <Button
+        type="button"
         disabled={!choice || patch.isPending}
         onClick={() => choice && patch.mutate({ body_type: choice }, { onError: (e) => toastChecklistError(e, "Não deu para salvar a carroceria.") })}
       >
@@ -143,7 +144,7 @@ function CanvasError({ onRetry }: { onRetry: () => void }): ReactElement {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
       <p className="text-sm text-muted-foreground">Não deu para carregar o carro 3D.</p>
-      <Button variant="outline" size="sm" onClick={onRetry}>
+      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
         Tentar de novo
       </Button>
     </div>
@@ -218,7 +219,7 @@ export function ChecklistViewer({ osId, customerName }: { osId: string; customer
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-center">
         <p className="text-sm text-muted-foreground">Não deu para carregar o checklist.</p>
-        <Button variant="outline" onClick={() => void checklist.refetch()}>
+        <Button type="button" variant="outline" onClick={() => void checklist.refetch()}>
           Tentar de novo
         </Button>
       </div>
@@ -363,11 +364,11 @@ export function ChecklistViewer({ osId, customerName }: { osId: string; customer
               <div className="flex-1 overflow-y-auto px-3 pb-3">
                 <TabsContent value="danos" className="space-y-3">
                   {state.customer_type === "insurer" && (
-                    <Button variant="outline" size="sm" className="w-full" disabled={match.isPending} onClick={runMatch}>
+                    <Button type="button" variant="outline" className="w-full" disabled={match.isPending} onClick={runMatch}>
                       {match.isPending ? (
-                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <GitCompareArrows className="mr-1.5 h-3.5 w-3.5" />
+                        <GitCompareArrows className="h-3.5 w-3.5" />
                       )}
                       Cruzar com o orçamento
                     </Button>
@@ -382,7 +383,7 @@ export function ChecklistViewer({ osId, customerName }: { osId: string; customer
                   ) : damagesQuery.isError ? (
                     <div className="space-y-2 py-6 text-center">
                       <p className="text-sm text-muted-foreground">Não deu para carregar os danos.</p>
-                      <Button variant="outline" size="sm" onClick={() => void damagesQuery.refetch()}>
+                      <Button type="button" variant="outline" size="sm" onClick={() => void damagesQuery.refetch()}>
                         Tentar de novo
                       </Button>
                     </div>
@@ -390,7 +391,7 @@ export function ChecklistViewer({ osId, customerName }: { osId: string; customer
                     <DamageList damages={damages} onSelect={(damage) => setEditing({ damage })} />
                   )}
                   {!locked && (
-                    <Button variant="outline" size="sm" className="w-full" onClick={() => setEditing({ panelKey: null, point: null })}>
+                    <Button type="button" variant="outline" className="w-full" onClick={() => setEditing({ panelKey: null, point: null })}>
                       Marcar dano pela lista de peças
                     </Button>
                   )}

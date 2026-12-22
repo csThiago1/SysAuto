@@ -6,6 +6,7 @@ import { FileText, Package, TrendingUp } from "lucide-react";
 import { SummaryCard } from "@/components/financeiro";
 import { useResumoFiscal } from "@/hooks/useFiscal";
 import { formatCurrency } from "@paddock/utils";
+import { PageHeader } from "@/components/ui/page-header";
 
 const MONTHS = [
   { value: 1, label: "Janeiro" },
@@ -39,46 +40,40 @@ export default function ResumoFiscalPage() {
   const cofins = data ? formatCurrency(parseFloat(data.impostos.cofins)) : "—";
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div>
-            <h1 className="page-title">Resumo Fiscal Mensal</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Consolidado de documentos fiscais emitidos no período
-            </p>
-          </div>
-        </div>
-
-        {/* Period selectors */}
-        <div className="flex items-center gap-2">
-          <NativeSelect
-            value={month}
-            onChange={(e) => setMonth(Number(e.target.value))}
-            className="w-auto"
-            wrapperClassName="w-auto"
-          >
-            {MONTHS.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </NativeSelect>
-          <NativeSelect
-            value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
-            className="w-auto"
-            wrapperClassName="w-auto"
-          >
-            {YEARS.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-      </div>
+      <PageHeader
+        title="Resumo Fiscal Mensal"
+        description="Consolidado de documentos fiscais emitidos no período"
+        actions={
+          <>
+            <NativeSelect
+              value={month}
+              onChange={(e) => setMonth(Number(e.target.value))}
+              className="w-auto"
+              wrapperClassName="w-auto"
+            >
+              {MONTHS.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </NativeSelect>
+            <NativeSelect
+              value={year}
+              onChange={(e) => setYear(Number(e.target.value))}
+              className="w-auto"
+              wrapperClassName="w-auto"
+            >
+              {YEARS.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </NativeSelect>
+          </>
+        }
+      />
 
       {/* KPI Cards — NFS-e e NF-e */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

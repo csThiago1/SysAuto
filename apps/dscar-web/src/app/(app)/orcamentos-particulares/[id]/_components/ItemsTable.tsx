@@ -124,12 +124,15 @@ export function ItemsTable({ budgetId, version }: Props) {
                   </TableCell>
                   {isDraft && (
                     <TableCell onClick={(e) => e.stopPropagation()}>
-                      <button
-                        className="text-muted-foreground/50 hover:text-error-400 transition-colors"
+                      <Button
                         onClick={() => setDeleteTarget(item.id)}
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Remover item"
+                        className="text-muted-foreground/50 hover:text-error-400"
                       >
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </Button>
                     </TableCell>
                   )}
                 </TableRow>
@@ -169,10 +172,8 @@ export function ItemsTable({ budgetId, version }: Props) {
       {isDraft && (
         <div>
           <Button
-            size="sm"
             variant="outline"
             onClick={openNew}
-            className="gap-2 border-border text-foreground/70 hover:text-foreground hover:border-white/40"
           >
             <Plus className="h-4 w-4" />
             Adicionar Item

@@ -212,7 +212,6 @@ export function MontarOCModal({ pedido, open, onOpenChange }: MontarOCModalProps
           <Button
             type="button"
             variant="outline"
-            size="sm"
             onClick={handleClose}
             disabled={isSubmitting}
           >
@@ -220,7 +219,6 @@ export function MontarOCModal({ pedido, open, onOpenChange }: MontarOCModalProps
           </Button>
           <Button
             type="button"
-            size="sm"
             onClick={handleSubmit}
             disabled={isSubmitting || !fornecedorNome.trim() || !valorUnitario.trim()}
           >

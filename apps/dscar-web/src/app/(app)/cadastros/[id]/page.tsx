@@ -99,7 +99,7 @@ function CadastroDetailContent({ params }: CadastroDetailPageProps): React.React
         <p className="text-lg font-medium">Cadastro não encontrado</p>
         <Button variant="ghost" className="mt-4" asChild>
           <Link href="/cadastros">
-            <ArrowLeft className="h-4 w-4 mr-1" />
+            <ArrowLeft className="h-4 w-4" />
             Voltar para Cadastros
           </Link>
         </Button>
@@ -113,7 +113,7 @@ function CadastroDetailContent({ params }: CadastroDetailPageProps): React.React
   return (
     <div className="max-w-4xl space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" title="Voltar" asChild>
             <Link href="/cadastros">
@@ -134,7 +134,7 @@ function CadastroDetailContent({ params }: CadastroDetailPageProps): React.React
               </span>
             </div>
             {person.fantasy_name && (
-              <p className="text-sm text-muted-foreground mt-0.5">{person.fantasy_name}</p>
+              <p className="mt-1.5 text-sm text-muted-foreground">{person.fantasy_name}</p>
             )}
             <div className="flex flex-wrap gap-1.5 mt-2">
               {roles.map((role) => (
@@ -152,7 +152,7 @@ function CadastroDetailContent({ params }: CadastroDetailPageProps): React.React
           </div>
         </div>
 
-        <Button variant="outline" onClick={() => setEditOpen(true)} className="gap-2">
+        <Button variant="outline" onClick={() => setEditOpen(true)}>
           <Pencil className="h-4 w-4" />
           Editar
         </Button>

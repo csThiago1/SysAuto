@@ -19,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   ROLE_LABELS,
@@ -64,7 +65,7 @@ function Row({
       href={href as Route}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-2.5 rounded-sm px-3 py-[7px] text-[13px] transition-colors",
+        "flex h-9 items-center gap-2.5 rounded-sm px-3 text-[13px] transition-colors",
         active ? ATIVO : "text-foreground/75 hover:bg-muted/60 hover:text-foreground"
       )}
     >
@@ -100,7 +101,7 @@ function Item({ item, pathname, counts }: { item: NavItem; pathname: string; cou
   }
   return (
     <details open={isGroupActive(pathname, item)}>
-      <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-sm px-3 py-[7px] text-[13px] text-foreground/75 hover:bg-muted/60 hover:text-foreground [&::-webkit-details-marker]:hidden">
+      <summary className="flex h-9 cursor-pointer list-none items-center gap-2.5 rounded-sm px-3 text-[13px] text-foreground/75 hover:bg-muted/60 hover:text-foreground [&::-webkit-details-marker]:hidden">
         <item.icon className="h-4 w-4 shrink-0" aria-hidden />
         <span className="flex-1 truncate">{item.label}</span>
         <ChevronRight className="h-3.5 w-3.5 transition-transform [details[open]>summary>&]:rotate-90" aria-hidden />
@@ -131,7 +132,7 @@ export function Sidebar(): React.ReactElement {
 
   return (
     <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-card md:flex">
-      <div className="space-y-4 border-b border-border px-4 pb-4 pt-4">
+      <div className="space-y-4 border-b border-border p-4">
         <div className="flex gap-4">
           {/* Logo "Parada Obrigatória" (ticket): branca no escuro, preta no claro */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -141,18 +142,18 @@ export function Sidebar(): React.ReactElement {
           <Placar torre ativo={desktop} className="min-w-0 flex-1" />
         </div>
         {podeAbrirOS(role) && (
-          <Link
-            href="/recepcao"
-            className="flex h-9 items-center justify-center gap-1.5 rounded-md bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            <Plus className="h-4 w-4" aria-hidden />
-            Nova OS
-          </Link>
+          <Button asChild className="w-full">
+            <Link href="/recepcao">
+              <Plus className="h-4 w-4" aria-hidden />
+              Nova OS
+            </Link>
+          </Button>
         )}
       </div>
 
-      <nav aria-label="Módulos" className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
-        <AreaSwitcher area={area} areas={areas} className="mb-3 border-b border-border pb-3" />
+      {/* Fora da rolagem do menu: dentro dela, aparecia cortado pela metade. */}
+      <AreaSwitcher area={area} areas={areas} className="border-b border-border px-2 py-3" />
+      <nav aria-label="Módulos" className="flex-1 space-y-0.5 overflow-y-auto p-3">
         {items.map((i) => (
           <Item key={i.id} item={i} pathname={pathname} counts={counts} />
         ))}

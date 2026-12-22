@@ -178,7 +178,7 @@ export default function FichaTecnicaDetalhe() {
 
   if (isLoading) {
     return (
-      <div className="px-0 py-3 md:p-6 max-w-5xl mx-auto">
+      <div className="max-w-5xl mx-auto">
         <TableSkeleton columns={4} rows={6} />
       </div>
     )
@@ -186,9 +186,9 @@ export default function FichaTecnicaDetalhe() {
 
   if (fichas.length === 0) {
     return (
-      <div className="px-0 py-3 md:p-6 max-w-5xl mx-auto">
+      <div className="max-w-5xl mx-auto">
         <Button variant="ghost" size="sm" onClick={() => router.back()} className="mb-4">
-          <ArrowLeft className="h-4 w-4 mr-1" />
+          <ArrowLeft className="h-4 w-4" />
           Voltar
         </Button>
         <div className="py-12 text-center text-sm text-muted-foreground">
@@ -203,21 +203,21 @@ export default function FichaTecnicaDetalhe() {
   const servicoCodigo = primeiraFicha.servico_codigo
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 px-0 py-3 md:p-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
       {/* Header */}
       <div>
         <Button variant="ghost" size="sm" onClick={() => router.back()} className="mb-2 -ml-2">
-          <ArrowLeft className="h-4 w-4 mr-1" />
+          <ArrowLeft className="h-4 w-4" />
           Fichas Técnicas
         </Button>
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
           <div>
             <h1 className="page-title">{servicoNome}</h1>
-            <p className="mt-1 text-xs font-mono text-muted-foreground">{servicoCodigo}</p>
+            <p className="mt-1.5 text-sm font-mono text-muted-foreground">{servicoCodigo}</p>
           </div>
           {fichaAtiva && (
-            <Button onClick={openDialog} size="sm">
-              <Plus className="h-4 w-4 mr-1" />
+            <Button onClick={openDialog}>
+              <Plus className="h-4 w-4" />
               Salvar como nova versão (v{fichaAtiva.versao + 1})
             </Button>
           )}
@@ -471,7 +471,7 @@ export default function FichaTecnicaDetalhe() {
                     })
                   }
                 >
-                  <Plus className="h-3.5 w-3.5 mr-1" />
+                  <Plus className="h-3.5 w-3.5" />
                   Adicionar
                 </Button>
               </div>
@@ -527,8 +527,8 @@ export default function FichaTecnicaDetalhe() {
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon"
-                        className="h-9 w-9 text-muted-foreground hover:text-error-400"
+                        size="icon-sm"
+                        className="text-muted-foreground hover:text-error-400"
                         title="Remover mão de obra"
                         onClick={() => removeMO(idx)}
                       >
@@ -558,7 +558,7 @@ export default function FichaTecnicaDetalhe() {
                     })
                   }
                 >
-                  <Plus className="h-3.5 w-3.5 mr-1" />
+                  <Plus className="h-3.5 w-3.5" />
                   Adicionar
                 </Button>
               </div>
@@ -611,8 +611,8 @@ export default function FichaTecnicaDetalhe() {
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon"
-                        className="h-9 w-9 text-muted-foreground hover:text-error-400"
+                        size="icon-sm"
+                        className="text-muted-foreground hover:text-error-400"
                         title="Remover insumo"
                         onClick={() => removeIns(idx)}
                       >

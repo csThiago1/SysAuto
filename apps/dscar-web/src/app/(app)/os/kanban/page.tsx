@@ -43,58 +43,48 @@ export default function KanbanPage(): React.ReactElement {
   return (
     <ErrorBoundary>
     <div className="flex flex-col h-full gap-4">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-y-2">
-        <PageHeader
-          title="Kanban"
-          description={`${orders.length} ordem${orders.length !== 1 ? "s" : ""} ativa${orders.length !== 1 ? "s" : ""}`}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Toggle: mostrar entregues */}
-          <button
-            type="button"
-            onClick={() => setShowDelivered((v) => !v)}
-            className={cn(
-              "flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
-              showDelivered
-                ? "bg-success-500/10 border-success-500/30 text-success-400"
-                : "bg-muted/30 border-border text-foreground/60 hover:bg-muted/50"
-            )}
-          >
-            <CheckCircle className="h-3.5 w-3.5" />
-            {showDelivered ? "Ocultar Entregues" : "Mostrar Entregues"}
-          </button>
-          {/* Toggle: mostrar canceladas */}
-          <button
-            type="button"
-            onClick={() => setShowCancelled((v) => !v)}
-            className={cn(
-              "flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
-              showCancelled
-                ? "bg-error-500/10 border-error-500/30 text-error-400"
-                : "bg-muted/30 border-border text-foreground/60 hover:bg-muted/50"
-            )}
-          >
-            <XCircle className="h-3.5 w-3.5" />
-            {showCancelled ? "Ocultar Canceladas" : "Mostrar Canceladas"}
-          </button>
-
-          <Button variant="outline" asChild>
-            <Link href="/os">
-              <LayoutList className="h-4 w-4" />
-              Ver Lista
-            </Link>
-          </Button>
-          {podeAbrirOS(session?.role) && (
-            <Button asChild>
-              <Link href="/recepcao">
-                <Plus className="h-4 w-4" />
-                Nova OS
+      <PageHeader
+        title="Kanban"
+        description={`${orders.length} ordem${orders.length !== 1 ? "s" : ""} ativa${orders.length !== 1 ? "s" : ""}`}
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              aria-pressed={showDelivered}
+              onClick={() => setShowDelivered((v) => !v)}
+              className={cn(showDelivered && "border-success-500/40 bg-success-500/10 text-success-400 hover:bg-success-500/15")}
+            >
+              <CheckCircle className="h-4 w-4" />
+              {showDelivered ? "Ocultar Entregues" : "Mostrar Entregues"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              aria-pressed={showCancelled}
+              onClick={() => setShowCancelled((v) => !v)}
+              className={cn(showCancelled && "border-error-500/40 bg-error-500/10 text-error-400 hover:bg-error-500/15")}
+            >
+              <XCircle className="h-4 w-4" />
+              {showCancelled ? "Ocultar Canceladas" : "Mostrar Canceladas"}
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/os">
+                <LayoutList className="h-4 w-4" />
+                Ver Lista
               </Link>
             </Button>
-          )}
-        </div>
-      </div>
+            {podeAbrirOS(session?.role) && (
+              <Button asChild>
+                <Link href="/recepcao">
+                  <Plus className="h-4 w-4" />
+                  Nova OS
+                </Link>
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {/* Error */}
       {isError && (

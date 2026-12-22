@@ -132,17 +132,16 @@ export function TabSalario({ employee }: TabSalarioProps): React.ReactElement {
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => setShowForm(false)}
-              className="text-xs text-muted-foreground hover:underline"
+              variant="ghost"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="submit"
               disabled={create.isPending}
-              size="sm"
             >
               {create.isPending ? "Salvando..." : "Confirmar reajuste"}
             </Button>

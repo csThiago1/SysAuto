@@ -5,6 +5,7 @@ import { useEnquadramentos } from "@/hooks/usePricingProfile"
 import { TableSkeleton } from "@/components/ui/table-skeleton"
 import { Input } from "@/components/ui/input"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
+import { PageHeader } from "@/components/ui/page-header"
 
 export default function EnquadramentosPage() {
   const [search, setSearch] = useState("")
@@ -14,14 +15,11 @@ export default function EnquadramentosPage() {
   )
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-4">
-      <div>
-        <h1 className="page-title">Enquadramentos Veiculares</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Mapeamento de marca/modelo para segmento, tamanho e tipo de pintura
-          padrão.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Enquadramentos Veiculares"
+        description="Mapeamento de marca/modelo para segmento, tamanho e tipo de pintura padrão."
+      />
 
       <Input
         type="text"

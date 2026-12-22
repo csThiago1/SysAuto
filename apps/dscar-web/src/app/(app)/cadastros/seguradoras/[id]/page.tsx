@@ -3,7 +3,7 @@
 import React, { use, useState } from "react"
 import Link from "next/link"
 import type { Route } from "next"
-import { ArrowLeft, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -22,6 +22,7 @@ import {
 import { usePermission } from "@/hooks/usePermission"
 import type { InsurerTenantProfile } from "@paddock/types"
 import { formatCNPJ, formatPhone, onlyDigits } from "@paddock/utils"
+import { PageHeader } from "@/components/ui/page-header"
 
 interface Props {
   params: Promise<{ id: string }>
@@ -55,19 +56,11 @@ export default function InsurerDetailPage({ params }: Props) {
   return (
     <div className="max-w-3xl space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" title="Voltar" asChild>
-          <Link href="/cadastros/seguradoras">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-        </Button>
-        <div>
-          <h1 className="page-title">{insurer.name}</h1>
-          {insurer.trade_name && (
-            <p className="text-sm text-muted-foreground">{insurer.trade_name}</p>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={insurer.name}
+        description={insurer.trade_name}
+        backHref="/cadastros/seguradoras"
+      />
 
       {/* Tabs */}
       <div className="flex gap-1 border-b border-border">
@@ -282,7 +275,7 @@ function TomadorPanel({ insurerId }: { insurerId: string }) {
                   onClick={() => handleCreate(t.cnpj)}
                 >
                   {create.isPending && create.variables === t.cnpj && (
-                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   )}
                   Criar tomador (busca na Receita)
                 </Button>

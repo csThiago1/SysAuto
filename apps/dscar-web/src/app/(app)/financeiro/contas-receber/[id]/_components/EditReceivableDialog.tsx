@@ -12,6 +12,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import type { ReceivableDocument, UpdateReceivablePayload } from "@/hooks/useFinanceiro";
+import { Button } from "@/components/ui/button";
 
 interface EditReceivableDialogProps {
   doc: ReceivableDocument;
@@ -131,20 +132,19 @@ export function EditReceivableDialog({
           )}
 
           <DialogFooter>
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={() => onOpenChange(false)}
-              className="px-3 py-2 text-sm text-muted-foreground hover:underline"
             >
               Voltar
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={isPending || invalid}
-              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
             >
               {isPending ? "Salvando..." : "Salvar"}
-            </button>
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

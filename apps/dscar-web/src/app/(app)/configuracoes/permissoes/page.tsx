@@ -188,9 +188,9 @@ export default function PermissoesPage() {
         actions={
           <Button onClick={handleSave} disabled={!hasChanges || saving}>
             {saving ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Save className="h-4 w-4 mr-2" />
+              <Save className="h-4 w-4" />
             )}
             Salvar
           </Button>

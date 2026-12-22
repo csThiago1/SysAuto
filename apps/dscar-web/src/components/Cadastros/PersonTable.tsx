@@ -131,8 +131,7 @@ export function PersonTable({ persons, onEdit, isLoading = false }: PersonTableP
                 <TableCell>
                   <Button
                     variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0"
+                    size="icon-sm"
                     onClick={() => onEdit(p)}
                     title="Editar"
                   >

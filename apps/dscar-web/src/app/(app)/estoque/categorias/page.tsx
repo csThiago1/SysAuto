@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/ui/page-header"
 import { useState, useCallback, type KeyboardEvent } from "react"
 import { Plus, Pencil, Trash2, Check, X } from "lucide-react"
 import { toast } from "sonner"
@@ -151,13 +152,13 @@ function TiposPecaTab() {
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => setShowForm(false)}
-              className="rounded-md border border-border px-3 py-1.5 text-sm text-foreground/60 hover:text-foreground transition-colors"
+              variant="outline"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="button"
               onClick={handleCreate}
@@ -236,21 +237,27 @@ function TiposPecaTab() {
                     </TableCell>
                     <TableCell className="py-2 text-right">
                       <div className="flex justify-end gap-1">
-                        <button
+                        <Button
                           type="button"
                           onClick={saveEdit}
                           disabled={updateMut.isPending}
-                          className="p-1.5 rounded text-success-400 hover:bg-success-500/10 transition-colors"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Salvar"
+                          className="text-success-400 hover:bg-success-500/10 hover:text-success-400"
                         >
                           <Check className="h-4 w-4" />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="p-1.5 rounded text-muted-foreground hover:text-foreground/60 transition-colors"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Cancelar edição"
+                          className="text-muted-foreground"
                         >
                           <X className="h-4 w-4" />
-                        </button>
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -270,20 +277,26 @@ function TiposPecaTab() {
                     </TableCell>
                     <TableCell className="py-2.5 text-right">
                       <div className="flex justify-end gap-1">
-                        <button
+                        <Button
                           type="button"
                           onClick={() => startEdit(item)}
-                          className="p-1.5 rounded text-muted-foreground hover:text-foreground/60 transition-colors"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Editar"
+                          className="text-muted-foreground"
                         >
                           <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
                           onClick={() => handleDelete(item.id)}
-                          className="p-1.5 rounded text-muted-foreground hover:text-error-400 transition-colors"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Excluir"
+                          className="text-muted-foreground hover:text-error-400"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -475,13 +488,13 @@ function CategoriaTab<T extends CategoriaProduto | CategoriaInsumo>({
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => setShowForm(false)}
-              className="rounded-md border border-border px-3 py-1.5 text-sm text-foreground/60 hover:text-foreground transition-colors"
+              variant="outline"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="button"
               onClick={handleCreate}
@@ -580,21 +593,27 @@ function CategoriaTab<T extends CategoriaProduto | CategoriaInsumo>({
                     </TableCell>
                     <TableCell className="py-2 text-right">
                       <div className="flex justify-end gap-1">
-                        <button
+                        <Button
                           type="button"
                           onClick={saveEdit}
                           disabled={updatePending}
-                          className="p-1.5 rounded text-success-400 hover:bg-success-500/10 transition-colors"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Salvar"
+                          className="text-success-400 hover:bg-success-500/10 hover:text-success-400"
                         >
                           <Check className="h-4 w-4" />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="p-1.5 rounded text-muted-foreground hover:text-foreground/60 transition-colors"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Cancelar edição"
+                          className="text-muted-foreground"
                         >
                           <X className="h-4 w-4" />
-                        </button>
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -617,20 +636,26 @@ function CategoriaTab<T extends CategoriaProduto | CategoriaInsumo>({
                     </TableCell>
                     <TableCell className="py-2.5 text-right">
                       <div className="flex justify-end gap-1">
-                        <button
+                        <Button
                           type="button"
                           onClick={() => startEdit(item)}
-                          className="p-1.5 rounded text-muted-foreground hover:text-foreground/60 transition-colors"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Editar"
+                          className="text-muted-foreground"
                         >
                           <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
                           onClick={() => handleDelete(item.id)}
-                          className="p-1.5 rounded text-muted-foreground hover:text-error-400 transition-colors"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Excluir"
+                          className="text-muted-foreground hover:text-error-400"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -760,18 +785,11 @@ function CategoriaInsumoTab() {
 
 export default function CategoriasPage() {
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="page-title">
-            Categorias e Tipos
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Tipos de peça, categorias de produto e categorias de insumo
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Categorias e Tipos"
+        description="Tipos de peça, categorias de produto e categorias de insumo"
+      />
 
       <Tabs variant="underline" defaultValue="tipos" className="space-y-6">
         <TabsList>

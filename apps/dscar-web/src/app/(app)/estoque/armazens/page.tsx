@@ -1,5 +1,6 @@
 "use client"
 
+import { PageHeader } from "@/components/ui/page-header"
 import { useState } from "react"
 import { Plus } from "lucide-react"
 import Link from "next/link"
@@ -55,26 +56,17 @@ export default function ArmazensPage() {
   }
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="page-title">Armazéns</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {armazens.length} armazé{armazens.length !== 1 ? "ns" : "m"}
-            </p>
-          </div>
-        </div>
-
-        <Button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-        >
-          <Plus className="h-4 w-4" />
-          Novo Armazém
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Armazéns"
+        description={`${armazens.length} armazé${armazens.length !== 1 ? "ns" : "m"}`}
+        actions={
+          <Button type="button" onClick={() => setShowForm((v) => !v)}>
+            <Plus className="h-4 w-4" />
+            Novo Armazém
+          </Button>
+        }
+      />
 
       {/* Inline create form */}
       {showForm && (
@@ -110,13 +102,13 @@ export default function ArmazensPage() {
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => setShowForm(false)}
-              className="rounded-md border border-border px-3 py-1.5 text-sm text-foreground/60 hover:text-foreground transition-colors"
+              variant="outline"
             >
               Cancelar
-            </button>
+            </Button>
             <Button
               type="button"
               onClick={handleCreate}

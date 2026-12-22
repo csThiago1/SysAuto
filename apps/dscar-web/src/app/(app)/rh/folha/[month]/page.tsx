@@ -7,14 +7,14 @@
  */
 
 import React from "react";
-import Link from "next/link";
-import type { Route } from "next";
-import { ChevronLeft, Lock, AlertTriangle } from "lucide-react";
+import { Lock, AlertTriangle } from "lucide-react";
 import { usePayslips, useClosePayslip } from "@/hooks";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Skeleton } from "@/components/ui";
 import type { Payslip } from "@paddock/types";
 import { Table, TableHeader, TableBody, TableFooter, TableRow, TableHead, TableCell } from "@/components/ui/table"
+import { PageHeader } from "@/components/ui/page-header"
+import { Button } from "@/components/ui/button"
 
 const fmt = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -51,13 +51,14 @@ function PayslipRow({ payslip }: { payslip: Payslip }): React.ReactElement {
             Fechado
           </span>
         ) : (
-          <button
+          <Button
             onClick={() => close.mutate(payslip.id)}
             disabled={close.isPending}
-            className="text-xs text-muted-foreground hover:text-foreground hover:underline disabled:opacity-50"
+            variant="ghost"
+            size="sm"
           >
             Fechar
-          </button>
+          </Button>
         )}
       </TableCell>
     </TableRow>
@@ -107,71 +108,56 @@ export default function FolhaMonthPage({
   return (
     <ErrorBoundary>
       <div className="space-y-5">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Link
-            href={"/rh/folha" as Route}
-            className="flex items-center gap-1 hover:text-primary"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Folha de Pagamento
-          </Link>
-          <span>/</span>
-          <span className="text-foreground capitalize">{monthDisplay}</span>
-        </div>
-
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="page-title">
-              {monthDisplay}
-            </h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              {closedCount}/{payslips.length} contracheques fechados
-            </p>
-          </div>
-
-          {!allClosed && payslips.length > 0 && (
-            <div className="flex items-center gap-2">
-              {confirmClose ? (
-                <>
-                  <span className="flex items-center gap-1 text-sm text-warning-400">
-                    <AlertTriangle className="h-4 w-4" />
-                    Fechar folha é irreversível.
-                  </span>
-                  <button
-                    onClick={() => setConfirmClose(false)}
-                    className="text-xs text-muted-foreground hover:underline"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    onClick={handleCloseAll}
-                    disabled={closeAll.isPending}
-                    className="rounded-md bg-error-600 px-4 py-2 text-sm font-medium text-foreground hover:bg-error-700 disabled:opacity-50"
-                  >
-                    {closeAll.isPending ? "Fechando..." : "Confirmar fechamento"}
-                  </button>
-                </>
-              ) : (
-                <button
-                  onClick={() => setConfirmClose(true)}
-                  className="flex items-center gap-1.5 rounded-md border border-border px-4 py-2 text-sm text-foreground/70 hover:bg-muted/30"
-                >
-                  <Lock className="h-4 w-4" />
-                  Fechar Folha
-                </button>
+        <PageHeader
+          title={monthDisplay}
+          backHref="/rh/folha"
+          description={`${closedCount}/${payslips.length} contracheques fechados`}
+          actions={
+            <>
+              {!allClosed && payslips.length > 0 && (
+                <div className="flex items-center gap-2">
+                  {confirmClose ? (
+                    <>
+                      <span className="flex items-center gap-1 text-sm text-warning-400">
+                        <AlertTriangle className="h-4 w-4" />
+                        Fechar folha é irreversível.
+                      </span>
+                      <Button
+                        onClick={() => setConfirmClose(false)}
+                        variant="ghost"
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        onClick={handleCloseAll}
+                        disabled={closeAll.isPending}
+                        variant="destructive"
+                      >
+                        {closeAll.isPending ? "Fechando..." : "Confirmar fechamento"}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      onClick={() => setConfirmClose(true)}
+                      variant="outline"
+                    >
+                      <Lock className="h-4 w-4" />
+                      Fechar Folha
+                    </Button>
+                  )}
+                </div>
               )}
-            </div>
-          )}
 
-          {allClosed && (
-            <span className="flex items-center gap-1.5 text-sm font-medium text-success-400">
-              <Lock className="h-4 w-4" />
-              Folha fechada
-            </span>
-          )}
-        </div>
+              {allClosed && (
+                <span className="flex items-center gap-1.5 text-sm font-medium text-success-400">
+                  <Lock className="h-4 w-4" />
+                  Folha fechada
+                </span>
+              )}
+            </>
+          }
+        />
 
         {/* Summary cards */}
         {!isLoading && payslips.length > 0 && (

@@ -212,7 +212,7 @@ export default function ContagemDetailPage({
 
   if (isLoading || !contagem) {
     return (
-      <div className="px-0 py-3 md:p-6 text-muted-foreground text-sm">Carregando contagem...</div>
+      <div className="text-muted-foreground text-sm">Carregando contagem...</div>
     )
   }
 
@@ -222,7 +222,7 @@ export default function ContagemDetailPage({
     contagem.status === "aberta" || contagem.status === "em_andamento"
 
   return (
-    <div className="px-0 py-3 md:p-6 space-y-6">
+    <div className="space-y-6">
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Link
@@ -243,7 +243,7 @@ export default function ContagemDetailPage({
       </nav>
 
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="flex items-center gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -261,7 +261,7 @@ export default function ContagemDetailPage({
                 {statusBadge.label}
               </span>
             </div>
-            <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
+            <div className="mt-1.5 flex items-center gap-4 text-sm text-muted-foreground">
               <span>Aberta em {formatDateTime(contagem.data_abertura)}</span>
               {contagem.data_fechamento && (
                 <span>Fechada em {formatDateTime(contagem.data_fechamento)}</span>
@@ -351,22 +351,22 @@ export default function ContagemDetailPage({
       {/* Footer actions */}
       {editable && (
         <div className="flex items-center justify-end gap-3 pt-2">
-          <button
+          <Button
             type="button"
             onClick={() => setConfirmCancelar(true)}
-            className="rounded-md border border-border px-4 py-2 text-sm text-foreground/60 hover:text-foreground hover:border-border transition-colors"
+            variant="outline"
           >
             Cancelar Contagem
-          </button>
+          </Button>
           {canManage && (
-            <button
+            <Button
               type="button"
               onClick={() => setConfirmFinalizar(true)}
               disabled={finalizarMut.isPending}
-              className="rounded-md bg-success-600 px-4 py-2 text-sm font-medium text-foreground hover:bg-success-700 disabled:opacity-50 transition-colors"
+              variant="success"
             >
               {finalizarMut.isPending ? "Finalizando..." : "Finalizar Contagem"}
-            </button>
+            </Button>
           )}
         </div>
       )}
