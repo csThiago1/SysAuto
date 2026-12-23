@@ -20,6 +20,8 @@ const ABSENT: Record<BodyType, PanelKey[]> = {
   pickup: ["porta_tras_e", "porta_tras_d", "porta_lateral_corredica"],
   van: ["cacamba", "porta_tras_e", "porta_tras_d"],
 };
+/** Picape cabine dupla: tem as portas traseiras que a carroceria "pickup" não tem. */
+const DOUBLE_CAB = ["ranger"];
 
 const placeholders = CAR_MODELS.filter((m) => m.license === "PLACEHOLDER");
 const realModels = CAR_MODELS.filter((m) => m.license !== "PLACEHOLDER");
@@ -132,6 +134,11 @@ const EMBLEM_SPOTS: Record<string, EmblemSpot[]> = {
   ],
   tracker: [{ name: "letreiro TRACKER na tampa", box: [[0.3, 0.5], [0.745, 0.785], [-2.2, -1.9]], axis: 2, sign: -1 }],
   saveiro: [{ name: "letreiro ROBUST na tampa", box: [[-0.1, 0.1], [0.73, 0.77], [-2.3, -2.1]], axis: 2, sign: -1 }],
+  ranger: [
+    { name: "nome RANGER na tampa", box: [[-0.1, 0.1], [0.79, 0.83], [-2.7, -2.4]], axis: 2, sign: -1 },
+    hub("oval roda tras. esq.", [0.85, 0.9], 0.3905, -1.4144, 0.012),
+    hub("oval roda tras. dir.", [-0.9, -0.85], 0.3905, -1.4144, 0.012),
+  ],
   ducato: [{ name: "logo Fiat na porta traseira", box: [[0.385, 0.445], [1.19, 1.25], [-2.45, -2.35]], axis: 2, sign: -1 }],
 };
 
@@ -163,7 +170,8 @@ describe("modelos 3D (todos)", () => {
     const regions = loadRegions(entry.regionsFile);
 
     it("cobre as peças que a carroceria tem, e só elas", () => {
-      const expected = PANEL_KEYS.filter((k) => !ABSENT[entry.bodyType].includes(k));
+      const absent = ABSENT[entry.bodyType].filter((k) => !(DOUBLE_CAB.includes(entry.key) && k.startsWith("porta_tras")));
+      const expected = PANEL_KEYS.filter((k) => !absent.includes(k));
       expect(Object.keys(regions.panels).sort()).toEqual([...expected].sort());
       expect(regions.model).toBe(entry.key);
     });
@@ -227,7 +235,7 @@ describe.each(placeholders)("provisório $key", (entry) => {
 
 describe("modelos definitivos", () => {
   it("catálogo: os reais antes dos provisórios", () => {
-    expect(realModels.map((m) => m.key)).toEqual(["polo", "virtus", "onix", "spark_euv", "tcross", "tracker", "saveiro", "ducato"]);
+    expect(realModels.map((m) => m.key)).toEqual(["polo", "virtus", "onix", "spark_euv", "tcross", "tracker", "saveiro", "ranger", "ducato"]);
     expect(CAR_MODELS.slice(0, realModels.length)).toEqual(realModels);
     for (const m of realModels) {
       expect(m.file).toBe(`${m.key}.glb`);
@@ -263,7 +271,9 @@ describe("modelos definitivos", () => {
     expect(key(null, null, "suv", true)).toBe("tcross");
     expect(key(null, null, "suv", false)).toBe("placeholder_suv");
     expect(key(null, null, "pickup", true)).toBe("saveiro");
-    expect(key(null, null, "pickup", false)).toBe("placeholder_pickup");
+    expect(key(null, null, "pickup", false)).toBe("ranger");
+    expect(key("toyota", "hilux", "pickup", true)).toBe("ranger");
+    expect(key("volkswagen", "saveiro", "pickup", true)).toBe("saveiro");
     expect(key(null, null, "van", false)).toBe("ducato");
   });
 

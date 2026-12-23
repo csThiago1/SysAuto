@@ -33,7 +33,8 @@ function hubCap(x, y, z, r) {
 
 /**
  * Caixa [[x0,x1],[y0,y1],[z0,z1]] e pontos no espaço já normalizado (metros, frente +z, esquerda +x).
- * dropParts: peça solta inteira dentro da caixa sai. cuts: triângulos da malha com centro na caixa saem.
+ * dropParts: peça solta inteira dentro da caixa sai. cuts: triângulos da malha (e do material, se dado) com centro
+ * na caixa saem.
  * patches: polígono convexo (anti-horário visto de fora) com o material de origem, para tampar o furo de um corte.
  */
 const MODELS = {
@@ -212,6 +213,41 @@ const MODELS = {
     glass: ["Windows", "D_windows", "Roof_glass"],
     simplifyError: 0.0001,
   },
+  ranger: {
+    src: "ranger.glb",
+    scale: 1,
+    turn: false,
+    dropNodes: /^$/,
+    dropMaterials: /^(interior|Material__29)$/, // Material__29 = fundo azul dos dois ovais Ford
+    dropParts: [],
+    cuts: [
+      { mesh: /^Object_/, material: "chrome", box: [[-0.13, 0.13], [0.9, 1.02], [2.6, 2.66]] }, // aro e letra do oval dianteiro
+      { mesh: /^Object_/, material: "chrome", box: [[-0.13, 0.13], [0.98, 1.095], [-2.6, -2.56]] }, // idem, traseiro
+      { mesh: /^Object_/, material: "black", box: [[-0.14, 0.14], [0.97, 1.105], [-2.59, -2.54]] }, // base preta do oval traseiro
+      { mesh: /^Object_/, material: "black", box: [[-0.67, -0.45], [1.1, 1.135], [-2.56, -2.51]] }, // emblema SPORT
+      // letreiro TURBO da saída de ar dos para-lamas
+      { mesh: /^Object_/, material: "chrome", box: [[0.87, 0.9], [1.005, 1.035], [1.17, 1.26]] },
+      { mesh: /^Object_/, material: "chrome", box: [[-0.9, -0.87], [1.005, 1.035], [1.17, 1.26]] },
+      // oval cromado no miolo das rodas (as da frente vêm esterçadas ~16° à esquerda)
+      { mesh: /^Object_/, material: "chrome", box: [[0.86, 0.89], [0.376, 0.405], [1.685, 1.745]] },
+      { mesh: /^Object_/, material: "chrome", box: [[-0.89, -0.86], [0.376, 0.405], [1.735, 1.795]] },
+      { mesh: /^Object_/, material: "chrome", box: [[0.87, 0.89], [0.376, 0.405], [-1.445, -1.385]] },
+      { mesh: /^Object_/, material: "chrome", box: [[-0.895, -0.87], [0.376, 0.405], [-1.445, -1.385]] },
+    ],
+    // RANGER vem em baixo-relevo (até 7 mm) na lataria da tampa: uma chapa da mesma pintura, 2 mm à frente
+    // da superfície (reta na altura, abaulada na largura), cobre a faixa
+    patches: Array.from({ length: 20 }, (_, i) => {
+      const z = (x, top) => -(2.402 + (top ? 0.124 - 0.065 * x * x : 0.14 - 0.077 * x * x));
+      const [x0, x1] = [-0.58 + i * 0.058, -0.58 + (i + 1) * 0.058];
+      return {
+        material: "carpaint",
+        points: [[x0, 0.75, z(x0, false)], [x0, 0.87, z(x0, true)], [x1, 0.87, z(x1, true)], [x1, 0.75, z(x1, false)]],
+      };
+    }),
+    paint: ["carpaint"],
+    glass: ["windows_glass"],
+    simplifyError: 0.0002,
+  },
 };
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -299,7 +335,10 @@ function dropParts(doc, boxes, cuts, toNorm) {
       }
     }
     const drop = new Set([...comps].filter(([, c]) => boxes.some((b) => within(b, c.min, c.max))).map(([r]) => r));
-    const myCuts = cuts.filter((c) => c.mesh.test(node.getName())).map((c) => c.box);
+    const matName = prim.getMaterial()?.getName();
+    const myCuts = cuts
+      .filter((c) => c.mesh.test(node.getName()) && (!c.material || c.material === matName))
+      .map((c) => c.box);
     const cut = (t) => {
       if (myCuts.length === 0) return false;
       const c = [0, 1, 2].map((d) => [0, 1, 2].reduce((sum, k) => sum + toNorm(points[idx[t + k]])[d], 0) / 3);
@@ -383,7 +422,11 @@ async function prepare(key, cfg) {
 
   for (const m of root.listMaterials()) {
     m.setExtension("KHR_materials_transmission", null);
-    if (cfg.glass.includes(m.getName())) m.setBaseColorFactor([0.02, 0.025, 0.03, 0.88]);
+    // vidro da Ranger vem metálico e com textura translúcida: refletia o estúdio e mostrava o carro oco
+    if (cfg.glass.includes(m.getName())) {
+      m.setBaseColorFactor([0.02, 0.025, 0.03, 0.88]).setBaseColorTexture(null);
+      m.setMetallicFactor(0).setMetallicRoughnessTexture(null);
+    }
   }
   const names = new Set(root.listMaterials().map((m) => m.getName()));
   for (const n of [...cfg.paint, ...cfg.glass]) if (!names.has(n)) throw new Error(`${key}: material ${n} não existe`);

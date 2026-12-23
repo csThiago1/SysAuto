@@ -58,13 +58,16 @@ export function regionsFor(key, m, paintMaterials) {
   pair(p, "porta_diant", [box(side, [m.doorBottom, top], m.doors.front)]);
   pair(p, "soleira", [box(side, [0.05, m.doorBottom], [archR + 2 * (wheel.r + PAD), archF - 2 * (wheel.r + PAD)])]);
   if (m.bed) {
-    // picape: atrás da porta, o resto da cabine e a lateral da caçamba (só a casca; por dentro é caçamba)
+    // picape: atrás da última porta, o resto da cabine e a lateral da caçamba (só a casca; por dentro é caçamba)
     const bedSide = [hw - 0.12, hw + 0.08];
+    if (m.doors.rear) pair(p, "porta_tras", [box(side, [m.doorBottom, top], m.doors.rear)]); // cabine dupla
     pair(p, "lateral_tras", [
-      box(side, [0.05, top], [m.bed.z[1], m.doors.front[0]]),
+      box(side, [0.05, top], [m.bed.z[1], (m.doors.rear ?? m.doors.front)[0]]),
       box(bedSide, [0.05, m.bed.top + 0.04], [zR - 0.06, m.bed.z[1]]),
     ]);
     p.cacamba = [box([-bedSide[0], bedSide[0]], [m.bed.floor - 0.03, m.bed.top + 0.04], m.bed.z)];
+    // parede da cabine virada para a caçamba, abaixo do piso dela (pintura que só se vê pelo vão)
+    if (m.bed.wall) p.cacamba.push(box([-side[0], side[0]], m.bed.wall.y, m.bed.wall.z));
   } else if (m.slide) {
     // van: a corrediça é só do lado direito (-x); à esquerda a lateral vai até a porta da frente
     p.lateral_tras_e = [box(side, [0.05, top], [zR - 0.06, m.doors.front[0]])];
@@ -109,7 +112,7 @@ export function regionsFor(key, m, paintMaterials) {
  * bumperF/bumperR: topo dos para-choques; hoodX: meia largura do capô; cowl: quanto o capô sobe acima
  * da base do para-brisa; windshield/rearGlass: meia largura e [z, y] da base e do topo; lid: tampa
  * traseira (meia largura, y, z); roofZ: z do teto; headlight/taillight/mirror: listas de caixas do lado
- * esquerdo; grille: caixas da grade. Picape: bed (z, piso e borda da caçamba), sem doors.rear. Van: slide (z da
+ * esquerdo; grille: caixas da grade. Picape: bed (z, piso e borda da caçamba); doors.rear só na cabine dupla. Van: slide (z da
  * corrediça, lado direito), sem doors.rear.
  */
 export const LANDMARKS = {
@@ -301,6 +304,31 @@ export const LANDMARKS = {
       [[-0.42, 0.42], [0.62, 0.78], [2.05, 2.24]],
       [[-0.35, 0.35], [0.28, 0.4], [2.1, 2.24]],
     ],
+  },
+  // cabine dupla; as rodas da frente vêm esterçadas, daí a faixa x larga do pneu
+  ranger: {
+    hw: 0.93,
+    roof: 1.746,
+    roofBand: 0.13,
+    zF: 2.648,
+    zR: -2.648,
+    sideDepth: 0.32,
+    wheel: { r: 0.39, x: [0.6, 0.99], front: 1.742, rear: -1.414 },
+    doorBottom: 0.48,
+    doors: { front: [0.05, 1.1], rear: [-0.8, 0.05] },
+    bed: { z: [-2.44, -0.9], floor: 0.72, top: 1.24, wall: { y: [0.38, 0.72], z: [-0.92, -0.8] } },
+    bumperF: 0.78,
+    bumperR: 0.66,
+    hoodX: 0.72,
+    cowl: 0.12,
+    windshield: { x: 0.72, base: [1.425, 1.195], top: [0.576, 1.665] },
+    rearGlass: { x: 0.62, base: [-0.945, 1.31], top: [-0.898, 1.652] },
+    lid: { x: 0.7, y: [0.7, 1.27], z: [-2.6, -2.44] },
+    roofZ: [-0.91, 0.59],
+    headlight: [[[0.44, 0.81], [0.806, 1.1], [2.17, 2.525]]],
+    taillight: [[[0.72, 0.852], [0.85, 1.245], [-2.558, -2.346]]],
+    mirror: [[[0.84, 1.072], [1.23, 1.405], [0.797, 0.956]]],
+    grille: [[[-0.6, 0.6], [0.82, 1.1], [2.45, 2.65]]],
   },
   // furgão sem vidro traseiro: a caixa do vidro fica na metade de cima das portas de trás
   ducato: {
