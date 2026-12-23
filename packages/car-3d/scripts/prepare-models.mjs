@@ -187,6 +187,31 @@ const MODELS = {
     glass: ["glass"],
     simplifyError: 0.0001,
   },
+  tracker: {
+    src: "tracker.glb",
+    scale: 100,
+    turn: false,
+    dropNodes: /^$/,
+    // nós sem nome útil: interior (Dash, Seat, Door, Roof, Red, ...), placas (Plate1) e gravatas (Black_Normal)
+    dropMaterials:
+      /^(Dash_|Seats?_|Door_|Roof_(N_|color|Fabric)|Red_|Display_|Floor_|black_Screen|SW_Stitch|belt|Plate1|Black_Normal|METN_Normal|Chrome_Normal_2)/,
+    dropParts: [
+      [[-0.12, 0.12], [0.78, 0.88], [2.0, 2.2]], // contorno da gravata dianteira
+      [[0.2, 0.42], [0.65, 0.75], [1.9, 2.2]], // emblema RS da grade
+      [[-0.12, 0.12], [1.03, 1.13], [-2.2, -1.9]], // contorno da gravata traseira
+      [[-0.7, -0.5], [0.96, 1.05], [-2.2, -1.8]], // emblema RS da tampa
+      [[0.16, 0.62], [0.72, 0.81], [-2.2, -1.9]], // letreiro TRACKER 335T
+      [[-0.62, -0.34], [0.72, 0.82], [-2.2, -1.9]], // letreiro do fabricante
+      // contorno cromado da gravata no miolo das 4 rodas
+      [[0.8, 0.9], [0.305, 0.338], [1.235, 1.291]],
+      [[-0.9, -0.8], [0.305, 0.338], [1.235, 1.291]],
+      [[0.8, 0.9], [0.305, 0.338], [-1.335, -1.279]],
+      [[-0.9, -0.8], [0.305, 0.338], [-1.335, -1.279]],
+    ],
+    paint: ["CarPaint"],
+    glass: ["Windows", "D_windows", "Roof_glass"],
+    simplifyError: 0.0001,
+  },
 };
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -330,6 +355,12 @@ async function prepare(key, cfg) {
   const root = doc.getRoot();
   const scene = root.listScenes()[0];
   for (const node of root.listNodes()) if (cfg.dropNodes.test(node.getName())) node.dispose();
+  // modelos sem nome nos nós (Tracker): interior, placas e emblemas saem pelo material
+  if (cfg.dropMaterials) {
+    for (const mesh of root.listMeshes()) {
+      for (const prim of mesh.listPrimitives()) if (cfg.dropMaterials.test(prim.getMaterial()?.getName() ?? "")) prim.dispose();
+    }
+  }
 
   // normalização: escala, meia-volta em y quando a frente vem em -z, chão em 0, centro em x/z
   const b = sceneBounds(doc);

@@ -244,6 +244,36 @@ export const LANDMARKS = {
       [[-0.6, 0.6], [0.25, 0.6], [1.9, 2.11]],
     ],
   },
+  tracker: {
+    hw: 0.893,
+    roof: 1.58,
+    roofBand: 0.13,
+    zF: 2.159,
+    zR: -2.159,
+    sideDepth: 0.32,
+    wheel: { r: 0.322, x: [0.66, 0.872], front: 1.263, rear: -1.307 },
+    doorBottom: 0.3,
+    doors: { front: [-0.26, 0.825], rear: [-1.245, -0.26] },
+    bumperF: 0.74,
+    bumperR: 0.7,
+    hoodX: 0.68,
+    cowl: 0.12,
+    windshield: { x: 0.708, base: [1.152, 1.031], top: [0.25, 1.481] },
+    rearGlass: { x: 0.604, base: [-2.012, 1.151], top: [-1.65, 1.432] },
+    lid: { x: 0.665, y: [0.706, 1.523], z: [-2.089, -1.553] },
+    roofZ: [-1.55, 0.3],
+    headlight: [[[0.4, 0.85], [0.742, 0.909], [1.552, 2.0]]],
+    // lanterna na lataria e o pedaço dela na tampa
+    taillight: [
+      [[0.56, 0.82], [1.03, 1.2], [-1.94, -1.6]],
+      [[0.3, 0.65], [1.034, 1.183], [-2.01, -1.865]],
+    ],
+    mirror: [[[0.808, 1.045], [1.123, 1.23], [0.535, 0.724]]],
+    grille: [
+      [[-0.4, 0.4], [0.78, 0.88], [1.95, 2.16]],
+      [[-0.62, 0.62], [0.42, 0.78], [1.9, 2.16]],
+    ],
+  },
   // o modelo fica 1,1 cm para a direita do centro (retrovisor esquerdo mais saliente); as medidas são a média
   saveiro: {
     hw: 0.845,

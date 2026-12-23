@@ -130,6 +130,7 @@ const EMBLEM_SPOTS: Record<string, EmblemSpot[]> = {
     hub("tampa roda tras. esq.", [0.8, 0.86], 0.3336, -1.3751, 0.02),
     hub("tampa roda tras. dir.", [-0.86, -0.8], 0.3336, -1.3751, 0.02),
   ],
+  tracker: [{ name: "letreiro TRACKER na tampa", box: [[0.3, 0.5], [0.745, 0.785], [-2.2, -1.9]], axis: 2, sign: -1 }],
   saveiro: [{ name: "letreiro ROBUST na tampa", box: [[-0.1, 0.1], [0.73, 0.77], [-2.3, -2.1]], axis: 2, sign: -1 }],
   ducato: [{ name: "logo Fiat na porta traseira", box: [[0.385, 0.445], [1.19, 1.25], [-2.45, -2.35]], axis: 2, sign: -1 }],
 };
@@ -226,7 +227,7 @@ describe.each(placeholders)("provisório $key", (entry) => {
 
 describe("modelos definitivos", () => {
   it("catálogo: os reais antes dos provisórios", () => {
-    expect(realModels.map((m) => m.key)).toEqual(["polo", "virtus", "onix", "spark_euv", "tcross", "saveiro", "ducato"]);
+    expect(realModels.map((m) => m.key)).toEqual(["polo", "virtus", "onix", "spark_euv", "tcross", "tracker", "saveiro", "ducato"]);
     expect(CAR_MODELS.slice(0, realModels.length)).toEqual(realModels);
     for (const m of realModels) {
       expect(m.file).toBe(`${m.key}.glb`);
@@ -258,6 +259,7 @@ describe("modelos definitivos", () => {
     expect(key(null, null, "sedan", true)).toBe("virtus");
     expect(key(null, null, "sedan", false)).toBe("onix");
     expect(key("volkswagen", "t_cross", "suv", true)).toBe("tcross");
+    expect(key("chevrolet", "tracker", "suv", true)).toBe("tracker");
     expect(key(null, null, "suv", true)).toBe("tcross");
     expect(key(null, null, "suv", false)).toBe("placeholder_suv");
     expect(key(null, null, "pickup", true)).toBe("saveiro");
