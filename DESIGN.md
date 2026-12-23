@@ -32,23 +32,23 @@ typography:
     lineHeight: 1
     letterSpacing: "0.02em"
   title:
-    fontFamily: "Outfit, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 600
     lineHeight: "1.25rem"
   body:
-    fontFamily: "Outfit, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: "1.25rem"
   label:
-    fontFamily: "Outfit, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "0.06em"
   metric:
-    fontFamily: "Barlow Condensed, Arial Narrow, ui-sans-serif, sans-serif"
+    fontFamily: "Barlow Semi Condensed, Arial Narrow, ui-sans-serif, sans-serif"
     fontSize: "17px"
     fontWeight: 600
     lineHeight: 1.25
@@ -162,7 +162,7 @@ O vermelho é o recurso mais escasso. Ele aparece na ação primária, na págin
 **Key Characteristics:**
 - Escuro por padrão; o tema claro (gelo e papel branco) existe e é secundário
 - Uma cor de marca, o vermelho DS Car, restrita a ação, posição e alerta
-- Números sempre em condensada tabular: dinheiro, quantidade, data, placa, número de OS
+- Números sempre em semicondensada tabular: dinheiro, quantidade, data, placa, número de OS
 - Faixa inclinada (skew de 12°) como forma-assinatura do botão primário e do item ativo
 - Cantos de 2 a 4px; cápsula só em pill de status
 - Toda tela nasce dos componentes de `src/components/ui`; classe solta de altura ou padding em botão é defeito
@@ -212,28 +212,29 @@ Texto de estado sobre superfície usa o degrau `-400` de cada escala, que é aju
 
 ## Typography
 
-**Display e números:** Barlow Condensed (`--font-cond`; a classe `font-mono` também resolve para ela)
-**Corpo:** Outfit (`--font-outfit`), no lugar da fonte paga do manual da marca
+**Display:** Barlow Condensed (`--font-cond`)
+**Números:** Barlow Semi Condensed (`--font-num`, classe `font-mono`): mais aberta que a dos títulos, para ler em 12-13px
+**Corpo:** Inter (`--font-sans`), no lugar da fonte paga do manual da marca. Substituiu a Outfit, que perdia leitura em 12px sobre fundo escuro
 **Placa:** Rajdhani (`--font-rajdhani`), pesos 600 e 700
 
-**Character:** a condensada dá a leitura de torre de tempos: títulos e números estreitos, fortes, em caixa alta. A Outfit é o texto corrido, geométrica e discreta.
+**Character:** a condensada dá a leitura de torre de tempos: títulos estreitos, fortes, em caixa alta. A Inter é o texto corrido: altura-x alta e formas abertas, escolhida por legibilidade.
 
-**Aviso:** `--font-inter` está declarado em `globals.css` e Inter não é carregada. Não escreva CSS contra ele. O nome `font-mono` e a classe `.label-mono` ficaram por compatibilidade: nenhum dos dois é monoespaçado.
+**Aviso:** O nome `font-mono` e a classe `.label-mono` ficaram por compatibilidade: nenhum dos dois é monoespaçado.
 
 ### Hierarchy
 
 - **Display** (condensada 700, caixa alta, 34px no desktop e 28px no celular): título de página, classe `.page-title`. Uma ocorrência por tela.
 - **Headline** (condensada 700, caixa alta, 18px, com régua): título de seção, classe `.section-divider`.
-- **Title** (Outfit 600, 14px): título de card e de bloco.
-- **Body** (Outfit 400, 14px): corpo padrão. No celular os campos sobem para 16px para o teclado não dar zoom.
-- **Label** (Outfit 600, 12px, caixa alta, tracking 0.06em, cor Alumínio): rótulo de campo e cabeçalho de coluna, classe `.label-mono`.
-- **Métrica** (condensada 600, tabular): valor de KPI, dinheiro, quantidade, data.
+- **Title** (Inter 600, 14px): título de card e de bloco.
+- **Body** (Inter 400, 14px): corpo padrão. No celular os campos sobem para 16px para o teclado não dar zoom.
+- **Label** (Inter 600, 12px, caixa alta, tracking 0.06em, cor Alumínio): rótulo de campo e cabeçalho de coluna, classe `.label-mono`.
+- **Métrica** (semicondensada 600, tabular): valor de KPI, dinheiro, quantidade, data.
 - **Placa** (Rajdhani 700, tracking 0.08em): `.text-plate` ou atributo `data-plate`.
-- **Número de OS** (condensada 700, tabular, vermelho): `.text-os-number`.
+- **Número de OS** (semicondensada 700, tabular, vermelho): `.text-os-number`.
 
 ### Named Rules
 
-**A Regra do Número Tabular.** Todo número comparável entre linhas usa `font-mono` (condensada com `tabular-nums`). Coluna de número que dança é ilegível em varredura vertical.
+**A Regra do Número Tabular.** Todo número comparável entre linhas usa `font-mono` (semicondensada com `tabular-nums`). Coluna de número que dança é ilegível em varredura vertical.
 
 **A Regra da Placa.** Placa é sempre Rajdhani 700 com tracking largo. É como o pátio chama o carro; no card do Kanban ela é o elemento principal.
 
@@ -338,7 +339,7 @@ Não misture os dialetos opaco e tonal na mesma tela.
 
 ### KpiStrip
 
-Régua contínua de KPIs: grade com `gap-px` sobre fundo Grafite, o que desenha divisores de 1px sem borda. Pastilha de ícone de 26px, rótulo de 11px, valor em condensada 17px tabular.
+Régua contínua de KPIs: grade com `gap-px` sobre fundo Grafite, o que desenha divisores de 1px sem borda. Pastilha de ícone de 26px, rótulo de 11px, valor em semicondensada 17px tabular.
 
 ### Navigation
 

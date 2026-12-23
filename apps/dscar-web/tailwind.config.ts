@@ -200,11 +200,11 @@ const config: Config = {
       // Inter: sans-serif principal — legibilidade em formulários e tabelas
       // Rajdhani: condensada técnica — usada em placas veiculares, badges de OS e números
       fontFamily: {
-        sans:  ["var(--font-outfit)", "ui-sans-serif", "system-ui", "sans-serif"],
+        sans:  ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
         plate: ["var(--font-rajdhani)", "ui-sans-serif", "system-ui", "sans-serif"],
-        // Torre de tempos: os números (dinheiro, qtd, placa, nº de OS) usam a
-        // condensada com algarismos tabulares, não mais o Menlo do sistema.
-        mono:  ["var(--font-cond)", "Arial Narrow", "ui-sans-serif", "sans-serif"],
+        // Números (dinheiro, qtd, nº de OS): semicondensada. A condensada dos
+        // títulos fechava demais os algarismos em 12-13px.
+        mono:  ["var(--font-num)", "Arial Narrow", "ui-sans-serif", "sans-serif"],
         cond:  ["var(--font-cond)", "Arial Narrow", "ui-sans-serif", "sans-serif"],
       },
 

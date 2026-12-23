@@ -1,16 +1,24 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Barlow_Condensed, Outfit, Rajdhani } from "next/font/google";
+import { Barlow_Condensed, Barlow_Semi_Condensed, Inter, Rajdhani } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 
 // ─── Fontes DS Car ────────────────────────────────────────────────────────────
-// Outfit no lugar da Fieldwork Hum do manual da marca (paga, sem licença web).
-const outfit = Outfit({
+// Inter no texto: a Outfit (geométrica, traço fino) perdia leitura a 12px no
+// fundo escuro. A Fieldwork Hum do manual da marca é paga, sem licença web.
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-outfit",
+  variable: "--font-sans",
   display: "swap",
-  weight: ["400", "500", "600", "700", "800"],
+});
+
+// Números de tabela e cartão: semicondensada, mais aberta que a dos títulos.
+const barlowSemi = Barlow_Semi_Condensed({
+  subsets: ["latin"],
+  variable: "--font-num",
+  display: "swap",
+  weight: ["500", "600", "700"],
 });
 
 const rajdhani = Rajdhani({
@@ -20,7 +28,7 @@ const rajdhani = Rajdhani({
   weight: ["600", "700"],
 });
 
-// Torre de tempos: números, títulos e placar em condensada (a do site institucional).
+// Títulos e placar em condensada (a do site institucional).
 const barlowCondensed = Barlow_Condensed({
   subsets: ["latin"],
   variable: "--font-cond",
@@ -64,7 +72,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`dark ${outfit.variable} ${rajdhani.variable} ${barlowCondensed.variable}`}
+      className={`dark ${inter.variable} ${barlowSemi.variable} ${rajdhani.variable} ${barlowCondensed.variable}`}
       suppressHydrationWarning
     >
       <head>

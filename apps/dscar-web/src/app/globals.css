@@ -6,9 +6,8 @@
 
 /* ─── CSS Custom Properties — DS Car Design System ─────────────────────────── */
 :root {
-  --font-inter:       'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-rajdhani:    'Rajdhani', ui-sans-serif, system-ui, sans-serif;
-  --font-outfit:      'Outfit', ui-sans-serif, system-ui, sans-serif;
+  --font-sans:        'Inter', ui-sans-serif, system-ui, sans-serif;
 
   /* Dark theme — Box de corrida. Paleta do manual da marca (MIV DS Car):
      preto #000, grafite #303030, alumínio #afafaf, gelo #e8e8e8, vermelho #ea0e03. */
@@ -131,7 +130,7 @@
   body {
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
-    font-family: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -156,7 +155,7 @@
 
   /* Número de OS em destaque */
   .text-os-number {
-    font-family: var(--font-cond);
+    font-family: var(--font-num);
     font-weight: 700;
     font-size: 1rem;
     letter-spacing: 0.01em;
@@ -202,7 +201,7 @@
   /* Rótulo de campo/coluna — um só estilo no sistema inteiro.
      O nome ficou por compatibilidade: não é mais monoespaçado. */
   .label-mono {
-    font-family: var(--font-outfit);
+    font-family: var(--font-sans);
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.06em;
