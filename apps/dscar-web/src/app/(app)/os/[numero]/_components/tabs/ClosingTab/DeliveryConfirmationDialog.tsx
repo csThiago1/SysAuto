@@ -91,7 +91,7 @@ export function DeliveryConfirmationDialog({
                   onChange={(e) => setNfeKey(e.target.value)}
                   placeholder="00000000..."
                   maxLength={44}
-                  className="mt-1 h-8 text-xs font-mono"
+                  className="mt-1 font-mono"
                 />
               </div>
               <div>
@@ -103,7 +103,7 @@ export function DeliveryConfirmationDialog({
                   value={nfseNumber}
                   onChange={(e) => setNfseNumber(e.target.value)}
                   placeholder="Ex: 1234"
-                  className="mt-1 h-8 text-xs"
+                  className="mt-1"
                 />
               </div>
             </div>
@@ -120,7 +120,7 @@ export function DeliveryConfirmationDialog({
               value={mileageOut}
               onChange={(e) => setMileageOut(e.target.value)}
               placeholder={order.mileage_in ? `>= ${order.mileage_in}` : "Ex: 85000"}
-              className="mt-1 h-8 text-xs"
+              className="mt-1"
               min={order.mileage_in ?? 0}
             />
           </div>
@@ -135,7 +135,7 @@ export function DeliveryConfirmationDialog({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ex: Cliente satisfeito, veículo revisado"
-              className="mt-1 h-8 text-xs"
+              className="mt-1"
             />
           </div>
         </div>

@@ -266,14 +266,14 @@ export function ImportReconcileModal({ orderId, payload, open, onClose, onApplie
                     <Input
                       value={it.description}
                       onChange={(e) => updateItem(idx, "description", e.target.value)}
-                      className="h-7 text-xs"
+                      className="h-9 text-sm"
                     />
                   </TableCell>
                   <TableCell className="px-2 py-1">
                     <Input
                       value={it.external_code}
                       onChange={(e) => updateItem(idx, "external_code", e.target.value)}
-                      className="h-7 text-xs"
+                      className="h-9 text-sm"
                     />
                   </TableCell>
                   <TableCell className="px-2 py-1 text-xs">{it.supplier === "SEGURADORA" ? "Segurad." : "Oficina"}</TableCell>
@@ -282,7 +282,7 @@ export function ImportReconcileModal({ orderId, payload, open, onClose, onApplie
                       type="number" step="0.01"
                       value={it.quantity}
                       onChange={(e) => updateItem(idx, "quantity", e.target.value)}
-                      className="h-7 text-xs text-right"
+                      className="h-9 text-sm text-right"
                     />
                   </TableCell>
                   <TableCell className="px-2 py-1">
@@ -290,7 +290,7 @@ export function ImportReconcileModal({ orderId, payload, open, onClose, onApplie
                       type="number" step="0.01"
                       value={it.unit_price}
                       onChange={(e) => updateItem(idx, "unit_price", e.target.value)}
-                      className="h-7 text-xs text-right"
+                      className="h-9 text-sm text-right"
                     />
                   </TableCell>
                   <TableCell className="px-2 py-1">
@@ -298,7 +298,7 @@ export function ImportReconcileModal({ orderId, payload, open, onClose, onApplie
                       type="number" step="0.01"
                       value={it.discount_pct}
                       onChange={(e) => updateItem(idx, "discount_pct", e.target.value)}
-                      className="h-7 text-xs text-right"
+                      className="h-9 text-sm text-right"
                     />
                   </TableCell>
                   <TableCell className="px-2 py-1">
@@ -306,7 +306,7 @@ export function ImportReconcileModal({ orderId, payload, open, onClose, onApplie
                       type="number" step="0.01"
                       value={it.net_price}
                       onChange={(e) => updateItem(idx, "net_price", e.target.value)}
-                      className="h-7 text-xs text-right font-semibold"
+                      className="h-9 text-sm text-right font-semibold"
                     />
                   </TableCell>
                   <TableCell className="px-2 py-1 text-center">

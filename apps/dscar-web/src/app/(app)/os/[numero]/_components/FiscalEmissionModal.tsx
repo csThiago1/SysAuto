@@ -128,36 +128,38 @@ export function FiscalEmissionModal({
               {hasParts && (
                 <div>
                   <p className="label-mono mb-2">
-                    Tipo de Nota
+                    Tipo de nota
                   </p>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => setDocType("nfse")}
+                      aria-pressed={docType === "nfse"}
                       className={cn(
-                        "flex-1 flex flex-col items-center gap-1 py-3 px-2 rounded-lg border text-xs font-medium transition-colors",
+                        "flex-1 flex flex-col items-center gap-1 py-3 px-2 rounded-md border text-sm font-medium transition-colors",
                         docType === "nfse"
-                          ? "border-primary bg-primary/10 text-primary/80"
+                          ? "border-foreground/40 bg-muted text-foreground"
                           : "border-border bg-muted/30 text-muted-foreground hover:text-foreground/70"
                       )}
                     >
                       <FileText className="h-4 w-4" />
                       <span>NFS-e</span>
-                      <span className="text-muted-foreground font-normal">Serviços</span>
+                      <span className="text-xs text-muted-foreground font-normal">Serviços</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setDocType("nfe")}
+                      aria-pressed={docType === "nfe"}
                       className={cn(
-                        "flex-1 flex flex-col items-center gap-1 py-3 px-2 rounded-lg border text-xs font-medium transition-colors",
+                        "flex-1 flex flex-col items-center gap-1 py-3 px-2 rounded-md border text-sm font-medium transition-colors",
                         docType === "nfe"
-                          ? "border-primary bg-primary/10 text-primary/80"
+                          ? "border-foreground/40 bg-muted text-foreground"
                           : "border-border bg-muted/30 text-muted-foreground hover:text-foreground/70"
                       )}
                     >
                       <Package className="h-4 w-4" />
                       <span>NF-e</span>
-                      <span className="text-muted-foreground font-normal">Peças/Mercadorias</span>
+                      <span className="text-xs text-muted-foreground font-normal">Peças/Mercadorias</span>
                     </button>
                   </div>
                 </div>

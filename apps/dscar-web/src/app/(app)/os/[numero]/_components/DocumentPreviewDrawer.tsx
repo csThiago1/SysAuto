@@ -123,7 +123,7 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                   <Input
                     value={formData.customer.name}
                     onChange={(e) => updateField("customer.name", e.target.value)}
-                    className="mt-1 h-9 text-base sm:h-8 sm:text-xs"
+                    className="mt-1"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -133,7 +133,7 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                       inputMode="numeric"
                       value={formatCpfCnpj(formData.customer.cpf)}
                       onChange={(e) => updateField("customer.cpf", onlyDigits(e.target.value))}
-                      className="mt-1 h-9 text-base sm:h-8 sm:text-xs"
+                      className="mt-1"
                     />
                   </div>
                   <div>
@@ -142,7 +142,7 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                       inputMode="numeric"
                       value={formatPhone(formData.customer.phone)}
                       onChange={(e) => updateField("customer.phone", onlyDigits(e.target.value))}
-                      className="mt-1 h-9 text-base sm:h-8 sm:text-xs"
+                      className="mt-1"
                     />
                   </div>
                 </div>
@@ -151,7 +151,7 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                   <Input
                     value={formData.customer.address}
                     onChange={(e) => updateField("customer.address", e.target.value)}
-                    className="mt-1 h-9 text-base sm:h-8 sm:text-xs"
+                    className="mt-1"
                   />
                 </div>
               </div>
@@ -167,7 +167,7 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                   <Input
                     value={formatPlate(formData.vehicle.plate)}
                     onChange={(e) => updateField("vehicle.plate", onlyAlnum(e.target.value))}
-                    className="mt-1 h-9 text-base sm:h-8 sm:text-xs font-mono"
+                    className="mt-1 font-mono"
                   />
                 </div>
                 <div>
@@ -175,7 +175,7 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                   <Input
                     value={`${formData.vehicle.make} ${formData.vehicle.model}`}
                     onChange={(e) => updateField("vehicle.model", e.target.value)}
-                    className="mt-1 h-9 text-base sm:h-8 sm:text-xs"
+                    className="mt-1"
                   />
                 </div>
                 <div>
@@ -183,7 +183,7 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                   <Input
                     value={formData.vehicle.year}
                     onChange={(e) => updateField("vehicle.year", e.target.value)}
-                    className="mt-1 h-9 text-base sm:h-8 sm:text-xs"
+                    className="mt-1"
                   />
                 </div>
                 <div>
@@ -191,7 +191,7 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                   <Input
                     value={formData.vehicle.color}
                     onChange={(e) => updateField("vehicle.color", e.target.value)}
-                    className="mt-1 h-9 text-base sm:h-8 sm:text-xs"
+                    className="mt-1"
                   />
                 </div>
               </div>
@@ -208,12 +208,12 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                       <Input
                         value={svc.description}
                         onChange={(e) => updateServiceField(i, "description", e.target.value)}
-                        className="h-9 text-base sm:h-7 sm:text-xs flex-1"
+                        className="flex-1"
                       />
                       <Input
                         value={svc.total}
                         onChange={(e) => updateServiceField(i, "total", e.target.value)}
-                        className="h-9 text-base sm:h-7 sm:text-xs w-24 text-right font-mono"
+                        className="w-24 text-right font-mono"
                         placeholder="R$"
                       />
                     </div>
@@ -252,7 +252,7 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                       <Input
                         value={item}
                         onChange={(e) => updateListItem("warranty_coverage", i, e.target.value)}
-                        className="h-9 text-base sm:h-7 sm:text-xs flex-1"
+                        className="flex-1"
                       />
                       <Button
                         variant="ghost"
@@ -289,7 +289,7 @@ export function DocumentPreviewDrawer({ order, documentType, onClose }: Props) {
                       <Input
                         value={item}
                         onChange={(e) => updateListItem("warranty_exclusions", i, e.target.value)}
-                        className="h-9 text-base sm:h-7 sm:text-xs flex-1"
+                        className="flex-1"
                       />
                       <Button
                         variant="ghost"

@@ -133,11 +133,11 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2.5 text-foreground">
             <DollarSign className="h-5 w-5 text-success-400 shrink-0" />
-            <div className="min-w-0">
-              <p className="text-sm font-semibold truncate">
-                Faturamento — OS #{order.number}
+            <div className="min-w-0 text-left">
+              <p className="text-base font-semibold truncate">
+                Faturar OS #{order.number}
               </p>
-              <p className="text-xs text-muted-foreground font-normal truncate">
+              <p className="text-[13px] text-muted-foreground font-normal truncate">
                 {order.make_logo && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -147,7 +147,7 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
                   />
                 )}
                 {vehicleLabel} {plateLabel}
-                {order.customer_name && ` — ${order.customer_name}`}
+                {order.customer_name && ` · ${order.customer_name}`}
               </p>
             </div>
           </DialogTitle>
@@ -183,10 +183,10 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
 
               {/* RESUMO */}
               <div>
-                <p className="label-mono text-muted-foreground mb-2">RESUMO</p>
+                <p className="label-mono mb-2">Resumo</p>
                 <div className="rounded-lg bg-muted/30 border border-border p-3 space-y-1.5">
-                  <SummaryRow label="Pecas" value={preview.parts_total} />
-                  <SummaryRow label="Servicos" value={preview.services_total} />
+                  <SummaryRow label="Peças" value={preview.parts_total} />
+                  <SummaryRow label="Serviços" value={preview.services_total} />
                   <SummaryRow
                     label="Descontos"
                     value={preview.discount_total}
@@ -207,7 +207,7 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
                 </div>
               </div>
 
-              {/* TITULOS A GERAR */}
+              {/* Títulos a gerar */}
               <div>
                 <p className="label-mono text-muted-foreground mb-2">
                   TITULOS A GERAR
@@ -233,7 +233,7 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
                               {item.label}
                             </span>
                           </div>
-                          <span className="font-mono text-sm text-foreground/90 shrink-0 ml-2">
+                          <span className="font-mono text-sm tabular-nums text-foreground shrink-0 ml-2">
                             {formatBRL(item.amount)}
                           </span>
                         </div>
@@ -248,7 +248,7 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
                             <div className="flex gap-2">
                               {/* Payment term */}
                               <div className="flex-1 min-w-0">
-                                <label className="label-mono text-muted-foreground text-xs mb-1 block">
+                                <label className="label-mono mb-1 block">
                                   PRAZO
                                 </label>
                                 <NativeSelect
@@ -260,7 +260,7 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
                                       parseInt(e.target.value, 10)
                                     )
                                   }
-                                  className="h-8 text-xs"
+                                  className="md:h-9"
                                 >
                                   {PAYMENT_TERMS.map((term) => (
                                     <option key={term.days} value={term.days}>
@@ -271,13 +271,13 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
                               </div>
                               {(preview.empresas?.length ?? 0) > 1 && (
                                 <div className="flex-1 min-w-0">
-                                  <label className="label-mono text-muted-foreground text-xs mb-1 block">
+                                  <label className="label-mono mb-1 block">
                                     CNPJ
                                   </label>
                                   <NativeSelect
                                     value={localState.empresa_id}
                                     onChange={(e) => updateItem(i, "empresa_id", e.target.value)}
-                                    className="h-8 text-xs"
+                                    className="md:h-9"
                                     aria-label={`CNPJ de ${item.label}`}
                                   >
                                     <option value="">Escolha o CNPJ</option>
@@ -307,7 +307,7 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
               {/* Footer info */}
               <p className="text-xs text-muted-foreground flex items-start gap-1.5">
                 <FileText className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                Notas fiscais serao emitidas automaticamente apos a confirmacao
+                Notas fiscais serão emitidas automaticamente após a confirmação
                 do faturamento.
               </p>
 
@@ -316,7 +316,7 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
                 <div className="flex items-start gap-2 rounded-lg bg-warning-950/30 border border-warning-700/20 px-3 py-2.5">
                   <AlertTriangle className="h-4 w-4 text-warning-400 mt-0.5 shrink-0" />
                   <p className="text-xs text-warning-300/80">
-                    Esta OS nao pode ser faturada no momento. Verifique se o
+                    Esta OS não pode ser faturada no momento. Verifique se o
                     status permite faturamento.
                   </p>
                 </div>
@@ -327,7 +327,7 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
 
         {/* Actions */}
         {preview && (
-          <div className="flex gap-2 justify-end mt-5 pt-4 border-t border-border">
+          <div className="flex flex-wrap gap-2 justify-end mt-5 pt-4 border-t border-border">
             <Button
               type="button"
               variant="ghost"
@@ -352,7 +352,7 @@ export function BillingModal({ order, open, onOpenChange }: BillingModalProps) {
               ) : (
                 <>
                   <DollarSign className="h-4 w-4" />
-                  Faturar e Emitir NF
+                  Faturar e emitir NF
                 </>
               )}
             </Button>
@@ -381,15 +381,15 @@ function SummaryRow({
 
   return (
     <div className="flex items-center justify-between">
-      <span className={`text-xs ${bold ? "text-foreground/80 font-medium" : "text-muted-foreground"}`}>
+      <span className={`text-sm ${bold ? "text-foreground font-medium" : "text-muted-foreground"}`}>
         {label}
       </span>
       <span
-        className={`font-mono text-xs ${
+        className={`font-mono tabular-nums ${bold ? "text-[17px]" : "text-sm"} ${
           bold
             ? "text-foreground font-semibold"
-            : negative
-              ? "text-error-400/80"
+            : negative && amount > 0
+              ? "text-error-400"
               : "text-foreground/70"
         }`}
       >

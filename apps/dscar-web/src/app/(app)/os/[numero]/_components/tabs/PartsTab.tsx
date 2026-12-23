@@ -84,9 +84,9 @@ export function PartsTab({ orderId }: PartsTabProps) {
   async function handleDelete(partId: string) {
     try {
       await deletePart.mutateAsync(partId)
-      toast.success("Peca removida.")
+      toast.success("Peça removida.")
     } catch {
-      toast.error("Erro ao remover peca.")
+      toast.error("Erro ao remover peça.")
     }
   }
 
@@ -178,7 +178,7 @@ export function PartsTab({ orderId }: PartsTabProps) {
           <Table>
             <TableHeader className="bg-muted/30">
               <TableRow>
-                <TableHead className="label-mono text-muted-foreground">Peca</TableHead>
+                <TableHead className="label-mono text-muted-foreground">Peça</TableHead>
                 <TableHead className="label-mono text-muted-foreground text-center">Pagador</TableHead>
                 <TableHead className="label-mono text-muted-foreground text-right">Qtd</TableHead>
                 <TableHead className="label-mono text-muted-foreground text-right">Unit.</TableHead>
@@ -423,8 +423,8 @@ export function PartsTab({ orderId }: PartsTabProps) {
         onOpenChange={(open) => {
           if (!open) setConfirmDeleteId(null)
         }}
-        title="Remover peca"
-        description="Tem certeza que deseja remover esta peca da OS? Se veio do estoque, a unidade sera liberada automaticamente."
+        title="Remover peça"
+        description="Tem certeza que deseja remover esta peça da OS? Se veio do estoque, a unidade será liberada automaticamente."
         confirmLabel="Remover"
         variant="destructive"
         onConfirm={() => {

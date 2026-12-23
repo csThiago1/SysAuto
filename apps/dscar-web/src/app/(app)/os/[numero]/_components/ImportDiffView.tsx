@@ -39,19 +39,19 @@ export function ImportDiffView({ diffResult, onApply, onCancel, isApplying }: Pr
       {/* Summary cards */}
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-lg bg-surface-800 p-3">
-          <div className="text-[11px] uppercase text-muted-foreground">Versão Atual</div>
+          <div className="label-mono">Versão atual</div>
           <div className="text-xl font-bold text-foreground/60">v{current_version.version_number}</div>
         </div>
         <div className="rounded-lg border border-info-500/30 bg-info-500/10 p-3">
-          <div className="text-[11px] uppercase text-info-400">Nova Versão</div>
+          <div className="label-mono text-info-400">Nova versão</div>
           <div className="text-xl font-bold text-info-400">v{new_version.version_number}</div>
         </div>
         <div className="rounded-lg bg-surface-800 p-3">
-          <div className="text-[11px] uppercase text-muted-foreground">Total Anterior</div>
+          <div className="label-mono">Total anterior</div>
           <div className="text-xl font-bold text-foreground">R$ {fmtMoney(totals_diff.old_total)}</div>
         </div>
         <div className="rounded-lg bg-surface-800 p-3">
-          <div className="text-[11px] uppercase text-muted-foreground">Novo Total</div>
+          <div className="label-mono">Novo total</div>
           <div className={cn("text-xl font-bold", difference >= 0 ? "text-success-400" : "text-error-400")}>
             R$ {fmtMoney(totals_diff.new_total)}
           </div>

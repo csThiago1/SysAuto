@@ -92,7 +92,7 @@ function DialogOverlay({
     <div
       aria-hidden="true"
       className={cn(
-        "fixed inset-0 z-50 bg-black/50 animate-fade-in",
+        "fixed inset-0 z-50 bg-black/50 animate-[fade-in-only_120ms_ease-out]",
         className
       )}
       onClick={() => onOpenChange(false)}
@@ -181,7 +181,7 @@ function DialogContent({
           "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2",
           "max-h-[90dvh] overflow-y-auto",
           "rounded-lg border border-border bg-card p-6 shadow-lg",
-          "animate-fade-in focus:outline-none",
+          "animate-[fade-in-only_120ms_ease-out] focus:outline-none",
           className
         )}
         onClick={(e) => e.stopPropagation()}
