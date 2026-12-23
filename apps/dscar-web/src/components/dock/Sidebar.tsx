@@ -29,10 +29,10 @@ import {
   podeAbrirOS,
   type NavItem,
 } from "./nav-config";
-import { AreaSwitcher } from "./AreaSwitcher";
-import { sectionsForArea } from "./areas";
+import { AREA_ICONS } from "./area-icons";
+import { AREAS, sectionsForArea } from "./areas";
 import { useActiveArea } from "./useActiveArea";
-import { Placar, usePlacar } from "./Placar";
+import { usePlacar } from "./Placar";
 import { SearchTrigger } from "./DockActions";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 
@@ -65,7 +65,7 @@ function Row({
       href={href as Route}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-9 items-center gap-2.5 rounded-sm px-3 text-[13px] transition-colors",
+        "flex h-10 items-center gap-3 rounded-sm px-3 text-sm transition-colors",
         active ? ATIVO : "text-foreground/75 hover:bg-muted/60 hover:text-foreground"
       )}
     >
@@ -101,12 +101,12 @@ function Item({ item, pathname, counts }: { item: NavItem; pathname: string; cou
   }
   return (
     <details open={isGroupActive(pathname, item)}>
-      <summary className="flex h-9 cursor-pointer list-none items-center gap-2.5 rounded-sm px-3 text-[13px] text-foreground/75 hover:bg-muted/60 hover:text-foreground [&::-webkit-details-marker]:hidden">
+      <summary className="flex h-10 cursor-pointer list-none items-center gap-3 rounded-sm px-3 text-sm text-foreground/75 hover:bg-muted/60 hover:text-foreground [&::-webkit-details-marker]:hidden">
         <item.icon className="h-4 w-4 shrink-0" aria-hidden />
         <span className="flex-1 truncate">{item.label}</span>
         <ChevronRight className="h-3.5 w-3.5 transition-transform [details[open]>summary>&]:rotate-90" aria-hidden />
       </summary>
-      <div className="ml-[18px] border-l border-border pl-1.5">
+      <div className="ml-5 border-l border-border pl-1.5">
         {kids.map((c) => (
           <Row key={c.id} href={c.href} label={c.label} icon={c.icon} active={c.href === ativo} />
         ))}
@@ -125,25 +125,22 @@ export function Sidebar(): React.ReactElement {
   const { area, areas } = useActiveArea();
   const items = sectionsForArea(role, perms, area).flatMap((s) => s.items);
   // A barra fica escondida (CSS) no celular: sempre desenhada (sem pular no
-  // desktop), mas o placar só busca dados em tela md+. O sino divide a query de
+  // desktop), mas a contagem do pátio só busca dados em tela md+. O sino divide a query de
   // atrasadas com a barra de abas do celular, então não pesa a mais.
   const desktop = useIsDesktop();
   const counts = { "/os": usePlacar(desktop).patio };
 
   return (
     // Na Mesa de OS a fila ocupa o lugar do menu.
-    <aside className={cn("hidden w-60 shrink-0 flex-col border-r border-border bg-card", pathname !== "/os/mesa" && "md:flex")}>
-      <div className="space-y-4 border-b border-border p-4">
-        <div className="flex gap-4">
-          {/* Logo "Parada Obrigatória" (ticket): branca no escuro, preta no claro */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-ticket-preta.svg" alt="DS Car Centro Automotivo" className="h-20 w-auto shrink-0 dark:hidden" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-ticket-branca.svg" alt="" aria-hidden className="hidden h-20 w-auto shrink-0 dark:block" />
-          <Placar torre ativo={desktop} className="min-w-0 flex-1" />
-        </div>
+    <aside className={cn("hidden w-[248px] shrink-0 flex-col border-r border-border bg-card", pathname !== "/os/mesa" && "md:flex")}>
+      <div className="space-y-4 p-4 pt-5">
+        {/* Logo "Parada Obrigatória" (ticket): branca no escuro, preta no claro */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-ticket-preta.svg" alt="DS Car Centro Automotivo" className="ml-1 h-[72px] w-auto dark:hidden" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-ticket-branca.svg" alt="" aria-hidden className="ml-1 hidden h-[72px] w-auto dark:block" />
         {podeAbrirOS(role) && (
-          <Button asChild className="w-full">
+          <Button asChild size="lg" className="w-full font-cond text-[17px] font-bold uppercase tracking-wide">
             <Link href="/recepcao">
               <Plus className="h-4 w-4" aria-hidden />
               Nova OS
@@ -152,52 +149,72 @@ export function Sidebar(): React.ReactElement {
         )}
       </div>
 
-      {/* Fora da rolagem do menu: dentro dela, aparecia cortado pela metade. */}
-      <AreaSwitcher area={area} areas={areas} className="border-b border-border px-2 py-3" />
+      {/* Áreas numa linha de abas: sempre no mesmo lugar, acima dos módulos. */}
+      <nav aria-label="Áreas" className="flex border-y border-border">
+        {AREAS.filter((a) => areas.includes(a.id)).map((a) => {
+          const Icone = AREA_ICONS[a.id];
+          const ativa = a.id === area;
+          return (
+            <Link
+              key={a.id}
+              href={a.home}
+              aria-current={ativa ? "page" : undefined}
+              className={cn(
+                "-mb-px flex min-w-0 flex-1 flex-col items-center gap-1 border-b-2 py-2.5 font-cond text-[11px] font-semibold uppercase transition-colors",
+                ativa
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-foreground/55 hover:text-foreground"
+              )}
+            >
+              <Icone className="h-[18px] w-[18px]" aria-hidden />
+              {a.label}
+            </Link>
+          );
+        })}
+      </nav>
+
       <nav aria-label="Módulos" className="flex-1 space-y-0.5 overflow-y-auto p-3 pb-8 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]">
         {items.map((i) => (
           <Item key={i.id} item={i} pathname={pathname} counts={counts} />
         ))}
       </nav>
 
-      <div className="space-y-2 border-t border-border p-3">
-        <SearchTrigger atalho={false} className="flex h-9 w-full items-center gap-2 rounded-md border border-border bg-muted/40 px-3 text-sm text-muted-foreground transition-colors hover:text-foreground" />
-        <div className="flex items-center gap-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label="Menu do usuário"
-                className="flex min-w-0 flex-1 items-center gap-2 rounded-md p-1.5 text-left hover:bg-muted/60"
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-[11px] font-bold text-primary-foreground">
-                  {getInitials(session?.user?.name)}
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-[13px] text-foreground">{session?.user?.name ?? "Usuário"}</span>
-                  <span className="block truncate text-[11px] text-muted-foreground">{roleLabel}</span>
-                </span>
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="start" className="w-56">
-              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-                DS Car{roleLabel ? ` · ${roleLabel}` : ""}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <div className="flex items-center justify-between px-2 py-1.5">
-                <span className="text-[13px] text-muted-foreground">Tema</span>
-                <ThemeToggle />
-              </div>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => void sair()}>
-                <LogOut className="mr-2 h-4 w-4" />
-                Sair
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <OfflineStatusBar />
-          <NotificationBell />
-        </div>
+      <div className="flex items-center gap-1 border-t border-border p-3">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="Menu do usuário"
+              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md p-1 text-left hover:bg-muted/60"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
+                {getInitials(session?.user?.name)}
+              </span>
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-[13px] font-medium text-foreground">{session?.user?.name ?? "Usuário"}</span>
+                <span className="block truncate text-[11px] text-muted-foreground">{roleLabel}</span>
+              </span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" className="w-56">
+            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+              DS Car{roleLabel ? ` · ${roleLabel}` : ""}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <div className="flex items-center justify-between px-2 py-1.5">
+              <span className="text-[13px] text-muted-foreground">Tema</span>
+              <ThemeToggle />
+            </div>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => void sair()}>
+              <LogOut className="mr-2 h-4 w-4" />
+              Sair
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <SearchTrigger soIcone className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" />
+        <OfflineStatusBar />
+        <NotificationBell />
       </div>
     </aside>
   );

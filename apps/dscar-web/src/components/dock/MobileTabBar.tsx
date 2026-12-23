@@ -20,10 +20,9 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { AccountSheetBlock } from "./DockActions";
-import { Placar } from "./Placar";
-import { AreaSwitcher } from "./AreaSwitcher";
-import { sectionsForArea , areaOfPath } from "./areas";
+import { AccountSheetBlock, SheetTools } from "./DockActions";
+import { AREA_ICONS } from "./area-icons";
+import { AREAS, areaOfPath, sectionsForArea } from "./areas";
 import { useActiveArea } from "./useActiveArea";
 import { cn } from "@/lib/utils";
 
@@ -42,14 +41,28 @@ function TabButton({ item, active, badge, onClick }: TabButtonProps) {
       aria-label={item.label}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex flex-1 flex-col items-center gap-0.5 py-2 text-xs transition-colors",
-        active ? "text-primary font-semibold" : "text-muted-foreground"
+        "relative flex h-[60px] flex-1 flex-col items-center justify-center gap-0.5 text-xs transition-colors",
+        // Rótulo em branco na ativa: vermelho em texto de 12px não aguenta o sol.
+        active ? "font-semibold text-foreground" : "text-muted-foreground"
       )}
     >
-      <item.icon className="h-5 w-5" />
-      <span className="truncate max-w-[64px]">{item.label.split(" ")[0]}</span>
+      {/* Onde você está: a faixa vermelha inclinada, atrás do ícone. */}
+      <span
+        className={cn(
+          "flex h-7 w-12 items-center justify-center",
+          active && "bg-primary text-primary-foreground [clip-path:polygon(5px_0,100%_0,calc(100%-5px)_100%,0_100%)]"
+        )}
+      >
+        <item.icon className="h-5 w-5" />
+      </span>
+      <span className="max-w-[64px] truncate">{item.label.split(" ")[0]}</span>
       {badge != null && (
-        <span className="absolute top-1 right-1/2 translate-x-4 min-w-[16px] h-4 rounded-full bg-primary text-primary-foreground text-2xs font-bold font-mono flex items-center justify-center px-1 leading-none">
+        <span
+          className={cn(
+            "absolute right-1/2 top-1 flex h-4 min-w-[16px] translate-x-6 items-center justify-center rounded-full px-1 font-mono text-2xs font-bold leading-none ring-2 ring-card",
+            active ? "bg-foreground text-background" : "bg-primary text-primary-foreground"
+          )}
+        >
           {badge > 9 ? "9+" : badge}
         </span>
       )}
@@ -74,10 +87,17 @@ export function MobileTabBar(): React.ReactElement {
 
   // Modo operação: tabs fixas pra todos; navegação completa só no "Mais" (MANAGER+)
   const fixed = MOBILE_TABS;
-  const { area, areas } = useActiveArea();
-  const rest = useMemo(
-    () => (level >= ROLE_HIERARCHY.MANAGER ? sectionsForArea(role, perms, area).flatMap((s) => s.items) : []),
-    [level, role, perms, area]
+  const { areas } = useActiveArea();
+  // O menu inteiro de uma vez, agrupado por área: nada de trocar de área pra achar um módulo.
+  const menu = useMemo(
+    () =>
+      level >= ROLE_HIERARCHY.MANAGER
+        ? AREAS.filter((a) => areas.includes(a.id)).map((a) => ({
+            ...a,
+            items: sectionsForArea(role, perms, a.id).flatMap((s) => s.items),
+          }))
+        : [],
+    [level, role, perms, areas]
   );
 
   const fabVisible =
@@ -99,10 +119,12 @@ export function MobileTabBar(): React.ReactElement {
         type="button"
         aria-label="Nova OS"
         onClick={() => router.push("/recepcao" as Route)}
-        className="fixed right-4 z-40 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg active:scale-95 transition-transform md:hidden"
+        // A faixa inclinada da marca no lugar da bolinha: diz o que faz e tem alvo maior.
+        className="fixed right-3 z-40 flex h-12 items-center gap-2 bg-primary px-6 font-cond text-[17px] font-bold uppercase tracking-wide text-primary-foreground transition-transform [clip-path:polygon(8px_0,100%_0,calc(100%-8px)_100%,0_100%)] active:scale-95 md:hidden"
         style={{ bottom: "calc(4.5rem + env(safe-area-inset-bottom))" }}
       >
-        <Plus className="h-6 w-6" />
+        <Plus className="h-5 w-5" aria-hidden />
+        Nova OS
       </button>
     )}
     <nav
@@ -131,53 +153,59 @@ export function MobileTabBar(): React.ReactElement {
             <button
               type="button"
               aria-label="Conta e mais módulos"
-              className="flex flex-1 flex-col items-center gap-0.5 py-2 text-xs text-muted-foreground"
+              className="flex h-[60px] flex-1 flex-col items-center justify-center gap-0.5 text-xs text-muted-foreground"
             >
-              <LayoutGrid className="h-5 w-5" />
+              <span className="flex h-7 w-12 items-center justify-center">
+                <LayoutGrid className="h-5 w-5" />
+              </span>
               <span>Mais</span>
             </button>
           </SheetTrigger>
-          <SheetContent side="bottom" className="rounded-t-2xl pb-8">
+          <SheetContent side="bottom" className="max-h-[88dvh] space-y-5 overflow-y-auto rounded-t-lg">
             <SheetTitle className="sr-only">Conta e módulos</SheetTitle>
             <SheetDescription className="sr-only">
               Busca, notificações, tema, sair e lista de módulos
             </SheetDescription>
 
-            <Placar className="mb-5 p-1" />
-            <AccountSheetBlock />
+            <SheetTools />
 
-            {level >= ROLE_HIERARCHY.MANAGER && (
-              <AreaSwitcher area={area} areas={areas} onNavigate={() => setMoreOpen(false)} className="mb-3 border-t border-border pt-4" />
-            )}
-            {rest.length > 0 && <p className="label-mono mb-3">Módulos</p>}
-            <div className="grid grid-cols-4 gap-4">
-              {rest.map((item) => {
-                const active = isGroupActive(pathname, item);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => go(item)}
-                    aria-label={item.label}
-                    aria-current={active ? "page" : undefined}
-                    className="flex flex-col items-center gap-1.5"
-                  >
-                    <span
-                      className={cn(
-                        "flex h-12 w-12 items-center justify-center rounded-xl border",
-                        active
-                          ? "bg-primary/20 border-primary text-primary"
-                          : "bg-muted/50 border-border text-muted-foreground"
-                      )}
-                    >
-                      <item.icon className="h-5 w-5" />
-                    </span>
-                    <span className="text-xs text-muted-foreground text-center leading-tight">
-                      {item.label}
-                    </span>
-                  </button>
-                );
-              })}
+            {menu.map((a) => {
+              const Icone = AREA_ICONS[a.id];
+              return (
+                <section key={a.id} aria-label={a.label} className="space-y-1.5">
+                  <p className="section-divider">
+                    <Icone className="h-4 w-4 text-muted-foreground" aria-hidden />
+                    {a.label}
+                  </p>
+                  <div className="grid grid-cols-2 gap-1">
+                    {a.items.map((item) => {
+                      const active = isGroupActive(pathname, item);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => go(item)}
+                          aria-label={item.label}
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "flex h-11 min-w-0 items-center gap-2.5 rounded-sm px-3 text-left text-sm",
+                            active
+                              ? "bg-primary font-medium text-primary-foreground [clip-path:polygon(6px_0,100%_0,calc(100%-6px)_100%,0_100%)]"
+                              : "text-foreground/85 active:bg-muted"
+                          )}
+                        >
+                          <item.icon className="h-4 w-4 shrink-0" aria-hidden />
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+
+            <div className="border-t border-border pt-4">
+              <AccountSheetBlock />
             </div>
           </SheetContent>
         </Sheet>

@@ -3,11 +3,11 @@
 import Link from "next/link"
 import type { Route } from "next"
 import type { ServiceOrder } from "@paddock/types"
-import { formatPlate } from "@paddock/utils"
+import { formatPlate, SERVICE_ORDER_STATUS_CONFIG } from "@paddock/utils"
 import { useServiceOrders } from "@/hooks/useServiceOrders"
-import { usePlacar } from "@/components/dock/Placar"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { StatusBadge } from "@/components/ui/status-badge"
+import { SectionLabel } from "@/components/ui/section-label"
 import { cn } from "@/lib/utils"
 
 /** Dias de atraso: >0 atrasada, 0 sai hoje, <0 folga, null sem previsão. */
@@ -35,24 +35,11 @@ export function ordenarPorUrgencia<T extends Pick<ServiceOrder, "estimated_deliv
 }
 
 function Prazo({ dias }: { dias: number | null }) {
-  if (dias === null) return <span className="text-muted-foreground">—</span>
+  // Sem previsão não é um número: texto corrido, para não parecer um prazo.
+  if (dias === null) return <span className="font-sans text-xs font-normal text-muted-foreground">sem prazo</span>
   if (dias === 0) return <span className="text-warning-400">hoje</span>
-  return (
-    <span className={dias > 0 ? "text-primary" : "text-success-400"}>
-      {dias > 0 ? `+${dias}d` : `−${-dias}d`}
-    </span>
-  )
-}
-
-function Numero({ valor, rotulo, alerta }: { valor: string; rotulo: string; alerta?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <p className={cn("font-plate text-[32px] font-bold leading-none tabular-nums", alerta && "text-primary")}>
-        {valor}
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">{rotulo}</p>
-    </div>
-  )
+  // Atraso em vermelho com sinal; o que ainda tem folga mostra só os dias que faltam.
+  return dias > 0 ? <span className="text-primary">+{dias}d</span> : <span className="text-foreground/60">{-dias}d</span>
 }
 
 /** Quantos carros a torre mostra; o resto fica na lista de OS. */
@@ -67,13 +54,9 @@ export function TorreDeTempos() {
     1,
     TOPO
   )
-  // Mesmas queries do placar da barra lateral: os números saem do cache, sem request a mais
-  const { patio, atrasadas, hoje } = usePlacar()
-
   if (isLoading) {
     return (
       <div className="space-y-2">
-        <Skeleton className="h-16 w-full" />
         {Array.from({ length: 6 }).map((_, i) => (
           <Skeleton key={i} className="h-10 w-full" />
         ))}
@@ -89,13 +72,8 @@ export function TorreDeTempos() {
   const total = data?.count ?? ordens.length
 
   return (
-    <section aria-label="Pátio" className="space-y-4">
-      <div className="flex flex-wrap gap-x-10 gap-y-3">
-        <Numero valor={String(patio ?? total)} rotulo="no pátio" />
-        <Numero valor={atrasadas === undefined ? "–" : String(atrasadas)} rotulo="atrasadas" alerta={(atrasadas ?? 0) > 0} />
-        <Numero valor={hoje === undefined ? "–" : String(hoje)} rotulo="saem hoje" />
-      </div>
-
+    <section aria-label="Fila de entrega" className="space-y-1">
+      <SectionLabel>Fila de entrega</SectionLabel>
       {ordens.length === 0 ? (
         <div className="rounded-md border border-dashed border-border px-4 py-10 text-center">
           <p className="text-sm text-foreground">Pátio vazio.</p>
@@ -104,38 +82,43 @@ export function TorreDeTempos() {
           </Link>
         </div>
       ) : (
-        <ol className="overflow-hidden rounded-md border border-border bg-card">
+        <ol>
           {ordens.map((os, i) => {
             const d = dias[i]
-            const carro = [os.make, os.model].filter(Boolean).join(" ") || "Veículo a confirmar"
+            const carro = [os.make, os.model].filter(Boolean).join(" ")
             const quem = os.insurer_detail?.trade_name || os.insurer_detail?.name || os.customer_name || "particular"
+            const cfg = SERVICE_ORDER_STATUS_CONFIG[os.status]
             return (
-              <li key={os.id} className="border-b border-border last:border-b-0">
+              <li key={os.id} className="border-b border-border/70">
                 <Link
                   href={`/os/${os.number}` as Route}
-                  className="grid grid-cols-[28px_minmax(0,1fr)_52px] items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/40 md:grid-cols-[28px_96px_minmax(0,1fr)_150px_60px]"
+                  className="grid min-h-[60px] grid-cols-[30px_minmax(0,1fr)_76px] items-center gap-3 py-2 transition-colors hover:bg-muted/40 md:min-h-[52px] md:grid-cols-[32px_120px_minmax(0,1fr)_220px_80px] md:gap-4 md:px-3"
                 >
                   <span
                     className={cn(
-                      "py-0.5 text-center font-plate text-[15px] font-bold leading-none [clip-path:polygon(4px_0,100%_0,calc(100%-4px)_100%,0_100%)]",
+                      "py-1 text-center font-mono text-[16px] font-bold leading-none [clip-path:polygon(4px_0,100%_0,calc(100%-4px)_100%,0_100%)]",
                       d !== null && d > 0 ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
                     )}
                   >
                     {i + 1}
                   </span>
                   <span className="min-w-0 md:contents">
-                    <span className="block font-plate text-[17px] font-bold leading-tight tracking-wide">
+                    <span className="block font-plate text-[20px] font-bold leading-tight tracking-[0.06em] md:text-[19px]">
                       {formatPlate(os.plate)}
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground md:text-[13px] md:text-foreground/80">
-                      <span className="md:hidden">{os.status_display} · </span>
-                      {carro} · {quem}
+                    <span className="block truncate text-[13px] text-muted-foreground md:hidden">
+                      <span className={cn("font-medium", cfg?.text)}>{os.status_display}</span>
+                      {carro && ` · ${carro}`}
                     </span>
-                    <span className="hidden md:block">
-                      <StatusBadge status={os.status} size="sm" className="max-w-full truncate" />
+                    <span className="hidden truncate text-sm text-foreground/80 md:block">
+                      {[carro, quem].filter(Boolean).join(" · ")}
+                    </span>
+                    <span className="hidden min-w-0 items-center gap-2 text-[13px] font-medium md:flex">
+                      <span aria-hidden className={cn("h-2 w-2 shrink-0", cfg?.dot)} />
+                      <span className="truncate">{os.status_display}</span>
                     </span>
                   </span>
-                  <span className="text-right font-plate text-[17px] font-bold tabular-nums">
+                  <span className="text-right font-mono text-[24px] font-bold tabular-nums md:text-[22px]">
                     <Prazo dias={d} />
                   </span>
                 </Link>
@@ -145,9 +128,9 @@ export function TorreDeTempos() {
         </ol>
       )}
       {total > ordens.length && (
-        <Link href="/os" className="inline-block text-sm text-primary hover:underline">
-          Ver as {total} OS do pátio
-        </Link>
+        <Button asChild variant="outline" size="sm" className="!mt-4">
+          <Link href="/os">Ver as {total} OS do pátio</Link>
+        </Button>
       )}
     </section>
   )

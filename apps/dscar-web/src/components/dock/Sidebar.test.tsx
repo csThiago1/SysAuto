@@ -77,11 +77,11 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Financeiro" })).toHaveAttribute("href", "/financeiro");
   });
 
-  it("acende só o Kanban, mostra o placar e esconde módulos do papel", () => {
+  it("acende só o Kanban, mostra a contagem do pátio e esconde módulos do papel", () => {
     wrap(<Sidebar />);
     expect(screen.getByRole("link", { name: "Kanban" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: /Ordens de Serviço/ })).not.toHaveAttribute("aria-current");
-    expect(screen.getByLabelText("23 no pátio, 1 atrasadas, 2 para entregar hoje")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ordens de Serviço/ })).toHaveTextContent("23");
     expect(screen.queryByText("Financeiro")).not.toBeInTheDocument();
     // almoxarife não abre OS
     expect(screen.queryByRole("link", { name: "Nova OS" })).not.toBeInTheDocument();

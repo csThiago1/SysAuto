@@ -40,9 +40,11 @@ describe("MobileTabBar (modo operação)", () => {
     expect(screen.getByRole("button", { name: "Nova OS" })).toBeInTheDocument();
   });
 
-  it("Mais abre sheet com a navegação da área ativa e navega", () => {
+  it("Mais abre sheet com o menu de todas as áreas e navega", () => {
     wrap(<MobileTabBar />);
     fireEvent.click(screen.getByRole("button", { name: "Conta e mais módulos" }));
+    // está em /dashboard (Gestão) e mesmo assim enxerga módulo da Oficina
+    expect(screen.getByRole("button", { name: "Estoque Físico" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Configurações/ }));
     expect(push).toHaveBeenCalledWith("/configuracoes");
   });
@@ -78,7 +80,7 @@ describe("MobileTabBar (modo operação)", () => {
     expect(screen.getByRole("button", { name: "Conta e mais módulos" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Conta e mais módulos" }));
     expect(screen.getByRole("button", { name: /sair/i })).toBeInTheDocument();
-    expect(screen.queryByText("Módulos")).not.toBeInTheDocument();
+    expect(screen.queryByText("Oficina")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Nova OS" })).not.toBeInTheDocument();
   });
 });

@@ -76,7 +76,7 @@ spacing:
   card-padding: "1.25rem"
   card-mobile-x: "0.75rem"
   card-mobile-y: "0.625rem"
-  sidebar: "240px"
+  sidebar: "248px"
   control: "40px"
   control-dense: "36px"
   control-touch: "44px"
@@ -242,9 +242,11 @@ Texto de estado sobre superfície usa o degrau `-400` de cada escala, que é aju
 
 ## Layout
 
-O shell é uma **sidebar fixa de 240px** no desktop e uma **barra de abas inferior** de cinco itens no celular, com botão flutuante de Nova OS.
+O shell é uma **sidebar fixa de 248px** no desktop e uma **barra de abas inferior** de cinco itens no celular, com o botão Nova OS em faixa inclinada acima dela.
 
-A sidebar tem quatro blocos, de cima para baixo: logo com o placar do pátio (no pátio, atrasadas, para hoje) e o botão Nova OS; o seletor de área (Oficina, Comercial, Financeiro, Gestão), fixo e neutro; o menu da área, único bloco que rola; busca, usuário e sino.
+A sidebar tem quatro blocos, de cima para baixo: logo grande (72px) e o botão Nova OS; as áreas (Oficina, Comercial, Financeiro, Gestão) numa linha de abas, sempre no mesmo lugar; os módulos da área ativa, único bloco que rola; usuário, busca e sino.
+
+**Os números do pátio moram no dashboard**, não na sidebar: o total em 148px, atrasadas e saem hoje ao lado e, para gerente e acima, os motivos de parada (aguardando autorização, aguardando peças, prontos p/ entrega). No celular o topo do dashboard leva logo, busca e sino. A sidebar só mostra a contagem na linha Ordens de Serviço.
 
 **O gutter é do layout.** `main` aplica 32px de margem no desktop e 8px no celular. Página não soma padding próprio no wrapper raiz. O ritmo vertical dentro da página é `space-y-6` entre blocos.
 
@@ -281,7 +283,7 @@ Tonal no escuro, com sombra só como assentamento; no claro a sombra carrega a e
 
 ## Shapes
 
-Cantos quase retos: 2px em botão e item de menu, 3px em card e campo, 4px em dialog. As exceções são o card de lista do celular (11px) e a régua de KPI (6px). `rounded-full` é exclusivo de pill de status, contador e botão flutuante.
+Cantos quase retos: 2px em botão e item de menu, 3px em card e campo, 4px em dialog. As exceções são o card de lista do celular (11px) e a régua de KPI (6px). `rounded-full` é exclusivo de pill de status e contador.
 
 **A faixa inclinada** é a forma-assinatura. No botão primário ela é um pseudo-elemento com `skew(-12deg)` atrás do texto, para o anel de foco continuar retangular e visível. No item ativo do menu é um recorte em `clip-path`.
 
@@ -343,9 +345,11 @@ Régua contínua de KPIs: grade com `gap-px` sobre fundo Grafite, o que desenha 
 
 ### Navigation
 
-- **Sidebar:** linhas de 36px, 13px. Item ativo em faixa vermelha recortada; os demais em `foreground/75`. Grupo com mais de dois filhos abre no lugar, com régua vertical.
-- **Seletor de área:** grade 2×2, neutro; a área ativa é `bg-muted` com peso 600.
-- **Celular:** barra de abas com ícone e rótulo sempre visível; contador em pill vermelho; botão flutuante de 52px para Nova OS.
+- **Abas de área (sidebar):** ícone de 18px sobre rótulo em condensada caixa alta de 11px. A ativa tem régua vermelha de 2px embaixo e texto Gelo; as demais em `foreground/55`.
+- **Módulos:** linhas de 40px, 14px. Item ativo em faixa vermelha recortada; os demais em `foreground/75`. Grupo com mais de dois filhos abre no lugar, com régua vertical.
+- **Celular, barra de abas:** 60px, ícone e rótulo sempre visíveis. A aba ativa tem o ícone sobre uma faixa vermelha inclinada e o rótulo em Gelo (vermelho em texto de 12px não aguenta sol). Contador em pill vermelho.
+- **Celular, Nova OS:** faixa vermelha inclinada de 48px com ícone e rótulo, acima da barra de abas à direita. Substitui o botão flutuante redondo.
+- **Celular, painel Mais:** três partes, de cima para baixo: ferramentas (busca, sino, tema); o menu inteiro, uma seção por área com `.section-divider` e módulos em linhas de 44px em duas colunas, com a faixa vermelha no ativo; conta e Sair. Não há seletor de área: tudo está à vista.
 
 ### Kanban
 

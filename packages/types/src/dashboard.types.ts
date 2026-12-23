@@ -58,6 +58,8 @@ export interface ManagerDashboardStats {
   billing_last_6_months: BillingMonthPoint[]
   team_productivity: TeamMember[]
   overdue_os: OverdueOSItem[]
+  /** OS abertas por status (pipeline global). */
+  by_status?: Record<string, number>
 }
 
 export type AnyDashboardStats = DashboardStats | ConsultantDashboardStats | ManagerDashboardStats

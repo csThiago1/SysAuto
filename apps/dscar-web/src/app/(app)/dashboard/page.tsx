@@ -6,8 +6,10 @@ import { ROLE_HIERARCHY, type PaddockRole } from "@paddock/types"
 import type { ConsultantDashboardStats, ManagerDashboardStats } from "@paddock/types"
 import { useDashboardStats } from "@/hooks"
 import { Skeleton } from "@/components/ui"
-import { PageHeader } from "@/components/ui/page-header"
 import { ErrorBoundary } from "@/components/ErrorBoundary"
+import { SearchTrigger } from "@/components/dock/DockActions"
+import { NotificationBell } from "@/components/header/NotificationBell"
+import { PatioAgora } from "./_components/PatioAgora"
 import { TorreDeTempos } from "./_components/TorreDeTempos"
 import { ConsultantDashboard } from "./_components/ConsultantDashboard"
 import { ManagerDashboard } from "./_components/ManagerDashboard"
@@ -26,13 +28,21 @@ export default function DashboardPage(): React.ReactElement {
 
   return (
     <ErrorBoundary>
-      <div className="space-y-8">
-        <PageHeader
-          title="Dashboard"
-          description={new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}
-        />
+      <div className="flex flex-col gap-7 md:gap-8">
+        <h1 className="sr-only">Dashboard</h1>
+        {/* Celular: sem barra lateral, o topo leva a marca, a busca e o sino. */}
+        <div className="flex items-center justify-between md:hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-ticket-preta.svg" alt="DS Car Centro Automotivo" className="h-11 w-auto dark:hidden" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-ticket-branca.svg" alt="" aria-hidden className="hidden h-11 w-auto dark:block" />
+          <div className="flex items-center gap-1">
+            <SearchTrigger soIcone className="flex h-11 w-11 items-center justify-center rounded-sm text-foreground active:bg-muted" />
+            <NotificationBell />
+          </div>
+        </div>
 
-        {/* 1 — O pátio agora: todo mundo vê, na ordem do que precisa de atenção */}
+        <PatioAgora porStatus={papel === "manager" ? (stats as ManagerDashboardStats).by_status : undefined} />
         <TorreDeTempos />
 
         {/* 2 — O mês (gerente) ou a minha carteira (consultor) */}
