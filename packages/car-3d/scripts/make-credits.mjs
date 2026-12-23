@@ -36,7 +36,7 @@ ${real
 
 ## Provisórios
 
-Caixas geradas localmente por \`scripts/make-placeholder.mjs\` (nada baixado), sem crédito. Regerar com
+Carrocerias genéricas (sem marca) geradas localmente por \`scripts/make-placeholder.mjs\` (nada baixado), sem crédito. Regerar com
 \`npm run make-placeholder -w @paddock/car-3d\` (sobrescreve os JSON: ajuste fino feito na tela
 \`/dev/car-3d\` precisa ir para o script).
 

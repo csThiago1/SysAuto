@@ -1,6 +1,6 @@
 "use client";
 
-import { OrbitControls, useGLTF } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, OrbitControls, useGLTF } from "@react-three/drei";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   forwardRef,
@@ -42,26 +42,44 @@ export type Car3DProps = {
 const SNAPSHOT_W = 1200;
 const SNAPSHOT_H = 900;
 const TAP_SLOP_PX = 6;
-const BRAND_PURPLE = "#ac27ce";
 
 type Controls = ComponentRef<typeof OrbitControls>;
 type SnapshotFn = (view: CameraView) => Promise<string>;
 
+/** Piso do estúdio: disco escuro com aro discreto e a sombra do carro por cima. */
 function Platform({ bbox }: { bbox: Box3 }): JSX.Element {
   const center = bbox.getCenter(new Vector3());
   const size = bbox.getSize(new Vector3());
   const r = Math.max(size.x, size.z) * 0.62;
   return (
-    <group position={[center.x, bbox.min.y - 0.002 * r, center.z]} rotation-x={-Math.PI / 2}>
-      <mesh>
-        <circleGeometry args={[r, 96]} />
-        <meshStandardMaterial color="#141414" transparent opacity={0.85} />
-      </mesh>
-      <mesh position-z={0.001 * r}>
-        <ringGeometry args={[r * 0.975, r, 96]} />
-        <meshBasicMaterial color={BRAND_PURPLE} />
-      </mesh>
+    <group position={[center.x, bbox.min.y - 0.002 * r, center.z]}>
+      <group rotation-x={-Math.PI / 2}>
+        <mesh>
+          <circleGeometry args={[r, 96]} />
+          <meshBasicMaterial color="#151517" />
+        </mesh>
+        <mesh position-z={0.001 * r}>
+          <ringGeometry args={[r * 0.99, r, 96]} />
+          <meshBasicMaterial color="#ffffff" transparent opacity={0.22} />
+        </mesh>
+      </group>
+      {/* frames=1: a sombra é calculada uma vez por modelo, não a cada quadro */}
+      <ContactShadows position-y={0.003 * r} scale={r * 2} far={size.y} blur={2.2} opacity={0.75} resolution={512} frames={1} />
     </group>
+  );
+}
+
+/** Reflexos de estúdio gerados na hora (nada baixado): dão brilho à pintura e aos vidros. */
+function Studio(): JSX.Element {
+  return (
+    <Environment resolution={256} frames={1}>
+      <color attach="background" args={["#0c0c0e"]} />
+      <Lightformer form="rect" intensity={3} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[9, 5, 1]} />
+      <Lightformer form="rect" intensity={1.6} position={[7, 2.5, 2]} rotation-y={-Math.PI / 2} scale={[9, 2.5, 1]} />
+      <Lightformer form="rect" intensity={1.6} position={[-7, 2.5, -2]} rotation-y={Math.PI / 2} scale={[9, 2.5, 1]} />
+      <Lightformer form="rect" intensity={1.2} position={[0, 2, 8]} rotation-y={Math.PI} scale={[6, 2, 1]} />
+      <Lightformer form="rect" intensity={0.8} position={[0, 2, -8]} scale={[6, 2, 1]} />
+    </Environment>
   );
 }
 
@@ -232,7 +250,7 @@ function Scene({
   return (
     <>
       <primitive object={model} onPointerDown={handleDown} onPointerUp={handleUp} />
-      <Platform bbox={bbox} />
+      <Platform key={modelUrl} bbox={bbox} />
       {showRegions && <RegionBoxes regions={regions} />}
       {(pins ?? []).map((pin) => {
         // empurra o marcador para fora da lataria, a partir do centro do carro
@@ -262,10 +280,11 @@ export const Car3D = forwardRef<Car3DHandle, Car3DProps>(function Car3D({ classN
   return (
     <div className={className}>
       <Canvas gl={{ preserveDrawingBuffer: true, alpha: true }} camera={{ fov: 35, near: 0.05, far: 200 }} dpr={[1, 2]}>
-        <ambientLight intensity={0.55} />
-        <hemisphereLight args={["#ffffff", "#303030", 0.6]} />
-        <directionalLight position={[5, 8, 6]} intensity={1.4} />
-        <directionalLight position={[-6, 4, -5]} intensity={0.6} />
+        <ambientLight intensity={0.3} />
+        <hemisphereLight args={["#ffffff", "#303030", 0.35]} />
+        <directionalLight position={[5, 8, 6]} intensity={1.2} />
+        <directionalLight position={[-6, 4, -5]} intensity={0.5} />
+        <Studio />
         <Suspense fallback={null}>
           <Scene {...props} snapRef={snapRef} />
           {children}
