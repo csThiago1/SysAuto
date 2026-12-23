@@ -1,7 +1,7 @@
-"""Distribuição das NFS-e de tomador pelo ADN (Ambiente de Dados Nacional), por CNPJ.
+"""Distribuição das NFS-e recebidas e emitidas pelo ADN (Ambiente de Dados Nacional).
 
-Mesmo estado, trava e espera da NF-e (``distribuicao_nfe``); o ADN devolve também as
-notas em que o grupo é prestador, que o registro ignora.
+Mesmo estado, trava e espera da NF-e (``distribuicao_nfe``). As emitidas fora do ERP entram
+como histórico em ``FiscalDocument`` (``importada=True``).
 """
 import logging
 from datetime import datetime
@@ -41,7 +41,7 @@ CODIGO_SEM_DOCUMENTO = "E2220"
 def sincronizar_nfse(
     config: FiscalConfigModel, session: requests.Session | None = None
 ) -> ResultadoSincronizacao:
-    """Baixa do ADN as NFS-e de tomador e os eventos do CNPJ do emissor.
+    """Baixa do ADN as NFS-e recebidas e emitidas e os eventos do CNPJ do emissor.
 
     Args:
         config: Emissor (CNPJ e ambiente).

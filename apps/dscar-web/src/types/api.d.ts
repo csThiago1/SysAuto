@@ -2487,6 +2487,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fiscal/documents/totais/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Quantidade por status e valor das autorizadas, com os mesmos filtros da lista. */
+        get: operations["fiscal_documents_totais_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fiscal/nfce/emit/": {
         parameters: {
             query?: never;
@@ -13698,6 +13715,9 @@ export interface components {
             readonly environment: components["schemas"]["EnvironmentEnum"];
             /** Format: uuid */
             readonly service_order_id: string | null;
+            readonly destinatario_nome: string;
+            /** @description Emitida fora do ERP e trazida da Receita: histórico, só consulta. */
+            readonly importada: boolean;
             /** Format: decimal */
             readonly amount: string;
             /** Format: decimal */
@@ -25073,6 +25093,15 @@ export interface components {
             /** @description JWT refresh token (TTL longo) */
             refresh: string;
         };
+        /** @description Totais dos documentos emitidos no filtro atual. */
+        TotaisDocumentos: {
+            pending: number;
+            authorized: number;
+            rejected: number;
+            cancelled: number;
+            /** Format: decimal */
+            valor_autorizado: string;
+        };
         /** @description Input para transferencia de item entre niveis. */
         TransferenciaInputRequest: {
             item_tipo: components["schemas"]["ItemTipoEnum"];
@@ -30315,6 +30344,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FiscalDocumentList"];
+                };
+            };
+        };
+    };
+    fiscal_documents_totais_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TotaisDocumentos"];
                 };
             };
         };

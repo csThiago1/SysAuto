@@ -8,7 +8,12 @@ from zoneinfo import ZoneInfo
 import pytest
 import requests
 
-from apps.fiscal.models import EstadoDistribuicao, EventoNotaRecebida, NotaRecebida
+from apps.fiscal.models import (
+    EstadoDistribuicao,
+    EventoNotaRecebida,
+    FiscalDocument,
+    NotaRecebida,
+)
 from apps.fiscal.proprio import distribuicao_nfe, distribuicao_nfse
 from apps.fiscal.proprio.distribuicao_nfe import ESPERA_SEM_DOCUMENTOS
 from apps.fiscal.proprio.distribuicao_nfse import URL_ADN_CONTRIBUINTES, sincronizar_nfse
@@ -82,7 +87,7 @@ def _estado(fiscal_config) -> EstadoDistribuicao:
     )
 
 
-def test_nfse_de_tomador_entra_e_de_prestador_nao(fiscal_config):
+def test_nfse_recebida_e_emitida_vao_cada_uma_para_o_seu_lugar(fiscal_config):
     s = SessaoFalsa(
         _lote(
             _item(1),
@@ -91,12 +96,13 @@ def test_nfse_de_tomador_entra_e_de_prestador_nao(fiscal_config):
         _vazio(),
     )
     r = sincronizar_nfse(fiscal_config, session=s)
-    assert r.servico == "nfse" and r.novos == 1 and not r.pulado
+    assert r.servico == "nfse" and r.novos == 2 and not r.pulado
+    assert FiscalDocument.objects.get().importada
     n = NotaRecebida.objects.get()
     assert n.tipo == "nfse" and n.chave == CHAVE and n.empresa_cnpj == fiscal_config.cnpj
     assert n.xml_completo and n.caminho_xml.endswith(f"{CHAVE}-nfse.xml")
     assert n.emitente_cnpj == "11111111000111" and n.valor_total > 0
-    assert _estado(fiscal_config).ult_nsu == "000000000000002"  # prestador também avança
+    assert _estado(fiscal_config).ult_nsu == "000000000000002"
     url, params = s.chamadas[0]
     assert url == f"{URL_ADN_CONTRIBUINTES['homologacao']}/DFe/0"
     assert params == {"cnpjConsulta": fiscal_config.cnpj, "lote": "true"}

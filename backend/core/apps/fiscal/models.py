@@ -145,6 +145,13 @@ class FiscalDocument(PaddockBaseModel):
         related_name="substitui",
         help_text="Documento que substituiu este (NFS-e).",
     )
+    importada = models.BooleanField(
+        default=False,
+        help_text="Emitida fora do ERP e trazida da Receita: histórico, só consulta.",
+    )
+    destinatario_nome = models.CharField(
+        max_length=200, blank=True, default="", help_text="Nome no XML da nota importada."
+    )
 
     class Meta(PaddockBaseModel.Meta):
         db_table = "fiscal_document"

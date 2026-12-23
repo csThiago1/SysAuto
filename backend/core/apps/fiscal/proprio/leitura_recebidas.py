@@ -116,6 +116,15 @@ class DadosNFSe:
     data_emissao: datetime | None
     valor_total: Decimal
     valor_liquido: Decimal = Decimal("0")
+    # Só usados na nota em que o grupo é prestador
+    tomador_nome: str = ""
+    autorizada_em: datetime | None = None
+    serie_dps: str = ""
+    numero_dps: str = ""
+    chave_substituida: str = ""
+    descricao: str = ""
+    valor_iss: Decimal = Decimal("0")
+    iss_retido: bool = False
 
 
 @dataclass
@@ -278,6 +287,12 @@ def ler_nfse(xml: bytes) -> DadosNFSe:
         tomador_cnpj=_t(dps, "toma/CNPJ"), data_emissao=_dt(dps, "dhEmi") or _dt(inf, "dhProc"),
         valor_total=_d(dps, "valores/vServPrest/vServ") or _d(inf, "valores/vLiq"),
         valor_liquido=_d(inf, "valores/vLiq"),
+        tomador_nome=_t(dps, "toma/xNome"), autorizada_em=_dt(inf, "dhProc"),
+        serie_dps=_t(dps, "serie"), numero_dps=_t(dps, "nDPS"),
+        chave_substituida=_t(dps, "subst/chSubstda"),
+        descricao=_t(dps, "serv/cServ/xDescServ"),
+        valor_iss=_d(inf, "valores/vISSQN"),
+        iss_retido=_t(dps, "valores/trib/tribMun/tpRetISSQN") in ("2", "3"),
     )
 
 

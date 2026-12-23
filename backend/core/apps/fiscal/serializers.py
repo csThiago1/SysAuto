@@ -310,6 +310,7 @@ class FiscalDocumentListSerializer(serializers.ModelSerializer):
     numero = serializers.CharField(source="number", read_only=True)
     # allow_null: NFS-e/NF-e manual não tem OS vinculada
     service_order_id = serializers.UUIDField(read_only=True, allow_null=True)
+    destinatario_nome = serializers.SerializerMethodField()
     pdf_url = serializers.SerializerMethodField()
     xml_url = serializers.SerializerMethodField()
 
@@ -322,6 +323,8 @@ class FiscalDocumentListSerializer(serializers.ModelSerializer):
             "ref",
             "environment",
             "service_order_id",
+            "destinatario_nome",
+            "importada",
             "amount",
             "valor_impostos",
             "key",
@@ -339,8 +342,11 @@ class FiscalDocumentListSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    def get_destinatario_nome(self, obj: FiscalDocument) -> str:
+        return obj.destinatario.full_name if obj.destinatario else obj.destinatario_nome
+
     def get_pdf_url(self, obj: FiscalDocument) -> str:
-        if not obj.caminho_pdf:
+        if not (obj.caminho_pdf or obj.importada):
             return ""
         return f"/api/v1/fiscal/documents/{obj.pk}/file/pdf/"
 
@@ -348,6 +354,16 @@ class FiscalDocumentListSerializer(serializers.ModelSerializer):
         if not obj.caminho_xml:
             return ""
         return f"/api/v1/fiscal/documents/{obj.pk}/file/xml/"
+
+
+class TotaisDocumentosSerializer(serializers.Serializer):
+    """Totais dos documentos emitidos no filtro atual."""
+
+    pending = serializers.IntegerField()
+    authorized = serializers.IntegerField()
+    rejected = serializers.IntegerField()
+    cancelled = serializers.IntegerField()
+    valor_autorizado = serializers.DecimalField(max_digits=14, decimal_places=2)
 
 
 class FiscalDocumentSerializer(serializers.ModelSerializer):
@@ -384,7 +400,7 @@ class FiscalDocumentSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_pdf_url(self, obj: FiscalDocument) -> str:
-        if not obj.caminho_pdf:
+        if not (obj.caminho_pdf or obj.importada):
             return ""
         return f"/api/v1/fiscal/documents/{obj.pk}/file/pdf/"
 

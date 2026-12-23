@@ -614,6 +614,10 @@ class FiscalService:
         from apps.fiscal.models import FiscalDocument, FiscalEvent
 
         nfse = doc.document_type == "nfse"
+        if doc.importada:
+            raise FiscalInvalidStatus(
+                "Nota emitida fora do ERP: cancele no Emissor Nacional da NFS-e."
+            )
         if doc.status != FiscalDocument.Status.AUTHORIZED:
             raise FiscalInvalidStatus(
                 f"Cancelamento inválido: status atual é '{doc.status}', esperado 'authorized'."

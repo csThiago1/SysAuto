@@ -4,16 +4,20 @@
  * Documentos Fiscais Emitidos — CONSULTANT+
  * Ciclo 06C
  *
- * Lista NFS-e / NF-e / NFC-e emitidas pela empresa,
- * com filtros por tipo, status e busca por ref.
+ * Lista NFS-e / NF-e / NFC-e emitidas pela empresa, com filtros por período, tipo e status.
+ * As NFS-e emitidas fora do ERP vêm da Receita como histórico: só PDF e XML.
  */
 
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { DateField } from "@/components/ui/date-field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select";
 import { useState } from "react"
 import { FileCode, FileText, MoreHorizontal, RefreshCw, XCircle, CheckCircle2, Clock, AlertCircle, Mail, X, ArrowRightLeft } from "lucide-react"
 import { toast } from "sonner"
+
+import { formatCurrency } from "@paddock/utils"
+
 import { Button } from "@/components/ui/button"
 import { ScrollFade } from "@/components/ui/scroll-fade"
 import {
@@ -24,7 +28,8 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog"
-import { useFiscalDocuments, useCancelFiscalDoc, useSendFiscalEmail, useSubstituirNfse, useCCe } from "@/hooks/useFiscal"
+import { useFiscalDocuments, useTotaisDocumentos, useCancelFiscalDoc, useSendFiscalEmail, useSubstituirNfse, useCCe } from "@/hooks/useFiscal"
+import { useDebounce } from "@/hooks/useDebounce"
 import { usePermission } from "@/hooks/usePermission"
 import type { FiscalDocumentList } from "@/hooks/useFiscal"
 import { cn } from "@/lib/utils"
@@ -602,9 +607,14 @@ function FiscalDocRow({
         {doc.environment === "homologacao" && <p className="mt-0.5 font-sans text-warning-400">Homologação</p>}
       </TableCell>
 
-      {/* Ref */}
-      <TableCell className="text-xs font-mono text-muted-foreground max-w-[180px] truncate">
-        {doc.ref ?? "—"}
+      {/* Cliente */}
+      <TableCell className="max-w-[22rem]">
+        <p className="truncate text-sm text-foreground" title={doc.destinatario_nome}>
+          {doc.destinatario_nome || "—"}
+        </p>
+        <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
+          {doc.importada ? <span className="font-sans">Emitida fora do ERP</span> : doc.ref}
+        </p>
       </TableCell>
 
       {/* Número */}
@@ -666,7 +676,7 @@ function FiscalDocRow({
           )}
 
           {/* Operações — dropdown */}
-          {doc.status === "authorized" ? (
+          {doc.status === "authorized" && !doc.importada ? (
             <DropdownActions
               doc={doc}
               canCancel={canCancel}
@@ -759,11 +769,11 @@ function FiscalDocCard({
         </span>
       </div>
 
-      <p className="text-[11px] font-mono text-muted-foreground truncate mt-0.5">{doc.ref ?? "—"}</p>
+      <p className="mt-0.5 truncate text-sm text-foreground">{doc.destinatario_nome || "—"}</p>
 
       <div className="grid grid-cols-[minmax(0,1fr)_112px_84px] gap-2.5 items-baseline mt-[5px] font-mono text-[11.5px] tabular-nums text-muted-foreground">
         <span className={cn("truncate", doc.environment === "homologacao" && "text-warning-400")}>
-          {doc.environment === "homologacao" ? "Homolog." : "Produção"}
+          {doc.environment === "homologacao" ? "Homolog." : doc.importada ? "Fora do ERP" : "Produção"}
         </span>
         <span className="text-right text-foreground font-semibold text-[12.5px]">{valorFmt}</span>
         <span className="text-right">{dateFmt}</span>
@@ -811,7 +821,7 @@ function FiscalDocCard({
         ) : (
             vazio
           )}
-        {doc.status === "authorized" ? (
+        {doc.status === "authorized" && !doc.importada ? (
           <DropdownActions
             doc={doc}
             canCancel={canCancel}
@@ -838,10 +848,27 @@ export default function FiscalDocumentosPage() {
   const [docType, setDocType] = useState("")
   const [docStatus, setDocStatus] = useState("")
 
-  const { data: docs = [], isLoading, refetch } = useFiscalDocuments({
-    document_type: docType || undefined,
-    status: docStatus || undefined,
-  })
+  const [de, setDe] = useState("")
+  const [ate, setAte] = useState("")
+  const [busca, setBusca] = useState("")
+  const [page, setPage] = useState(1)
+  const buscaDebounced = useDebounce(busca, 300)
+
+  const filtros = { document_type: docType, de, ate, busca: buscaDebounced }
+  const { data, isLoading, isError, refetch } = useFiscalDocuments({ ...filtros, status: docStatus, page })
+  const { data: totais } = useTotaisDocumentos(filtros)
+  const docs = data?.results ?? []
+  const total = data?.count ?? 0
+  const totalPaginas = Math.max(1, Math.ceil(total / 25))
+  const mensagemVazia = isError
+    ? "Erro ao carregar os documentos. Tente recarregar a página."
+    : "Nenhum documento fiscal encontrado."
+
+  // Qualquer mudança de filtro volta para a primeira página
+  const filtro = (set: (v: string) => void) => (v: string) => {
+    set(v)
+    setPage(1)
+  }
 
   const cancelMutation = useCancelFiscalDoc()
 
@@ -880,13 +907,6 @@ export default function FiscalDocumentosPage() {
     setCceOpen(true)
   }
 
-  const totais = {
-    pending: docs.filter((d) => d.status === "pending").length,
-    authorized: docs.filter((d) => d.status === "authorized").length,
-    rejected: docs.filter((d) => d.status === "rejected").length,
-    cancelled: docs.filter((d) => d.status === "cancelled").length,
-  }
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -902,10 +922,10 @@ export default function FiscalDocumentosPage() {
       {/* KPIs */}
       <KpiStrip
         items={[
-          { label: "Aguardando", value: String(totais.pending), icon: <Clock size={14} />, iconClass: "bg-warning-400/10 text-warning-400" },
-          { label: "Autorizadas", value: String(totais.authorized), icon: <CheckCircle2 size={14} />, iconClass: "bg-success-400/10 text-success-400" },
-          { label: "Rejeitadas", value: String(totais.rejected), icon: <AlertCircle size={14} />, iconClass: "bg-error-400/10 text-error-400" },
-          { label: "Canceladas", value: String(totais.cancelled), icon: <XCircle size={14} />, iconClass: "bg-muted text-muted-foreground" },
+          { label: "Aguardando", value: String(totais?.pending ?? "—"), icon: <Clock size={14} />, iconClass: "bg-warning-400/10 text-warning-400" },
+          { label: "Autorizadas", value: String(totais?.authorized ?? "—"), icon: <CheckCircle2 size={14} />, iconClass: "bg-success-400/10 text-success-400" },
+          { label: "Rejeitadas", value: String(totais?.rejected ?? "—"), icon: <AlertCircle size={14} />, iconClass: "bg-error-400/10 text-error-400" },
+          { label: "Canceladas", value: String(totais?.cancelled ?? "—"), icon: <XCircle size={14} />, iconClass: "bg-muted text-muted-foreground" },
         ] satisfies KpiItem[]}
       />
 
@@ -913,7 +933,7 @@ export default function FiscalDocumentosPage() {
       <div className="flex flex-wrap gap-2">
         <NativeSelect
           value={docType}
-          onChange={(e) => setDocType(e.target.value)}
+          onChange={(e) => filtro(setDocType)(e.target.value)}
           className="w-auto"
           wrapperClassName="w-auto"
         >
@@ -924,7 +944,7 @@ export default function FiscalDocumentosPage() {
         </NativeSelect>
         <NativeSelect
           value={docStatus}
-          onChange={(e) => setDocStatus(e.target.value)}
+          onChange={(e) => filtro(setDocStatus)(e.target.value)}
           className="w-auto"
           wrapperClassName="w-auto"
         >
@@ -934,6 +954,16 @@ export default function FiscalDocumentosPage() {
           <option value="rejected">Rejeitada</option>
           <option value="cancelled">Cancelada</option>
         </NativeSelect>
+        <div className="grid w-full grid-cols-2 gap-2 sm:w-[22rem]">
+          <DateField value={de} onChange={filtro(setDe)} />
+          <DateField value={ate} onChange={filtro(setAte)} />
+        </div>
+        <Input
+          placeholder="Buscar cliente, número ou chave"
+          value={busca}
+          onChange={(e) => filtro(setBusca)(e.target.value)}
+          className="min-w-0 flex-1 max-md:basis-full md:min-w-[14rem] md:max-w-sm"
+        />
       </div>
 
       {/* Cards (mobile) */}
@@ -945,7 +975,7 @@ export default function FiscalDocumentosPage() {
         </div>
       ) : docs.length === 0 ? (
         <div className="bg-muted/50 rounded-md border border-border py-10 text-center text-muted-foreground text-sm md:hidden">
-          Nenhum documento fiscal encontrado.
+          {mensagemVazia}
         </div>
       ) : (
         <div className="space-y-2 md:hidden">
@@ -970,7 +1000,7 @@ export default function FiscalDocumentosPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              {["Tipo", "Ref", "Número", "Valor", "Status", "Emissão", ""].map(
+              {["Tipo", "Cliente", "Número", "Valor", "Status", "Emissão", ""].map(
                 (h) => (
                   <TableHead
                     key={h}
@@ -994,7 +1024,7 @@ export default function FiscalDocumentosPage() {
             ) : docs.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="py-12 text-center text-xs text-muted-foreground">
-                  Nenhum documento fiscal encontrado.
+                  {mensagemVazia}
                 </TableCell>
               </TableRow>
             ) : (
@@ -1016,9 +1046,29 @@ export default function FiscalDocumentosPage() {
         </ScrollFade>
       </div>
 
-      {docs.length > 0 && (
-        <p className="text-xs text-muted-foreground text-right">{docs.length} documento(s)</p>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>
+          {total} {total === 1 ? "documento" : "documentos"}
+          {totais && <> · {formatCurrency(totais.valor_autorizado)} em autorizadas</>}
+        </span>
+        {totalPaginas > 1 && (
+          <span className="flex items-center gap-2">
+            <Button type="button" size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              Anterior
+            </Button>
+            {page}/{totalPaginas}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={page >= totalPaginas}
+              onClick={() => setPage(page + 1)}
+            >
+              Próxima
+            </Button>
+          </span>
+        )}
+      </div>
 
       {/* Email Dialog */}
       <SendEmailDialog

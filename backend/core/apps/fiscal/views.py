@@ -21,7 +21,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.files.storage import default_storage
 from django.db import connection
-from django.db.models import F, Q
+from django.db.models import Count, F, Q, Sum
 from django.http import HttpResponse
 from django.utils.dateparse import parse_date
 from rest_framework import status, viewsets
@@ -76,6 +76,7 @@ from apps.fiscal.serializers import (
     ResultadoSincronizacaoSerializer,
     SincronizarNotasRequestSerializer,
     ResumoFiscalResponseSerializer,
+    TotaisDocumentosSerializer,
 )
 from apps.fiscal.proprio.certificado import CertificadoInvalido, salvar_certificado
 from apps.fiscal.proprio.danfe import gerar_danfe_pdf
@@ -340,6 +341,11 @@ class NfseSubstituirView(APIView):
         except FiscalDocument.DoesNotExist:
             raise ValidationError(
                 {"detail": "NFS-e original não encontrada ou não está autorizada."}
+            )
+
+        if original.importada:
+            raise ValidationError(
+                {"detail": "Nota emitida fora do ERP: substitua no Emissor Nacional da NFS-e."}
             )
 
         service_order_id = request.data.get("service_order_id")
@@ -615,7 +621,7 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
         qs = (
             FiscalDocument.objects.filter(is_active=True)
             .select_related("config", "service_order", "created_by", "destinatario")
-            .order_by("-created_at")
+            .order_by("-created_at", "-pk")
         )
 
         os_id = self.request.query_params.get("service_order")
@@ -630,7 +636,32 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
         if doc_status:
             qs = qs.filter(status=doc_status)
 
+        p = self.request.query_params
+        if p.get("de") and (de := parse_date(p["de"])):
+            qs = qs.filter(created_at__date__gte=de)
+        if p.get("ate") and (ate := parse_date(p["ate"])):
+            qs = qs.filter(created_at__date__lte=ate)
+        if busca := p.get("busca", "").strip():
+            qs = qs.filter(
+                Q(destinatario_nome__icontains=busca)
+                | Q(destinatario__full_name__icontains=busca)
+                | Q(number=busca)
+                | Q(key=busca)
+            )
         return qs
+
+    @extend_schema(responses=TotaisDocumentosSerializer)
+    @action(detail=False, methods=["get"], pagination_class=None)
+    def totais(self, request: Request) -> Response:
+        """Quantidade por status e valor das autorizadas, com os mesmos filtros da lista."""
+        dados = self.get_queryset().order_by().aggregate(
+            pending=Count("pk", filter=Q(status="pending")),
+            authorized=Count("pk", filter=Q(status="authorized")),
+            rejected=Count("pk", filter=Q(status="rejected")),
+            cancelled=Count("pk", filter=Q(status="cancelled")),
+            valor_autorizado=Sum("total_value", filter=Q(status="authorized"), default=0),
+        )
+        return Response(TotaisDocumentosSerializer(dados).data)
 
     def get_serializer_class(self):  # type: ignore[override]
         if self.action == "retrieve":
@@ -657,6 +688,8 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
             raise ValidationError({"emails": "Máximo 10 emails por envio."})
         if doc.status != "authorized":
             raise ValidationError({"detail": "Só é possível enviar documentos autorizados."})
+        if doc.importada:
+            raise ValidationError({"detail": "Nota emitida fora do ERP: baixe o PDF e envie."})
 
         from django.core.exceptions import ValidationError as DjangoValidationError
         from django.core.validators import validate_email
@@ -815,11 +848,33 @@ class FiscalFileProxyView(APIView):
         except FiscalDocument.DoesNotExist:
             return Response({"detail": "Documento não encontrado."}, status=status.HTTP_404_NOT_FOUND)
 
+        if doc.importada and file_type == "pdf":
+            return self._danfse_importada(doc)
+
         path = doc.caminho_pdf if file_type == "pdf" else doc.caminho_xml
         if not path:
             return Response({"detail": f"Documento sem {file_type.upper()} disponível."}, status=status.HTTP_404_NOT_FOUND)
 
         return self._servir_proprio(doc, path, file_type)
+
+    @staticmethod
+    def _danfse_importada(doc: FiscalDocument) -> Response | HttpResponse:
+        """DANFSe gerado na hora a partir do XML da nota importada."""
+        situacao = "autorizada"
+        if doc.status == FiscalDocument.Status.CANCELLED:
+            situacao = "substituida" if doc.substituida_por_id else "cancelada"
+        try:
+            with default_storage.open(doc.caminho_xml, "rb") as fh:
+                pdf = gerar_danfse_pdf(fh.read(), situacao=situacao)
+        except Exception as exc:  # noqa: BLE001 - XML de outro emissor ou storage fora
+            logger.error("NFS-e importada %s: PDF falhou: %s", doc.pk, type(exc).__name__)
+            return Response(
+                {"detail": "Não foi possível gerar o PDF."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+        resp = HttpResponse(pdf, content_type="application/pdf")
+        resp["Content-Disposition"] = f'inline; filename="nfse-{doc.number}.pdf"'
+        return resp
 
     @staticmethod
     def _servir_proprio(doc: FiscalDocument, path: str, file_type: str):  # type: ignore[no-untyped-def]

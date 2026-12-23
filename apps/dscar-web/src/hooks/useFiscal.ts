@@ -42,17 +42,34 @@ export const fiscalKeys = {
 
 // ─── Hooks — leitura ─────────────────────────────────────────────────────────
 
-export function useFiscalDocuments(params: FiscalDocumentParams = {}) {
-  const qs = new URLSearchParams(
-    Object.fromEntries(
-      Object.entries(params).filter(([, v]) => Boolean(v))
-    )
-  ).toString()
-  const url = `${FISCAL}/documents/${qs ? `?${qs}` : ""}`
+export interface DocumentosFiltros extends FiscalDocumentParams {
+  de?: string
+  ate?: string
+  busca?: string
+}
 
+function documentosQs(filtros: DocumentosFiltros & { page?: number }): string {
+  const params = new URLSearchParams()
+  Object.entries(filtros).forEach(([k, v]) => {
+    if (v) params.set(k, String(v))
+  })
+  return params.toString()
+}
+
+export function useFiscalDocuments(filtros: DocumentosFiltros & { page: number }) {
+  const qs = documentosQs(filtros)
   return useQuery({
     queryKey: fiscalKeys.documents(qs),
-    queryFn: () => fetchList<FiscalDocumentList>(url),
+    queryFn: () => apiFetch<Paginada<FiscalDocumentList>>(`${FISCAL}/documents/?${qs}`),
+  })
+}
+
+/** Quantidade por status e valor autorizado do filtro inteiro, não só da página. */
+export function useTotaisDocumentos(filtros: DocumentosFiltros) {
+  const qs = documentosQs(filtros)
+  return useQuery({
+    queryKey: ["fiscal", "documents", "totais", qs],
+    queryFn: () => apiFetch<ApiSchema<"TotaisDocumentos">>(`${FISCAL}/documents/totais/?${qs}`),
   })
 }
 
