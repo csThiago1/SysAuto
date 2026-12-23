@@ -13,7 +13,7 @@ const ITENS = [
 export default function ConfiguracoesPage() {
   return (
     <div className="space-y-6">
-      <PageHeader title="Configurações" description="Acesso e permissões do sistema" />
+      <PageHeader title="Configurações" />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {ITENS.map(({ href, label, descricao, Icon }) => (
           <Link

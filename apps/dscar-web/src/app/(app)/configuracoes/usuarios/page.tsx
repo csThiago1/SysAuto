@@ -162,7 +162,7 @@ export default function UsuariosPage() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: staffKeys.all })
-      toast.success("Usuario atualizado.")
+      toast.success("Usuário atualizado.")
       setEditTarget(null)
     },
   })
@@ -176,7 +176,7 @@ export default function UsuariosPage() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: staffKeys.all })
-      toast.success(toggling?.is_active ? "Usuario desativado." : "Usuario reativado.")
+      toast.success(toggling?.is_active ? "Usuário desativado." : "Usuário reativado.")
       setToggling(null)
     },
   })
@@ -198,7 +198,7 @@ export default function UsuariosPage() {
       <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
         <ShieldCheck className="h-10 w-10 text-muted-foreground" />
         <p className="text-sm text-muted-foreground">
-          Sem permissao para gerenciar usuarios.
+          Sem permissão para gerenciar usuários.
         </p>
       </div>
     )
@@ -207,15 +207,14 @@ export default function UsuariosPage() {
   // ─── Render ─────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl">
       {/* Header */}
       <PageHeader
         title="Usuários"
-        description="Gerencie acessos, convites e permissoes dos usuarios do sistema."
         actions={
           <Button onClick={() => setInviteOpen(true)}>
             <Plus className="h-4 w-4" />
-            Convidar Usuario
+            Convidar usuário
           </Button>
         }
       />
@@ -225,7 +224,7 @@ export default function UsuariosPage() {
         <div className="relative max-w-xs flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
           <Input
-            placeholder="Buscar usuario..."
+            placeholder="Buscar usuário..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 bg-muted/50 h-9"
@@ -247,7 +246,7 @@ export default function UsuariosPage() {
         <div className="py-12 text-center space-y-3">
           <Users className="mx-auto h-8 w-8 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">
-            {search ? "Nenhum usuario encontrado." : "Nenhum usuario cadastrado."}
+            {search ? "Nenhum usuário encontrado." : "Nenhum usuário cadastrado."}
           </p>
         </div>
       ) : (
@@ -256,11 +255,11 @@ export default function UsuariosPage() {
             <TableHeader className="bg-muted/30">
               <TableRow>
                 <TableHead>Nome</TableHead>
-                <TableHead className="w-32">Role</TableHead>
-                <TableHead className="w-32">Setor</TableHead>
-                <TableHead className="w-24">Status</TableHead>
-                <TableHead className="w-32">Criado em</TableHead>
-                <TableHead className="w-24 text-right">Acoes</TableHead>
+                <TableHead className="md:w-32">Papel</TableHead>
+                <TableHead className="hidden w-32 md:table-cell">Setor</TableHead>
+                <TableHead className="hidden md:table-cell md:w-24">Status</TableHead>
+                <TableHead className="hidden w-32 md:table-cell">Criado em</TableHead>
+                <TableHead className="text-right md:w-24">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -272,8 +271,11 @@ export default function UsuariosPage() {
                   <TableCell className="py-2">
                     <div>
                       <p className="font-medium text-foreground/90">{user.name}</p>
+                      {!user.is_active && (
+                        <span className="block text-xs text-muted-foreground md:hidden">Inativo</span>
+                      )}
                       {!user.email_verified && (
-                        <span className="text-xs text-warning-400">Email nao verificado</span>
+                        <span className="text-xs text-warning-400">Email não verificado</span>
                       )}
                     </div>
                   </TableCell>
@@ -284,10 +286,10 @@ export default function UsuariosPage() {
                       {user.role_display || user.role}
                     </Badge>
                   </TableCell>
-                  <TableCell className="py-2 text-sm text-foreground/70">
+                  <TableCell className="hidden py-2 text-sm text-foreground/70 md:table-cell">
                     {user.job_title_display || "—"}
                   </TableCell>
-                  <TableCell className="py-2">
+                  <TableCell className="hidden py-2 md:table-cell">
                     {user.is_active ? (
                       <Badge className="bg-success-500/10 text-success-400 border-success-500/20 text-xs">
                         Ativo
@@ -298,7 +300,7 @@ export default function UsuariosPage() {
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell className="py-2 text-sm text-foreground/60 tabular-nums">
+                  <TableCell className="hidden py-2 text-sm text-foreground/60 tabular-nums md:table-cell">
                     {new Date(user.created_at).toLocaleDateString("pt-BR")}
                   </TableCell>
                   <TableCell className="py-2 text-right">
@@ -330,7 +332,7 @@ export default function UsuariosPage() {
 
       <p className="text-xs text-muted-foreground flex items-center gap-1">
         <Users className="h-3 w-3" />
-        {filtered.length} usuario{filtered.length !== 1 ? "s" : ""}.
+        {filtered.length} usuário{filtered.length !== 1 ? "s" : ""}.
       </p>
 
       {/* ─── Invite Sheet ──────────────────────────────────────────────────── */}
@@ -343,7 +345,7 @@ export default function UsuariosPage() {
         isPending={updateMutation.isPending}
         onSubmit={async (data) => {
           if (!editTarget) return
-          try { await updateMutation.mutateAsync({ id: editTarget.id, ...data }) } catch { toast.error("Erro ao atualizar usuario.") }
+          try { await updateMutation.mutateAsync({ id: editTarget.id, ...data }) } catch { toast.error("Erro ao atualizar usuário.") }
         }}
       />
 
@@ -352,12 +354,12 @@ export default function UsuariosPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {toggling?.is_active ? "Desativar usuario?" : "Reativar usuario?"}
+              {toggling?.is_active ? "Desativar usuário?" : "Reativar usuário?"}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {toggling?.is_active
-                ? `O usuario "${toggling?.name}" sera desativado e perdera acesso ao sistema.`
-                : `O usuario "${toggling?.name}" sera reativado e podera acessar o sistema novamente.`}
+                ? `O usuário "${toggling?.name}" será desativado e perderá acesso ao sistema.`
+                : `O usuário "${toggling?.name}" será reativado e poderá acessar o sistema novamente.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -420,7 +422,7 @@ function InviteSheet({
       setLink(`${window.location.origin}/convite/${data.token}`)
       queryClient.invalidateQueries({ queryKey: inviteKeys.pending })
     },
-    onError: () => toast.error("Nao foi possivel gerar o convite."),
+    onError: () => toast.error("Não foi possível gerar o convite."),
   })
 
   const revoke = useMutation({
@@ -430,7 +432,7 @@ function InviteSheet({
       setRevoking(null)
       queryClient.invalidateQueries({ queryKey: inviteKeys.pending })
     },
-    onError: () => toast.error("Nao foi possivel revogar o convite."),
+    onError: () => toast.error("Não foi possível revogar o convite."),
   })
 
   function close(next: boolean) {
@@ -444,7 +446,7 @@ function InviteSheet({
       await navigator.clipboard.writeText(link)
       toast.success("Link copiado.")
     } catch {
-      toast.error("Nao foi possivel copiar. Selecione o link e copie manualmente.")
+      toast.error("Não foi possível copiar. Selecione o link e copie manualmente.")
     }
   }
 
@@ -456,13 +458,13 @@ function InviteSheet({
     <Sheet open={open} onOpenChange={close}>
       <SheetContent className="w-full sm:w-[420px] overflow-y-auto">
         <SheetHeader>
-          <SheetTitle>Convidar Usuario</SheetTitle>
+          <SheetTitle>Convidar usuário</SheetTitle>
         </SheetHeader>
 
         <div className="mt-6 space-y-4">
           <p className="text-sm text-muted-foreground">
-            A pessoa recebe um link de uso unico (vale 7 dias), preenche os proprios dados e vira usuario e
-            funcionario com o papel escolhido.
+            A pessoa recebe um link de uso único (vale 7 dias), preenche os próprios dados e vira usuário e
+            funcionário com o papel escolhido.
           </p>
 
           <div className="space-y-1.5">
@@ -507,7 +509,7 @@ function InviteSheet({
             {pending.isLoading ? (
               <TableSkeleton columns={3} rows={2} />
             ) : pending.isError ? (
-              <p className="text-xs text-error-400">Nao foi possivel carregar os convites.</p>
+              <p className="text-xs text-error-400">Não foi possível carregar os convites.</p>
             ) : !pending.data?.length ? (
               <p className="text-xs text-muted-foreground">Nenhum convite pendente.</p>
             ) : (
@@ -533,7 +535,7 @@ function InviteSheet({
             <AlertDialogHeader>
               <AlertDialogTitle>Revogar convite?</AlertDialogTitle>
               <AlertDialogDescription>
-                O link de {revoking?.role_display} para de funcionar. Quem ainda nao se cadastrou vai precisar de
+                O link de {revoking?.role_display} para de funcionar. Quem ainda não se cadastrou vai precisar de
                 um novo convite.
               </AlertDialogDescription>
             </AlertDialogHeader>
@@ -585,7 +587,7 @@ function EditSheet({
     <Sheet open={!!user} onOpenChange={onOpenChange}>
       <SheetContent className="w-[420px]">
         <SheetHeader>
-          <SheetTitle>Editar Usuario</SheetTitle>
+          <SheetTitle>Editar usuário</SheetTitle>
         </SheetHeader>
         {user && (
           <form onSubmit={form.handleSubmit(handleSave)} className="mt-6 space-y-4">
@@ -595,7 +597,7 @@ function EditSheet({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium">Role</Label>
+              <Label className="text-xs font-medium">Papel</Label>
               <Select
                 value={form.watch("role")}
                 onValueChange={(v) => form.setValue("role", v as RoleKey, { shouldDirty: true })}
@@ -637,7 +639,7 @@ function EditSheet({
                 Cancelar
               </Button>
               <Button type="submit" className="flex-1" disabled={isPending}>
-                {isPending ? "Salvando..." : "Salvar alteracoes"}
+                {isPending ? "Salvando..." : "Salvar alterações"}
               </Button>
             </div>
           </form>

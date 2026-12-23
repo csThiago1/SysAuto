@@ -1,5 +1,6 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useCallback, useEffect, useState } from "react";
 import { Shield, Save, Loader2 } from "lucide-react";
@@ -36,7 +37,7 @@ interface OverrideItem {
 // ── Permission modules for grouped display ───────────────────────────────────
 
 const PERMISSION_MODULES: Record<string, string> = {
-  os: "Ordens de Servico",
+  os: "Ordens de Serviço",
   cadastros: "Cadastros",
   compras: "Compras",
   estoque: "Estoque",
@@ -88,7 +89,7 @@ export default function PermissoesPage() {
       setMatrix(data.matrix);
       setOriginalMatrix(structuredClone(data.matrix));
     } catch {
-      toast.error("Erro ao carregar matriz de permissoes.");
+      toast.error("Erro ao carregar matriz de permissões.");
     } finally {
       setLoading(false);
     }
@@ -145,9 +146,9 @@ export default function PermissoesPage() {
         body: JSON.stringify({ overrides }),
       });
       setOriginalMatrix(structuredClone(matrix));
-      toast.success("Permissoes atualizadas com sucesso.");
+      toast.success("Permissões atualizadas com sucesso.");
     } catch {
-      toast.error("Erro ao salvar permissoes.");
+      toast.error("Erro ao salvar permissões.");
     } finally {
       setSaving(false);
     }
@@ -160,10 +161,10 @@ export default function PermissoesPage() {
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-muted-foreground">
         <Shield className="h-12 w-12" />
         <h1 className="page-title">
-          Sem permissao
+          Sem permissão
         </h1>
         <p className="text-sm">
-          Voce nao tem acesso a configuracao de permissoes.
+          Você não tem acesso à configuração de permissões.
         </p>
       </div>
     );
@@ -182,8 +183,8 @@ export default function PermissoesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Permissoes"
-        description="Configure quais permissoes cada papel (role) tem no sistema."
+        title="Permissões"
+        description="O que cada papel pode fazer no sistema."
         backHref="/configuracoes"
         actions={
           <Button onClick={handleSave} disabled={!hasChanges || saving}>
@@ -202,7 +203,7 @@ export default function PermissoesPage() {
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead className="min-w-[250px] sticky left-0 bg-muted/50">
-                Permissao
+                Permissão
               </TableHead>
               {/* OWNER column (disabled) */}
               <TableHead className="text-center min-w-[100px]">
@@ -247,20 +248,14 @@ export default function PermissoesPage() {
                     </TableCell>
                     {/* OWNER - always checked, disabled */}
                     <TableCell className="text-center">
-                      <input
-                        type="checkbox"
-                        checked={true}
-                        disabled
-                        className="accent-primary h-4 w-4 cursor-not-allowed opacity-50"
-                      />
+                      <Checkbox checked disabled aria-label={`${label} — OWNER`} />
                     </TableCell>
                     {EDITABLE_ROLES.map((role) => (
                       <TableCell key={`${code}-${role}`} className="text-center">
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={matrix[role]?.[code] ?? false}
-                          onChange={() => handleToggle(role, code)}
-                          className="accent-primary h-4 w-4 cursor-pointer"
+                          onCheckedChange={() => handleToggle(role, code)}
+                          aria-label={`${label} — ${role}`}
                         />
                       </TableCell>
                     ))}

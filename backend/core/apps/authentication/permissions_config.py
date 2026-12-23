@@ -11,20 +11,20 @@ PERMISSION_CODES: dict[str, str] = {
     "os.view": "Ver lista e detalhe de OS",
     "os.create": "Criar nova OS",
     "os.edit": "Editar OS existente",
-    "os.transition": "Avancar/retroceder status",
+    "os.transition": "Avançar/retroceder status",
     "os.billing": "Faturar OS (emitir NF)",
     "os.delete": "Cancelar OS",
     # Cadastros
     "cadastros.view": "Ver pessoas, seguradoras, etc",
     "cadastros.edit": "Criar/editar cadastros",
-    "cadastros.catalog": "Gerenciar catalogo (servicos, pecas)",
+    "cadastros.catalog": "Gerenciar catálogo (serviços, peças)",
     # Compras
-    "compras.view": "Ver pedidos e cotacoes",
+    "compras.view": "Ver pedidos e cotações",
     "compras.create": "Criar pedidos de compra",
     "compras.approve": "Aprovar OC",
     # Estoque
     "estoque.view": "Ver estoque",
-    "estoque.move": "Dar entrada/saida",
+    "estoque.move": "Dar entrada/saída",
     # Financeiro
     "financeiro.view": "Ver contas a pagar/receber",
     "financeiro.edit": "Registrar pagamentos/recebimentos",
@@ -32,9 +32,9 @@ PERMISSION_CODES: dict[str, str] = {
     "fiscal.view": "Ver notas fiscais",
     "fiscal.emit": "Emitir NF-e/NFS-e/NFC-e",
     # Admin
-    "admin.users": "Gerenciar usuarios do tenant",
-    "admin.permissions": "Configurar matriz de permissoes",
-    "admin.settings": "Configuracoes do tenant",
+    "admin.users": "Gerenciar usuários",
+    "admin.permissions": "Configurar matriz de permissões",
+    "admin.settings": "Configurações do sistema",
 }
 
 DEFAULT_PERMISSIONS: dict[str, list[str]] = {
