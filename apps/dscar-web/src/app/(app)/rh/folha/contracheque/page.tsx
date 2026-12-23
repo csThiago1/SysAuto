@@ -32,7 +32,7 @@ export default function ContrachequesSelfPage(): React.ReactElement {
 
   return (
     <ErrorBoundary>
-      <div className="space-y-5 max-w-2xl mx-auto">
+      <div className="space-y-5 max-w-2xl">
         {/* Header */}
         <PageHeader
           title="Meus Contracheques"

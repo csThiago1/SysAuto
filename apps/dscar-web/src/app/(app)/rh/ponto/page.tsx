@@ -90,10 +90,9 @@ export default function PontoPage(): React.ReactElement {
 
   return (
     <ErrorBoundary>
-      <div className="space-y-6 max-w-lg mx-auto">
+      <div className="space-y-6 max-w-lg">
         <PageHeader
           title="Ponto"
-          description="Registro de ponto do colaborador"
           actions={
             <Button variant="link" asChild>
               <Link href={"/rh/ponto/espelho" as Route}>Espelho (gestor) →</Link>

@@ -5,6 +5,7 @@
  * Permite que gestores definam o nível de acesso e permissões extras.
  */
 
+import { Checkbox } from "@/components/ui/checkbox";
 import React from "react";
 import type { Employee, UpdateEmployeePayload } from "@paddock/types";
 import { ROLE_LABEL, type PaddockRole } from "@paddock/types";
@@ -148,12 +149,10 @@ export function TabAcesso({ employee }: TabAcessoProps): React.ReactElement {
                     : "border-transparent"
                 } ${checked ? "bg-primary/5 border-primary/20" : ""}`}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={checked}
                   disabled={!editing}
-                  onChange={() => handleTogglePerm(code)}
-                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary disabled:opacity-50"
+                  onCheckedChange={() => handleTogglePerm(code)}
                 />
                 <span
                   className={`text-sm ${

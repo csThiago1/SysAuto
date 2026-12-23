@@ -49,7 +49,6 @@ export default function RHDashboardPage(): React.ReactElement {
         {/* Header */}
         <PageHeader
           title="Recursos Humanos"
-          description="Gestão de colaboradores, ponto, metas e folha"
           actions={
             <Button asChild>
               <Link href={"/rh/colaboradores/novo" as Route}><Plus className="h-4 w-4" />Admitir colaborador</Link>
@@ -60,7 +59,7 @@ export default function RHDashboardPage(): React.ReactElement {
         {/* Headcount stats */}
         <KpiStrip
           items={[
-            { label: "Headcount total", value: isLoading ? "—" : String(totalHeadcount), icon: <Users className="h-3.5 w-3.5" />, iconClass: "bg-muted text-muted-foreground" },
+            { label: "Colaboradores", value: isLoading ? "—" : String(totalHeadcount), icon: <Users className="h-3.5 w-3.5" />, iconClass: "bg-muted text-muted-foreground" },
             { label: "Ativos", value: isLoading ? "—" : String(totalActive), icon: <UserCheck className="h-3.5 w-3.5" />, iconClass: "bg-success-500/10 text-success-400" },
             { label: "Afastados", value: isLoading ? "—" : String(totalLeave), icon: <UserMinus className="h-3.5 w-3.5" />, iconClass: "bg-warning-500/10 text-warning-400" },
             { label: "Férias", value: isLoading ? "—" : String(totalVacation), icon: <Palmtree className="h-3.5 w-3.5" />, iconClass: "bg-info-500/10 text-info-400" },

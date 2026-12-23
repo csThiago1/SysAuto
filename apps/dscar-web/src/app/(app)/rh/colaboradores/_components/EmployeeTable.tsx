@@ -39,12 +39,12 @@ export function EmployeeTable({
       <TableHeader>
         <TableRow>
           <TableHead>Colaborador</TableHead>
-          <TableHead>Matrícula</TableHead>
+          <TableHead className="hidden md:table-cell">Matrícula</TableHead>
           <TableHead>Setor</TableHead>
-          <TableHead>Cargo</TableHead>
-          <TableHead>Contrato</TableHead>
+          <TableHead className="hidden md:table-cell">Cargo</TableHead>
+          <TableHead className="hidden md:table-cell">Contrato</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead>Admissão</TableHead>
+          <TableHead className="hidden md:table-cell">Admissão</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -60,22 +60,22 @@ export function EmployeeTable({
                 </span>
               </Link>
             </TableCell>
-            <TableCell className="font-mono text-sm text-foreground/60">
+            <TableCell className="hidden md:table-cell font-mono text-sm text-foreground/60">
               {emp.registration_number}
             </TableCell>
             <TableCell className="text-sm text-foreground/60">
               {emp.department_display}
             </TableCell>
-            <TableCell className="text-sm text-foreground/60">
+            <TableCell className="hidden md:table-cell text-sm text-foreground/60">
               {emp.position_display}
             </TableCell>
-            <TableCell className="text-sm text-foreground/60">
+            <TableCell className="hidden md:table-cell text-sm text-foreground/60">
               {emp.contract_type_display}
             </TableCell>
             <TableCell>
               <EmployeeStatusBadge status={emp.status} />
             </TableCell>
-            <TableCell className="text-sm text-muted-foreground">
+            <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
               {new Date(emp.hire_date).toLocaleDateString("pt-BR")}
             </TableCell>
           </TableRow>
@@ -91,12 +91,12 @@ export function EmployeeTableSkeleton(): React.ReactElement {
       <TableHeader>
         <TableRow>
           <TableHead>Colaborador</TableHead>
-          <TableHead>Matrícula</TableHead>
+          <TableHead className="hidden md:table-cell">Matrícula</TableHead>
           <TableHead>Setor</TableHead>
-          <TableHead>Cargo</TableHead>
-          <TableHead>Contrato</TableHead>
+          <TableHead className="hidden md:table-cell">Cargo</TableHead>
+          <TableHead className="hidden md:table-cell">Contrato</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead>Admissão</TableHead>
+          <TableHead className="hidden md:table-cell">Admissão</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

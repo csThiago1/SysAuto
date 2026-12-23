@@ -49,7 +49,6 @@ export default function ValesPage(): React.ReactElement {
         {/* Header */}
         <PageHeader
           title="Vales e Benefícios"
-          description="Gestão de solicitações, aprovações e pagamentos"
         />
 
         {/* Status tabs */}

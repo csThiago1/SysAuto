@@ -85,7 +85,6 @@ export default function FolhaPage(): React.ReactElement {
         {/* Header */}
         <PageHeader
           title="Folha de Pagamento"
-          description="Contracheques e fechamentos mensais"
           actions={
             <>
               <Button variant="outline" asChild>

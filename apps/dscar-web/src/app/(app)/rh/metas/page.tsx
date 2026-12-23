@@ -5,6 +5,8 @@
  * Filtros: status, setor. Ação: "Marcar como Atingida".
  */
 
+import { Plus } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import React from "react";
 import type { GoalStatus, HRDepartment, CreateGoalPayload } from "@paddock/types";
 import {
@@ -49,7 +51,7 @@ export default function MetasPage(): React.ReactElement {
         <PageHeader
           title="Metas"
           description={`${data?.count ?? "—"} meta${(data?.count ?? 0) !== 1 ? "s" : ""}`}
-          actions={<Button onClick={() => setShowCreate(true)}>+ Nova meta</Button>}
+          actions={<Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" />Nova meta</Button>}
         />
 
         {showCreate && (
@@ -386,12 +388,11 @@ function CreateGoalForm({ onClose }: CreateGoalFormProps): React.ReactElement {
       {/* Recorrência */}
       <div className="space-y-2">
         <label className="flex items-center gap-2 text-sm cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={isRecurring}
-            onChange={(e) => {
-              setIsRecurring(e.target.checked);
-              setForm((p) => ({ ...p, is_recurring: e.target.checked }));
+            onCheckedChange={(v) => {
+              setIsRecurring(v === true);
+              setForm((p) => ({ ...p, is_recurring: v === true }));
             }}
           />
           Meta mensal recorrente
