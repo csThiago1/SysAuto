@@ -31,7 +31,7 @@ import { NativeSelect } from "@/components/ui/native-select"
 /* ------------------------------------------------------------------ */
 
 const STATUS_LABELS: Record<UnidadeFisicaStatus, string> = {
-  available: "Disponivel",
+  available: "Disponível",
   reserved: "Reservada",
   consumed: "Consumida",
   returned: "Devolvida",
@@ -84,7 +84,7 @@ function ReservarModal({
         </p>
         <div>
           <label className="label-mono text-muted-foreground mb-1.5 block">
-            ID DA ORDEM DE SERVICO
+            ID DA ORDEM DE SERVIÇO
           </label>
           <Input
             type="text"
@@ -205,7 +205,7 @@ export default function UnidadesPage() {
       })
       toast.success(`Bipagem registrada: ${code}`)
     } catch {
-      toast.error("Codigo de barras nao encontrado.")
+      toast.error("Código de barras não encontrado.")
     }
   }
 
@@ -223,7 +223,7 @@ export default function UnidadesPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Unidades Fisicas"
+        title="Unidades Físicas"
         description={`${unidades.length} unidade${unidades.length !== 1 ? "s" : ""}`}
         actions={
           <NativeSelect
@@ -243,7 +243,7 @@ export default function UnidadesPage() {
       {/* Barcode Scanner */}
       <BarcodeScanInput
         onScan={handleScan}
-        placeholder="Bipe ou digite o codigo de barras para localizar..."
+        placeholder="Bipe ou digite o código de barras para localizar..."
         disabled={bipagem.isPending}
       />
 
@@ -322,7 +322,7 @@ export default function UnidadesPage() {
                       <Button
                         type="button"
                         onClick={() => handlePrintLabel(u)}
-                        title="Imprimir Etiqueta"
+                        title="Imprimir etiqueta"
                         variant="ghost"
                         size="icon-sm"
                       >

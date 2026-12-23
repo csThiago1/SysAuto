@@ -149,7 +149,7 @@ function ItemRow({
               if (dirty) handleSave()
             }}
             className="h-7 w-full text-xs"
-            placeholder="Observacao..."
+            placeholder="Observação..."
           />
         ) : (
           <span className="text-xs text-foreground/60">

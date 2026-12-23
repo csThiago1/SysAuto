@@ -73,7 +73,7 @@ export default function ContagensPage() {
         actions={
           <Button type="button" onClick={() => setShowForm((v) => !v)}>
             <Plus className="h-4 w-4" />
-            Nova Contagem
+            Nova contagem
           </Button>
         }
       />

@@ -321,7 +321,7 @@ export default function EntradaManualPage() {
               {/* Serial number */}
               <div>
                 <label className="label-mono text-muted-foreground mb-1.5 block">
-                  NUMERO DE SERIE (OPCIONAL)
+                  NÚMERO DE SÉRIE (OPCIONAL)
                 </label>
                 <Input
                   type="text"

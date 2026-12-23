@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { PageHeader } from "@/components/ui/page-header"
 import { useMemo, useState } from "react"
 import { Printer, ArrowRightLeft, ArrowDownToLine } from "lucide-react"
@@ -116,7 +117,7 @@ function BaixarModal({
         </p>
         <div>
           <label className="label-mono text-muted-foreground mb-1.5 block">
-            ID DA ORDEM DE SERVICO
+            ID DA ORDEM DE SERVIÇO
           </label>
           <Input
             type="text"
@@ -263,12 +264,7 @@ export default function LotesPage() {
         description={`${lotes.length} lote${lotes.length !== 1 ? "s" : ""}`}
         actions={
           <label className="flex items-center gap-2 text-xs text-foreground/60 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={apenasComSaldo}
-              onChange={(e) => setApenasComSaldo(e.target.checked)}
-              className="rounded border-border bg-muted/50"
-            />
+            <Checkbox checked={apenasComSaldo} onCheckedChange={(v) => setApenasComSaldo(v === true)} />
             Apenas com saldo
           </label>
         }
@@ -489,7 +485,7 @@ export default function LotesPage() {
                         <Button
                           type="button"
                           onClick={() => handlePrintLabel(lote)}
-                          title="Imprimir Etiqueta"
+                          title="Imprimir etiqueta"
                           variant="ghost"
                           size="icon-sm"
                         >

@@ -28,12 +28,12 @@ const TIPO_CONFIG: Record<
     stripe: "bg-success-500",
   },
   entrada_devolucao: {
-    label: "Devolucao",
+    label: "Devolução",
     className: "bg-success-500/10 text-success-400",
     stripe: "bg-success-500",
   },
   saida_os: {
-    label: "Saida OS",
+    label: "Saída OS",
     className: "bg-warning-500/10 text-warning-400",
     stripe: "bg-warning-500",
   },
@@ -43,7 +43,7 @@ const TIPO_CONFIG: Record<
     stripe: "bg-error-500",
   },
   transferencia: {
-    label: "Transferencia",
+    label: "Transferência",
     className: "bg-info-500/10 text-info-400",
     stripe: "bg-info-500",
   },
@@ -116,7 +116,7 @@ export default function MovimentacoesPage() {
       />
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <NativeSelect
           value={tipoFilter}
           onChange={(e) => setTipoFilter(e.target.value)}
@@ -131,21 +131,27 @@ export default function MovimentacoesPage() {
           ))}
         </NativeSelect>
 
-        <DateField value={dataInicio} onChange={setDataInicio} />
-        <DateField value={dataFim} onChange={setDataFim} />
+        <div className="flex w-full items-center gap-2 md:w-auto">
+          <span className="whitespace-nowrap text-xs text-muted-foreground">De</span>
+          <DateField className="min-w-0 flex-1 md:w-40 md:flex-none" value={dataInicio} onChange={setDataInicio} />
+          <span className="whitespace-nowrap text-xs text-muted-foreground">até</span>
+          <DateField className="min-w-0 flex-1 md:w-40 md:flex-none" value={dataFim} onChange={setDataFim} />
+        </div>
         <Input
           type="text"
           value={osFilter}
           onChange={(e) => setOsFilter(e.target.value)}
-          className="w-auto"
-          placeholder="OS (UUID)"
+          className="min-w-0 flex-1 md:max-w-[220px]"
+          aria-label="Filtrar por OS"
+          placeholder="ID da OS"
         />
         <Input
           type="text"
           value={userFilter}
           onChange={(e) => setUserFilter(e.target.value)}
-          className="w-auto"
-          placeholder="Usuario"
+          className="min-w-0 flex-1 md:max-w-[220px]"
+          aria-label="Filtrar por usuário"
+          placeholder="Usuário"
         />
       </div>
 
@@ -154,7 +160,7 @@ export default function MovimentacoesPage() {
         <div className="text-muted-foreground text-sm">Carregando...</div>
       ) : movimentacoes.length === 0 ? (
         <div className="rounded-lg border border-border bg-muted/50 p-8 text-center text-muted-foreground text-sm">
-          Nenhuma movimentacao encontrada.
+          Nenhuma movimentação encontrada.
         </div>
       ) : (
         <>
@@ -341,7 +347,7 @@ function RowWithExpand({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={mov.evidencia}
-                    alt="Evidencia"
+                    alt="Evidência"
                     className="h-20 w-20 rounded-lg object-cover border border-border"
                   />
                 </div>

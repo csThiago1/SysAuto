@@ -62,7 +62,7 @@ export default function ProdutosInsumosPage() {
         actions={
           <Button type="button" onClick={handleNew}>
             <Plus className="h-4 w-4" />
-            Novo Insumo
+            Novo insumo
           </Button>
         }
       />
@@ -84,7 +84,7 @@ export default function ProdutosInsumosPage() {
           wrapperClassName="w-auto"
           className="w-auto min-w-[160px]"
         >
-          <option value="">Todas Categorias</option>
+          <option value="">Todas as categorias</option>
           {categorias.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nome}
@@ -170,7 +170,7 @@ export default function ProdutosInsumosPage() {
                   MARGEM %
                 </TableHead>
                 <TableHead className="text-right py-2.5">
-                  ACOES
+                  AÇÕES
                 </TableHead>
               </TableRow>
             </TableHeader>

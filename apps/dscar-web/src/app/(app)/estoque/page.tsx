@@ -119,33 +119,29 @@ export default function EstoquePage() {
     <div className="space-y-6">
       <PageHeader
         title="Estoque Físico"
-        description="Controle de armazéns, peças, insumos e movimentações."
       />
 
       <KpiStrip
         items={[
           { label: "Peças disponíveis", value: stats ? String(stats.pecas_disponiveis) : "—", icon: <Package className="h-3.5 w-3.5" />, iconClass: "bg-muted text-muted-foreground" },
-          { label: "Valor em estoque (custo NF)", value: stats ? formatCompactCurrency(stats.valor_em_estoque) : "—", icon: <Layers className="h-3.5 w-3.5" />, iconClass: "bg-muted text-muted-foreground" },
+          { label: "Valor em estoque", value: stats ? formatCompactCurrency(stats.valor_em_estoque) : "—", icon: <Layers className="h-3.5 w-3.5" />, iconClass: "bg-muted text-muted-foreground" },
           { label: "Reservadas p/ OS", value: stats ? String(reservadas) : "—", icon: <ClipboardList className="h-3.5 w-3.5" />, iconClass: "bg-warning-500/10 text-warning-400", valueClass: reservadas > 0 ? "text-warning-400" : undefined },
-          { label: "Aprovações pendentes", value: stats ? String(pendentes) : "—", icon: <FileText className="h-3.5 w-3.5" />, iconClass: "bg-error-500/10 text-error-400", valueClass: pendentes > 0 ? "text-error-400" : undefined },
+          { label: "Aprovações", value: stats ? String(pendentes) : "—", icon: <FileText className="h-3.5 w-3.5" />, iconClass: "bg-error-500/10 text-error-400", valueClass: pendentes > 0 ? "text-error-400" : undefined },
         ]}
       />
 
-      {/* Section divider */}
-      <div className="section-divider">SUBMÓDULOS</div>
-
       {/* 9 Navigation cards — 3 columns */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
         {SUB_MODULOS.map((mod) => (
           <Link
             key={mod.href}
             href={mod.href as Route}
-            className="group rounded-lg border border-border bg-muted/50 p-5 hover:bg-muted hover:border-border transition-colors space-y-2"
+            className="group flex items-center gap-3 rounded-[11px] bg-muted/50 px-3 py-2.5 transition-colors hover:bg-muted md:block md:space-y-2 md:rounded-md md:border md:border-border md:p-5"
           >
-            <mod.icon className="h-5 w-5 text-primary group-hover:text-primary/80 transition-colors" />
-            <div>
+            <mod.icon className="h-5 w-5 shrink-0 text-primary group-hover:text-primary/80 transition-colors" />
+            <div className="min-w-0">
               <h2 className="text-sm font-semibold text-foreground">{mod.title}</h2>
-              <p className="text-xs text-muted-foreground mt-0.5">{mod.description}</p>
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">{mod.description}</p>
             </div>
           </Link>
         ))}

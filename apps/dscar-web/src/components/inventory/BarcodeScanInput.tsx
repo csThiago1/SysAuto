@@ -84,7 +84,7 @@ export function BarcodeScanInput({
         onKeyDown={handleKeyDown}
         disabled={disabled}
         placeholder={placeholder}
-        className="w-full truncate pl-10 pr-4 font-mono disabled:opacity-40"
+        className="w-full truncate pl-10 pr-4 font-mono placeholder:font-sans disabled:opacity-40"
       />
     </div>
   )

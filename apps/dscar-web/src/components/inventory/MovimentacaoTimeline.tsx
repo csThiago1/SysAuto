@@ -64,7 +64,7 @@ export default function MovimentacaoTimeline({
   if (movimentacoes.length === 0) {
     return (
       <div className="text-sm text-muted-foreground py-4">
-        Nenhuma movimentacao registrada.
+        Nenhuma movimentação registrada.
       </div>
     )
   }

@@ -63,7 +63,7 @@ export default function ArmazensPage() {
         actions={
           <Button type="button" onClick={() => setShowForm((v) => !v)}>
             <Plus className="h-4 w-4" />
-            Novo Armazém
+            Novo armazém
           </Button>
         }
       />

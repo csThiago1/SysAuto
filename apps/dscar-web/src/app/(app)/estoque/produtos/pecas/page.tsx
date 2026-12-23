@@ -66,7 +66,7 @@ export default function ProdutosPecasPage() {
         actions={
           <Button type="button" onClick={handleNew}>
             <Plus className="h-4 w-4" />
-            Nova Peca
+            Nova peça
           </Button>
         }
       />
@@ -88,7 +88,7 @@ export default function ProdutosPecasPage() {
           wrapperClassName="w-auto"
           className="w-auto min-w-[160px]"
         >
-          <option value="">Todos os Tipos</option>
+          <option value="">Todos os tipos</option>
           {tipos.map((t) => (
             <option key={t.id} value={t.id}>
               {t.nome}
@@ -101,7 +101,7 @@ export default function ProdutosPecasPage() {
           wrapperClassName="w-auto"
           className="w-auto min-w-[160px]"
         >
-          <option value="">Todas Categorias</option>
+          <option value="">Todas as categorias</option>
           {categorias.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nome}
@@ -115,7 +115,7 @@ export default function ProdutosPecasPage() {
         <div className="text-muted-foreground text-sm">Carregando...</div>
       ) : produtos.length === 0 ? (
         <div className="rounded-lg border border-border bg-muted/50 p-8 text-center text-muted-foreground text-sm">
-          Nenhuma peca encontrada.
+          Nenhuma peça encontrada.
         </div>
       ) : (
         <>
@@ -180,7 +180,7 @@ export default function ProdutosPecasPage() {
                   TIPO
                 </TableHead>
                 <TableHead className="py-2.5">
-                  POSICAO
+                  POSIÇÃO
                 </TableHead>
                 <TableHead className="py-2.5">
                   LADO
@@ -192,7 +192,7 @@ export default function ProdutosPecasPage() {
                   MARGEM %
                 </TableHead>
                 <TableHead className="text-right py-2.5">
-                  ACOES
+                  AÇÕES
                 </TableHead>
               </TableRow>
             </TableHeader>

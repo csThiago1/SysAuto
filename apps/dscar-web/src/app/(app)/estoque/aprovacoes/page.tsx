@@ -28,11 +28,11 @@ const TIPO_CONFIG: Record<
     className: "bg-success-500/10 text-success-400",
   },
   entrada_devolucao: {
-    label: "Devolucao",
+    label: "Devolução",
     className: "bg-success-500/10 text-success-400",
   },
   saida_os: {
-    label: "Saida OS",
+    label: "Saída OS",
     className: "bg-warning-500/10 text-warning-400",
   },
   saida_perda: {
@@ -40,7 +40,7 @@ const TIPO_CONFIG: Record<
     className: "bg-error-500/10 text-error-400",
   },
   transferencia: {
-    label: "Transferencia",
+    label: "Transferência",
     className: "bg-info-500/10 text-info-400",
   },
   ajuste_inventario: {
@@ -78,7 +78,7 @@ export default function AprovacoesPage() {
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="flex items-center gap-2">
           <h1 className="page-title">
-            Aprovacoes Pendentes
+            Aprovações Pendentes
           </h1>
           {count > 0 && (
             <span className="inline-flex items-center justify-center min-w-[20px] h-5 rounded-full bg-error-500/10 text-error-400 text-xs font-mono px-1.5">
@@ -95,7 +95,7 @@ export default function AprovacoesPage() {
         <div className="rounded-lg border border-border bg-muted/50 p-12 text-center space-y-3">
           <CheckCircle2 className="h-10 w-10 text-white/10 mx-auto" />
           <p className="text-sm text-muted-foreground">
-            Nenhuma aprovacao pendente.
+            Nenhuma aprovação pendente.
           </p>
         </div>
       ) : (
@@ -116,13 +116,13 @@ export default function AprovacoesPage() {
                   MOTIVO
                 </TableHead>
                 <TableHead className="px-3 py-2">
-                  EVIDENCIA
+                  EVIDÊNCIA
                 </TableHead>
                 <TableHead className="px-3 py-2">
                   SOLICITADO POR
                 </TableHead>
                 <TableHead className="text-right px-3 py-2">
-                  ACOES
+                  AÇÕES
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -181,7 +181,7 @@ function ApprovalRow({
   async function handleAprovar() {
     try {
       await aprovarMut.mutateAsync()
-      toast.success("Movimentacao aprovada.")
+      toast.success("Movimentação aprovada.")
     } catch {
       toast.error("Erro ao aprovar.")
     }
@@ -189,12 +189,12 @@ function ApprovalRow({
 
   async function handleRejeitar() {
     if (!rejectMotivo.trim()) {
-      toast.error("Informe o motivo da rejeicao.")
+      toast.error("Informe o motivo da rejeição.")
       return
     }
     try {
       await rejeitarMut.mutateAsync()
-      toast.success("Movimentacao rejeitada.")
+      toast.success("Movimentação rejeitada.")
       onCancelReject()
     } catch {
       toast.error("Erro ao rejeitar.")
@@ -225,7 +225,7 @@ function ApprovalRow({
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={mov.evidencia}
-              alt="Evidencia"
+              alt="Evidência"
               className="h-8 w-8 rounded object-cover border border-border"
             />
           ) : (
@@ -264,7 +264,7 @@ function ApprovalRow({
             <div className="flex items-end gap-3 max-w-lg">
               <div className="flex-1">
                 <label className="label-mono text-muted-foreground mb-1.5 block">
-                  MOTIVO DA REJEICAO
+                  MOTIVO DA REJEIÇÃO
                 </label>
                 <Input
                   type="text"

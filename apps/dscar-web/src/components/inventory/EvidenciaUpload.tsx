@@ -79,7 +79,7 @@ export default function EvidenciaUpload({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={preview}
-            alt="Evidencia"
+            alt="Evidência"
             className="h-24 w-24 rounded-lg object-cover border border-border"
           />
           {!disabled && (

@@ -105,7 +105,7 @@ export function ProdutoInsumoDialog({
 
   async function handleSave() {
     if (!form.nome_interno.trim()) {
-      toast.error("Nome interno obrigatorio.")
+      toast.error("Nome interno obrigatório.")
       return
     }
     const payload: Record<string, unknown> = {
@@ -265,7 +265,7 @@ export function ProdutoInsumoDialog({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="label-mono text-muted-foreground mb-1.5 block">
-                  PRECO VENDA SUGERIDO
+                  PREÇO VENDA SUGERIDO
                 </label>
                 <Input
                   type="number"
@@ -302,7 +302,7 @@ export function ProdutoInsumoDialog({
               value={form.observacoes}
               onChange={(e) => set("observacoes", e.target.value)}
               rows={3}
-              placeholder="Observacoes..."
+              placeholder="Observações..."
               className={INPUT_CLS + " resize-none"}
             />
           </div>

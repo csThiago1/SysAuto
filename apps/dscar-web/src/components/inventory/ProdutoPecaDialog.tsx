@@ -125,7 +125,7 @@ export function ProdutoPecaDialog({
 
   async function handleSave() {
     if (!form.nome_interno.trim()) {
-      toast.error("Nome interno obrigatorio.")
+      toast.error("Nome interno obrigatório.")
       return
     }
     const payload: Record<string, unknown> = {
@@ -156,10 +156,10 @@ export function ProdutoPecaDialog({
           id: produto!.id,
           data: payload as Partial<ProdutoComercialPeca>,
         })
-        toast.success("Peca atualizada.")
+        toast.success("Peça atualizada.")
       } else {
         await createMut.mutateAsync(payload as Partial<ProdutoComercialPeca>)
-        toast.success("Peca criada.")
+        toast.success("Peça criada.")
       }
       onOpenChange(false)
     } catch {
@@ -174,7 +174,7 @@ export function ProdutoPecaDialog({
       <SheetContent side="right" className="sm:w-[500px] overflow-y-auto border-border bg-card">
         <SheetHeader className="mb-6">
           <SheetTitle className="text-foreground">
-            {isEdit ? "Editar Peca" : "Nova Peca"}
+            {isEdit ? "Editar Peça" : "Nova Peça"}
           </SheetTitle>
           <SheetDescription className="text-muted-foreground">
             {isEdit
@@ -257,7 +257,7 @@ export function ProdutoPecaDialog({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="label-mono text-muted-foreground mb-1.5 block">
-                  TIPO PECA
+                  TIPO PEÇA
                 </label>
                 <NativeSelect
                   value={form.tipo_peca}
@@ -291,7 +291,7 @@ export function ProdutoPecaDialog({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="label-mono text-muted-foreground mb-1.5 block">
-                  POSICAO
+                  POSIÇÃO
                 </label>
                 <NativeSelect
                   value={form.posicao_veiculo}
@@ -330,7 +330,7 @@ export function ProdutoPecaDialog({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="label-mono text-muted-foreground mb-1.5 block">
-                  PRECO VENDA SUGERIDO
+                  PREÇO VENDA SUGERIDO
                 </label>
                 <Input
                   type="number"
@@ -367,7 +367,7 @@ export function ProdutoPecaDialog({
               value={form.observacoes}
               onChange={(e) => set("observacoes", e.target.value)}
               rows={3}
-              placeholder="Observacoes..."
+              placeholder="Observações..."
               className={INPUT_CLS + " resize-none"}
             />
           </div>
