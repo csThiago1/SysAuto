@@ -27,8 +27,12 @@ interface FinanceiroDialogProps {
 
 /** Lança a nota no contas a pagar: parcelas do XML, com vencimento editável. */
 export function FinanceiroDialog({ nota, onClose }: FinanceiroDialogProps) {
-  const { data: proposta, isLoading, error } = usePropostaFinanceira(nota.id)
   const gerar = useGerarFinanceiro()
+  // Ao gerar, a proposta deixa de valer: consultar de novo só devolveria "já tem conta".
+  const { data: proposta, isLoading, error } = usePropostaFinanceira(
+    nota.id,
+    !gerar.isPending && !gerar.isSuccess,
+  )
   const [editados, setEditados] = useState<Record<number, string>>({})
   const [categoria, setCategoria] = useState("")
 
@@ -77,13 +81,16 @@ export function FinanceiroDialog({ nota, onClose }: FinanceiroDialogProps) {
                   key={c.id}
                   href={`/financeiro/contas-pagar/${c.id}` as Route}
                   target="_blank"
-                  className="grid grid-cols-[minmax(0,1fr)_72px_88px] gap-2 text-foreground hover:underline"
+                  className="grid grid-cols-[minmax(0,1fr)_96px] gap-x-2 text-foreground hover:underline"
                 >
-                  <span className="truncate">
-                    {c.fornecedor} {c.document_number} · {c.status_display}
-                  </span>
-                  <span className="text-right font-mono tabular-nums">{formatDate(c.due_date)}</span>
+                  <span className="truncate">{c.fornecedor}</span>
                   <span className="text-right font-mono tabular-nums">{formatCurrency(c.amount)}</span>
+                  <span className="truncate text-muted-foreground">
+                    {[c.document_number, c.status_display].filter(Boolean).join(" · ")}
+                  </span>
+                  <span className="text-right font-mono tabular-nums text-muted-foreground">
+                    {formatDate(c.due_date)}
+                  </span>
                 </Link>
               ))}
             </div>
@@ -98,7 +105,7 @@ export function FinanceiroDialog({ nota, onClose }: FinanceiroDialogProps) {
                 {parcelas.map((p, i) => (
                   <div
                     key={i}
-                    className="grid grid-cols-[44px_minmax(0,1fr)_104px] items-center gap-2"
+                    className="grid grid-cols-[32px_minmax(0,1fr)_84px] items-center gap-2"
                   >
                     <span className="font-mono text-xs tabular-nums text-muted-foreground">
                       {i + 1}/{parcelas.length}

@@ -88,6 +88,7 @@ class DadosNFe:
     situacao: str = ""
     itens: list[ItemCompra] = field(default_factory=list)
     duplicatas: list[Duplicata] = field(default_factory=list)
+    sem_pagamento: bool = False  # devolução (finNFe=4) ou tPag=90: bonificação, remessa...
 
 
 @dataclass
@@ -244,6 +245,7 @@ def ler_proc_nfe(xml: bytes) -> DadosNFe:
             _duplicata(d) for d in (cobr if cobr is not None else [])
             if isinstance(d.tag, str) and etree.QName(d).localname == "dup"
         ],
+        sem_pagamento=_t(inf, "ide/finNFe") == "4" or _t(inf, "pag/detPag/tPag") == "90",
     )
 
 

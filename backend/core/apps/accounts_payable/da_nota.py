@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q, QuerySet
+from django.db.models import Case, Q, QuerySet, Value, When
 from django.utils import timezone
 
 from .models import DocumentStatus, PayableDocument, PayableOrigin
@@ -138,19 +138,25 @@ def validar_geracao(nota: "NotaRecebida", dados: "DadosNFe | DadosNFSe") -> None
     """Confere se a nota pode virar conta a pagar.
 
     Raises:
-        ValidationError: Nota de homologação, não autorizada, que não é compra da empresa,
-            sem valor ou que já tem conta a pagar.
+        ValidationError: Nota de homologação, não autorizada, recusada na manifestação, que não
+            é compra da empresa, sem pagamento ou que já tem conta a pagar.
     """
     if nota.ambiente != "producao":
         raise ValidationError("Nota de homologação não gera financeiro.")
     if nota.situacao != "autorizada":
         raise ValidationError(f"Nota {nota.get_situacao_display().lower()} não gera financeiro.")
+    if nota.manifestacao in ("desconhecida", "nao_realizada"):
+        raise ValidationError(
+            f"{nota.get_manifestacao_display()}: a nota não gera financeiro."
+        )
     if nota.tipo == "nfe" and (
         dados.tipo_operacao != "1" or dados.destinatario_cnpj != nota.empresa_cnpj
     ):
         raise ValidationError("Esta nota não é uma compra da empresa.")
-    if any(p.valor <= 0 for p in parcelas_da_nota(dados)):
-        raise ValidationError("A nota não tem valor a pagar.")
+    if getattr(dados, "sem_pagamento", False) or any(
+        p.valor <= 0 for p in parcelas_da_nota(dados)
+    ):
+        raise ValidationError("Nota sem pagamento (devolução, bonificação ou remessa).")
     if _contas_ativas(nota).exists():
         raise ValidationError("Esta nota já tem conta a pagar.")
 
@@ -160,18 +166,18 @@ def contas_parecidas(
 ) -> QuerySet[PayableDocument]:
     """Contas sem nota ligada que podem ser desta nota (ex.: importadas do findscar).
 
-    Mesmo número de documento, ou mesmo valor e vencimento de uma parcela. É só um aviso:
-    números curtos podem coincidir.
+    Mesmo número de documento, ou mesmo valor (e vencimento, quando a nota traz) de uma
+    parcela. É só um aviso: números curtos podem coincidir, por isso valor igual vem primeiro.
     """
-    filtro = Q()
+    mesmo_valor = Q()
     for p in parcelas_da_nota(dados):
-        if p.vencimento:
-            filtro |= Q(amount=p.valor, due_date=p.vencimento)
+        mesmo_valor |= Q(amount=p.valor, **({"due_date": p.vencimento} if p.vencimento else {}))
+    filtro = mesmo_valor
     if numero := dados.numero.strip().lstrip("0"):
         if numero.isdigit():
             filtro |= Q(document_number__regex=rf"^\D*0*{numero}(\D|$)")
     emissao = _emissao(nota)
-    if not filtro or emissao is None:
+    if emissao is None:
         return PayableDocument.objects.none()
     return (
         PayableDocument.objects.filter(
@@ -180,7 +186,7 @@ def contas_parecidas(
         )
         .exclude(status=DocumentStatus.CANCELLED)
         .select_related("supplier")
-        .order_by("due_date")
+        .order_by(Case(When(mesmo_valor, then=Value(0)), default=Value(1)), "due_date")
     )
 
 

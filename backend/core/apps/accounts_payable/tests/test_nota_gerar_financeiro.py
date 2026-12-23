@@ -2,8 +2,11 @@
 
 from datetime import date
 from decimal import Decimal
+from uuid import uuid4
 
 import pytest
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 
 from apps.accounts_payable.models import DocumentStatus, PayableCategory, PayableDocument
 from apps.accounts_payable.services import PayableDocumentService, supplier_from_name
@@ -106,6 +109,9 @@ def test_nfse_usa_o_valor_liquido(cliente):
         ({"situacao": "cancelada"}, "Nota cancelada não gera financeiro."),
         ({"ambiente": "homologacao"}, "Nota de homologação não gera financeiro."),
         ({"empresa_cnpj": "99999999000199"}, "Esta nota não é uma compra da empresa."),
+        ({"manifestacao": "desconhecida"}, "Operação desconhecida: a nota não gera financeiro."),
+        ({"manifestacao": "nao_realizada"},
+         "Operação não realizada: a nota não gera financeiro."),
     ],
 )
 def test_recusa_nota_que_nao_se_paga(cliente, mudanca, mensagem):
@@ -117,16 +123,53 @@ def test_recusa_nota_que_nao_se_paga(cliente, mudanca, mensagem):
     assert not PayableDocument.objects.exists()
 
 
+@pytest.mark.parametrize(
+    ("de", "para"),
+    [(b"</ide>", b"<finNFe>4</finNFe></ide>"),
+     (b"</total>", b"</total><pag><detPag><tPag>90</tPag><vPag>0.00</vPag></detPag></pag>")],
+)
+def test_devolucao_e_bonificacao_nao_geram(cliente, de, para):
+    xml = _proc(cobr=False)
+    assert de in xml
+    _nfe(xml.replace(de, para))
+    r = cliente.post(_url(), {"vencimentos": ["2027-01-10"]}, format="json")
+    assert r.status_code == 400 and "sem pagamento" in r.json()["detail"]
+    assert not PayableDocument.objects.exists()
+
+
+def test_entrada_invalida_da_400(cliente):
+    _nfe(_proc())
+    r = cliente.post(
+        _url(), {"vencimentos": VENCIMENTOS, "category_id": str(uuid4())}, format="json"
+    )
+    assert r.status_code == 400 and "Categoria" in r.json()["detail"]
+    assert not PayableDocument.objects.exists()
+
+    nota = NotaRecebida.objects.get()
+    nota.caminho_xml = default_storage.save("fiscal-proprio/recebidas/x.xml", ContentFile(b"<a/>"))
+    nota.save()
+    assert cliente.get(_url()).status_code == 400
+
+
+def _conta(numero: str, valor: str, vencimento: date) -> str:
+    """Conta lançada à mão, sem ligação com a nota (como as importadas do findscar)."""
+    return str(PayableDocumentService.create_payable(
+        supplier_id=str(supplier_from_name("FORNECEDOR").pk), description="x", amount=valor,
+        due_date=vencimento, competence_date=vencimento, document_number=numero, user=None,
+    ).pk)
+
+
+def test_avisa_mesmo_valor_quando_a_nota_nao_traz_vencimento(cliente):
+    _nfe(_proc(cobr=False))
+    igual = _conta("", "1234.56", date(2027, 1, 5))
+    _conta("", "1234.57", date(2027, 1, 5))
+    assert [p["id"] for p in cliente.get(_url()).json()["parecidas"]] == [igual]
+
+
 def test_avisa_conta_parecida(cliente):
     """Conta importada do findscar com o número da nota, ou o mesmo valor e vencimento."""
     _nfe(_proc())
-
-    def conta(numero: str, valor: str, vencimento: date) -> str:
-        return str(PayableDocumentService.create_payable(
-            supplier_id=str(supplier_from_name("FORNECEDOR").pk), description="x", amount=valor,
-            due_date=vencimento, competence_date=vencimento, document_number=numero, user=None,
-        ).pk)
-
+    conta = _conta
     por_numero = conta("000123/1", "10", date(2027, 1, 5))
     por_valor = conta("", "400.00", date(2027, 1, 10))
     conta("1234/1", "10", date(2027, 1, 5))
@@ -134,7 +177,7 @@ def test_avisa_conta_parecida(cliente):
     conta("123/1", "10", date(2028, 1, 5))
 
     parecidas = cliente.get(_url()).json()["parecidas"]
-    assert [p["id"] for p in parecidas] == [por_numero, por_valor]
+    assert [p["id"] for p in parecidas] == [por_valor, por_numero]
     assert parecidas[0]["fornecedor"] == "FORNECEDOR"
 
 

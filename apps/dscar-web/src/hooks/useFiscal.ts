@@ -398,8 +398,9 @@ export function useManifestarNota() {
 export type PropostaFinanceira = ApiSchema<"PropostaFinanceira">
 
 /** Parcelas que a nota geraria no contas a pagar e contas já lançadas parecidas com ela. */
-export function usePropostaFinanceira(id: string) {
+export function usePropostaFinanceira(id: string, enabled: boolean) {
   return useQuery({
+    enabled,
     queryKey: ["notas-recebidas", "financeiro", id],
     queryFn: () => apiFetch<PropostaFinanceira>(`${FISCAL}/notas-recebidas/${id}/financeiro/`),
     retry: false,
@@ -422,9 +423,7 @@ export function useGerarFinanceiro() {
         body: JSON.stringify(payload),
         offline: false,
       }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["notas-recebidas", "lista"] })
-      void qc.invalidateQueries({ queryKey: ["accounts-payable"] })
-    },
+    // no sucesso o query-client já atualiza tudo; "já tem conta" quer dizer lista velha na tela
+    onError: () => void qc.invalidateQueries({ queryKey: ["notas-recebidas", "lista"] }),
   })
 }

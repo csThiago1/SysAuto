@@ -171,8 +171,42 @@ function AcoesNota({
   // Na tabela cada ação tem casa fixa: o mesmo ícone cai na mesma coluna em toda linha.
   const vazio = <span aria-hidden className="hidden w-9 shrink-0 md:block" />
 
+  const podeGerarFinanceiro =
+    canFinanceiro &&
+    nota.xml_completo &&
+    nota.situacao === "autorizada" &&
+    !["desconhecida", "nao_realizada"].includes(nota.manifestacao)
+
+  // No celular não há legenda de hover: a ação do financeiro leva o texto ao lado do ícone.
+  const comTexto = "max-md:w-auto max-md:gap-1.5 max-md:px-2"
+
   return (
     <div className="flex items-center gap-1 md:justify-end">
+      {nota.conta_a_pagar_id ? (
+        <Button asChild size="icon-sm" variant="ghost" title="Ver no contas a pagar" className={comTexto}>
+          <Link
+            href={`/financeiro/contas-pagar/${nota.conta_a_pagar_id}` as Route}
+            aria-label="Ver no contas a pagar"
+          >
+            <Wallet className="h-4 w-4 text-success-400" />
+            <span className="text-xs md:hidden">No financeiro</span>
+          </Link>
+        </Button>
+      ) : podeGerarFinanceiro ? (
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          title="Gerar financeiro"
+          className={comTexto}
+          onClick={onFinanceiro}
+        >
+          <HandCoins className="h-4 w-4" />
+          <span className="text-xs md:hidden">Gerar financeiro</span>
+        </Button>
+      ) : (
+        vazio
+      )}
       {nota.xml_completo ? (
         <>
           <Button type="button" size="icon-sm" variant="ghost" title="Baixar XML" onClick={() => baixar(nota, "xml")}>
@@ -193,22 +227,6 @@ function AcoesNota({
           {vazio}
           {vazio}
         </>
-      )}
-      {nota.conta_a_pagar_id ? (
-        <Button asChild size="icon-sm" variant="ghost" title="Ver no contas a pagar">
-          <Link
-            href={`/financeiro/contas-pagar/${nota.conta_a_pagar_id}` as Route}
-            aria-label="Ver no contas a pagar"
-          >
-            <Wallet className="h-4 w-4 text-success-400" />
-          </Link>
-        </Button>
-      ) : canFinanceiro && nota.xml_completo && nota.situacao === "autorizada" ? (
-        <Button type="button" size="icon-sm" variant="ghost" title="Gerar financeiro" onClick={onFinanceiro}>
-          <HandCoins className="h-4 w-4" />
-        </Button>
-      ) : (
-        vazio
       )}
       {nota.nfe_entrada_id ? (
         <Button asChild size="icon-sm" variant="ghost" title="Ver entrada no estoque">
