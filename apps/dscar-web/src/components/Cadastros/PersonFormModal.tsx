@@ -366,7 +366,7 @@ export function PersonFormModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isEditing ? "Editar Cadastro" : "Nova Pessoa"}</DialogTitle>
+          <DialogTitle>{isEditing ? "Editar cadastro" : "Nova pessoa"}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">

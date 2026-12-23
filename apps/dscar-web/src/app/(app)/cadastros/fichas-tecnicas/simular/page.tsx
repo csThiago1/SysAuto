@@ -86,7 +86,7 @@ function SimuladorContent() {
       : null
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 max-w-6xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-6xl">
       {/* Header */}
       <PageHeader
         title="Simulador de Fichas Técnicas"

@@ -71,7 +71,7 @@ const TIPO_MATERIAL_COLORS: Record<MaterialCanonico["tipo"], string> = {
 // ─── Zod Schema ─────────────────────────────────────────────────────────────
 
 const materialSchema = z.object({
-  codigo: z.string().min(1, "Codigo obrigatorio"),
+  codigo: z.string().min(1, "Código obrigatório"),
   nome: z.string().min(2, "Nome deve ter ao menos 2 caracteres"),
   unidade_base: z.enum(["un", "kg", "l", "m", "m2", "pc"]),
   tipo: z.enum(["consumivel", "ferramenta"]),
@@ -182,15 +182,15 @@ export default function MateriaisCanonicoPage() {
   // ─── JSX ────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl">
       {/* Header */}
       <PageHeader
-        title="Materiais Canonicos"
-        description="Catalogo de materiais e insumos na forma canonica — base do Motor de Orcamentos."
+        title="Materiais Canônicos"
+        description="Catálogo de materiais e insumos na forma canônica — base do Motor de Orçamentos."
         actions={
           <Button onClick={openCreate}>
             <Plus className="h-4 w-4" />
-            Novo Material
+            Novo material
           </Button>
         }
       />
@@ -225,7 +225,7 @@ export default function MateriaisCanonicoPage() {
           action={!search && (
             <Button variant="outline" onClick={openCreate}>
               <Plus className="h-3.5 w-3.5" />
-              Novo Material
+              Novo material
             </Button>
           )}
         />
@@ -234,12 +234,12 @@ export default function MateriaisCanonicoPage() {
           <Table>
             <TableHeader className="bg-muted/30">
               <TableRow>
-                <TableHead className="w-48">Codigo</TableHead>
+                <TableHead className="w-48">Código</TableHead>
                 <TableHead>Nome</TableHead>
                 <TableHead className="w-28">Unid. Base</TableHead>
                 <TableHead className="w-32">Tipo</TableHead>
                 <TableHead className="w-24">Status</TableHead>
-                <TableHead className="w-24 text-right">Acoes</TableHead>
+                <TableHead className="w-24 text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -302,16 +302,16 @@ export default function MateriaisCanonicoPage() {
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="right" className="w-[400px] sm:max-w-[400px] overflow-y-auto">
           <SheetHeader className="mb-6">
-            <SheetTitle>{editing ? "Editar Material" : "Novo Material"}</SheetTitle>
+            <SheetTitle>{editing ? "Editar material" : "Novo material"}</SheetTitle>
             <SheetDescription>
-              {editing ? "Altere os dados e salve." : "Preencha para adicionar ao catalogo."}
+              {editing ? "Altere os dados e salve." : "Preencha para adicionar ao catálogo."}
             </SheetDescription>
           </SheetHeader>
 
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
             {/* Codigo */}
             <div className="flex flex-col gap-1.5">
-              <Label className="text-sm font-medium text-foreground/70">Codigo *</Label>
+              <Label className="text-sm font-medium text-foreground/70">Código *</Label>
               <Input
                 placeholder="Ex: MAT-LIXA-01"
                 disabled={!!editing}
@@ -351,7 +351,7 @@ export default function MateriaisCanonicoPage() {
                       <SelectItem value="l">l (litro)</SelectItem>
                       <SelectItem value="m">m (metro)</SelectItem>
                       <SelectItem value="m2">m2 (metro quadrado)</SelectItem>
-                      <SelectItem value="pc">pc (peca)</SelectItem>
+                      <SelectItem value="pc">pc (peça)</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
@@ -421,8 +421,8 @@ export default function MateriaisCanonicoPage() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {deactivating?.is_active
-                ? `O material "${deactivating?.nome}" sera desativado e nao aparecera mais em novos orcamentos.`
-                : `O material "${deactivating?.nome}" sera reativado e voltara a aparecer em novos orcamentos.`}
+                ? `O material "${deactivating?.nome}" será desativado e não aparecerá mais em novos orçamentos.`
+                : `O material "${deactivating?.nome}" será reativado e voltará a aparecer em novos orçamentos.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

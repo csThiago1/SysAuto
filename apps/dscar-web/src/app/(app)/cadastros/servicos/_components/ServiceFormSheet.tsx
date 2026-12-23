@@ -89,7 +89,7 @@ export function ServiceFormSheet({ open, onOpenChange, editing }: Props) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-[380px] sm:max-w-[380px] overflow-y-auto">
         <SheetHeader className="mb-6">
-          <SheetTitle>{editing ? "Editar Serviço" : "Novo Serviço"}</SheetTitle>
+          <SheetTitle>{editing ? "Editar serviço" : "Novo serviço"}</SheetTitle>
           <SheetDescription>
             {editing ? "Altere os dados e salve." : "Preencha para adicionar ao catálogo."}
           </SheetDescription>

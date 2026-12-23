@@ -61,15 +61,15 @@ import { PageHeader } from "@/components/ui/page-header"
 
 const insumoSchema = z.object({
   material_canonico: z.string().min(1, "Selecione um material"),
-  sku_interno: z.string().min(1, "SKU obrigatorio"),
-  descricao: z.string().min(2, "Descricao deve ter ao menos 2 caracteres"),
+  sku_interno: z.string().min(1, "SKU obrigatório"),
+  descricao: z.string().min(2, "Descrição deve ter ao menos 2 caracteres"),
   marca: z.string().optional(),
   gtin: z
     .string()
     .optional()
     .refine((v) => !v || /^\d{13,14}$/.test(v), "GTIN deve ter 13 ou 14 digitos"),
   unidade_compra: z.enum(["un", "kg", "l", "m", "pc"]),
-  fator_conversao: z.string().min(1, "Fator obrigatorio"),
+  fator_conversao: z.string().min(1, "Fator obrigatório"),
   is_active: z.boolean(),
 })
 
@@ -183,15 +183,15 @@ export default function InsumosPage() {
   // ─── JSX ────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl">
       {/* Header */}
       <PageHeader
         title="Insumos / Materiais"
-        description="SKUs especificos de materiais canonicos — marcas, GTINs e fatores de conversao."
+        description="SKUs específicos de materiais canônicos — marcas, GTINs e fatores de conversão."
         actions={
           <Button onClick={openCreate}>
             <Plus className="h-4 w-4" />
-            Novo Insumo
+            Novo insumo
           </Button>
         }
       />
@@ -217,7 +217,7 @@ export default function InsumosPage() {
           action={
             <Button variant="outline" onClick={openCreate}>
               <Plus className="h-3.5 w-3.5" />
-              Novo Insumo
+              Novo insumo
             </Button>
           }
         />
@@ -227,12 +227,12 @@ export default function InsumosPage() {
             <TableHeader className="bg-muted/30">
               <TableRow>
                 <TableHead className="w-40">SKU Interno</TableHead>
-                <TableHead>Descricao</TableHead>
+                <TableHead>Descrição</TableHead>
                 <TableHead className="w-32">Marca</TableHead>
                 <TableHead className="w-36">GTIN/EAN</TableHead>
                 <TableHead className="w-32">Fator Conv.</TableHead>
                 <TableHead className="w-24">Status</TableHead>
-                <TableHead className="w-24 text-right">Acoes</TableHead>
+                <TableHead className="w-24 text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -301,16 +301,16 @@ export default function InsumosPage() {
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="right" className="w-[400px] sm:max-w-[400px] overflow-y-auto">
           <SheetHeader className="mb-6">
-            <SheetTitle>{editing ? "Editar Insumo" : "Novo Insumo"}</SheetTitle>
+            <SheetTitle>{editing ? "Editar insumo" : "Novo insumo"}</SheetTitle>
             <SheetDescription>
-              {editing ? "Altere os dados e salve." : "Preencha para adicionar ao catalogo."}
+              {editing ? "Altere os dados e salve." : "Preencha para adicionar ao catálogo."}
             </SheetDescription>
           </SheetHeader>
 
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
             {/* Material Canonico */}
             <div className="flex flex-col gap-1.5">
-              <Label className="text-sm font-medium text-foreground/70">Material Canonico *</Label>
+              <Label className="text-sm font-medium text-foreground/70">Material Canônico *</Label>
               <Controller
                 name="material_canonico"
                 control={control}
@@ -349,7 +349,7 @@ export default function InsumosPage() {
 
             {/* Descricao */}
             <div className="flex flex-col gap-1.5">
-              <Label className="text-sm font-medium text-foreground/70">Descricao *</Label>
+              <Label className="text-sm font-medium text-foreground/70">Descrição *</Label>
               <Input
                 placeholder="Ex: Lixa d'agua 400 3M"
                 {...register("descricao")} aria-invalid={!!errors.descricao}
@@ -403,7 +403,7 @@ export default function InsumosPage() {
                       <SelectItem value="kg">kg (quilograma)</SelectItem>
                       <SelectItem value="l">l (litro)</SelectItem>
                       <SelectItem value="m">m (metro)</SelectItem>
-                      <SelectItem value="pc">pc (peca)</SelectItem>
+                      <SelectItem value="pc">pc (peça)</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
@@ -412,7 +412,7 @@ export default function InsumosPage() {
 
             {/* Fator Conversao */}
             <div className="flex flex-col gap-1.5">
-              <Label className="text-sm font-medium text-foreground/70">Fator de Conversao *</Label>
+              <Label className="text-sm font-medium text-foreground/70">Fator de Conversão *</Label>
               <Input
                 placeholder="Ex: 1"
                 {...register("fator_conversao")} aria-invalid={!!errors.fator_conversao}
@@ -465,8 +465,8 @@ export default function InsumosPage() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {deactivating?.is_active
-                ? `O insumo "${deactivating?.descricao}" sera desativado e nao aparecera mais em novos orcamentos.`
-                : `O insumo "${deactivating?.descricao}" sera reativado e voltara a aparecer em novos orcamentos.`}
+                ? `O insumo "${deactivating?.descricao}" será desativado e não aparecerá mais em novos orçamentos.`
+                : `O insumo "${deactivating?.descricao}" será reativado e voltará a aparecer em novos orçamentos.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

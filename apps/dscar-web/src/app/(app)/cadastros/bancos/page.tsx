@@ -48,14 +48,14 @@ export default function BancosPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 max-w-4xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-4xl">
       <PageHeader
         title="Bancos"
         description="Catálogo de bancos (FEBRABAN) — usado nos dados bancários de fornecedores."
         actions={
           <Button onClick={handleNew}>
             <Plus className="h-4 w-4" />
-            Novo Banco
+            Novo banco
           </Button>
         }
       />
@@ -79,7 +79,7 @@ export default function BancosPage() {
           action={!search && (
             <Button variant="outline" onClick={handleNew}>
               <Plus className="h-3.5 w-3.5" />
-              Novo Banco
+              Novo banco
             </Button>
           )}
         />
@@ -89,7 +89,7 @@ export default function BancosPage() {
             <TableHeader className="bg-muted/30">
               <TableRow>
                 <TableHead className="w-16">Logo</TableHead>
-                <TableHead className="w-20">Código</TableHead>
+                <TableHead className="hidden w-20 md:table-cell">Código</TableHead>
                 <TableHead>Nome</TableHead>
                 <TableHead className="w-28 text-right">Ações</TableHead>
               </TableRow>
@@ -106,7 +106,7 @@ export default function BancosPage() {
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="py-2 font-mono text-foreground/70">{bank.code}</TableCell>
+                  <TableCell className="hidden py-2 font-mono text-foreground/70 md:table-cell">{bank.code}</TableCell>
                   <TableCell className="py-2 font-medium text-foreground/90">{bank.name}</TableCell>
                   <TableCell className="py-2 text-right">
                     <div className="flex justify-end gap-1">

@@ -69,7 +69,7 @@ export default function ServicosPage() {
   const total = items.length
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 max-w-3xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-3xl">
 
       {/* Cabeçalho */}
       <PageHeader
@@ -77,7 +77,7 @@ export default function ServicosPage() {
         description={total === 0 ? "Nenhum serviço cadastrado" : `${total} serviço${total !== 1 ? "s" : ""}`}
         actions={
           <Button onClick={handleNew}>
-            <Plus className="h-4 w-4" /> Novo Serviço
+            <Plus className="h-4 w-4" /> Novo serviço
           </Button>
         }
       />

@@ -41,7 +41,7 @@ export default function FichasTecnicasPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl">
       {/* Header */}
       <PageHeader
         title="Fichas Técnicas"

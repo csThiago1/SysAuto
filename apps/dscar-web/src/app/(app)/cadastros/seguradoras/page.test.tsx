@@ -55,11 +55,11 @@ describe("Cadastros → Seguradoras", () => {
     )
   })
 
-  it("CONSULTANT só consulta: sem Nova Seguradora, Editar nem Desativar", async () => {
+  it("CONSULTANT só consulta: sem Nova seguradora, Editar nem Desativar", async () => {
     mockRole = "CONSULTANT"
     renderPage()
     expect(await screen.findByText("Porto Seguro")).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /Nova Seguradora/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Nova seguradora/ })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Desativar" })).not.toBeInTheDocument()
     expect(apiFetch).toHaveBeenCalledWith("/api/proxy/insurers/?page_size=200")
@@ -69,7 +69,7 @@ describe("Cadastros → Seguradoras", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true)
     const user = userEvent.setup()
     renderPage()
-    expect(screen.getByRole("button", { name: /Nova Seguradora/ })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Nova seguradora/ })).toBeInTheDocument()
     await user.click(await screen.findByRole("button", { name: "Desativar" }))
     await waitFor(() =>
       expect(apiFetch).toHaveBeenCalledWith(`/api/proxy/insurers/${PORTO.id}/`, {

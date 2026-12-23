@@ -60,7 +60,7 @@ import { PageHeader } from "@/components/ui/page-header"
 // ─── Zod Schema ──────────────────────────────────────────────────────────────
 
 const servicoSchema = z.object({
-  codigo: z.string().min(1, "Codigo obrigatorio"),
+  codigo: z.string().min(1, "Código obrigatório"),
   nome: z.string().min(2, "Nome deve ter ao menos 2 caracteres"),
   categoria: z.string().min(1, "Selecione uma categoria"),
   unidade: z.enum(["un", "h", "m2"]),
@@ -149,10 +149,10 @@ export default function ServicosCanonicoPage() {
       if (editing) {
         const { codigo: _codigo, ...updateData } = data
         await updateMutation.mutateAsync({ id: editing.id, data: updateData })
-        toast.success("Servico atualizado.")
+        toast.success("Serviço atualizado.")
       } else {
         await createMutation.mutateAsync(data)
-        toast.success("Servico criado.")
+        toast.success("Serviço criado.")
       }
       setSheetOpen(false)
     } catch {
@@ -170,7 +170,7 @@ export default function ServicosCanonicoPage() {
         body: JSON.stringify({ is_active: newActive }),
       })
       queryClient.invalidateQueries({ queryKey: catalogKeys.servicos() })
-      toast.success(newActive ? "Servico reativado." : "Servico desativado.")
+      toast.success(newActive ? "Serviço reativado." : "Serviço desativado.")
     } catch {
       toast.error("Erro ao alterar status. Tente novamente.")
     } finally {
@@ -181,15 +181,15 @@ export default function ServicosCanonicoPage() {
   // ─── JSX ─────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl">
       {/* Header */}
       <PageHeader
-        title="Servicos Canonicos"
-        description="Catalogo de servicos na forma canonica — base do Motor de Orcamentos."
+        title="Serviços Canônicos"
+        description="Catálogo de serviços na forma canônica — base do Motor de Orçamentos."
         actions={
           <Button onClick={openCreate}>
             <Plus className="h-4 w-4" />
-            Novo Servico
+            Novo serviço
           </Button>
         }
       />
@@ -199,7 +199,7 @@ export default function ServicosCanonicoPage() {
         <div className="relative max-w-xs flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
           <Input
-            placeholder="Buscar servico..."
+            placeholder="Buscar serviço..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 bg-muted/50 h-9"
@@ -233,11 +233,11 @@ export default function ServicosCanonicoPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Wrench className="h-8 w-8" />}
-          title={search ? "Nenhum servico encontrado." : "Nenhum servico cadastrado."}
+          title={search ? "Nenhum serviço encontrado." : "Nenhum serviço cadastrado."}
           action={!search && (
             <Button variant="outline" onClick={openCreate}>
               <Plus className="h-3.5 w-3.5" />
-              Novo Servico
+              Novo serviço
             </Button>
           )}
         />
@@ -246,13 +246,13 @@ export default function ServicosCanonicoPage() {
           <Table>
             <TableHeader className="bg-muted/30">
               <TableRow>
-                <TableHead className="w-36">Codigo</TableHead>
+                <TableHead className="w-36">Código</TableHead>
                 <TableHead>Nome</TableHead>
                 <TableHead className="w-32">Categoria</TableHead>
                 <TableHead className="w-24">Unidade</TableHead>
                 <TableHead className="w-36">Mult. Tamanho</TableHead>
                 <TableHead className="w-24">Status</TableHead>
-                <TableHead className="w-24 text-right">Acoes</TableHead>
+                <TableHead className="w-24 text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -280,7 +280,7 @@ export default function ServicosCanonicoPage() {
                       </Badge>
                     ) : (
                       <Badge className="bg-muted/50 text-muted-foreground border-border text-xs">
-                        Nao aplica
+                        Não aplica
                       </Badge>
                     )}
                   </TableCell>
@@ -324,23 +324,23 @@ export default function ServicosCanonicoPage() {
 
       <p className="text-xs text-muted-foreground flex items-center gap-1">
         <Wrench className="h-3 w-3" />
-        {filtered.length} servicos carregados.
+        {filtered.length} serviços carregados.
       </p>
 
       {/* ─── Sheet Form ───────────────────────────────────────────────────────── */}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="right" className="w-[400px] sm:max-w-[400px] overflow-y-auto">
           <SheetHeader className="mb-6">
-            <SheetTitle>{editing ? "Editar Servico" : "Novo Servico"}</SheetTitle>
+            <SheetTitle>{editing ? "Editar serviço" : "Novo serviço"}</SheetTitle>
             <SheetDescription>
-              {editing ? "Altere os dados e salve." : "Preencha para adicionar ao catalogo."}
+              {editing ? "Altere os dados e salve." : "Preencha para adicionar ao catálogo."}
             </SheetDescription>
           </SheetHeader>
 
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
             {/* Codigo */}
             <div className="flex flex-col gap-1.5">
-              <Label className="text-sm font-medium text-foreground/70">Codigo *</Label>
+              <Label className="text-sm font-medium text-foreground/70">Código *</Label>
               <Input
                 placeholder="Ex: SERV-PINT-01"
                 disabled={!!editing}
@@ -413,11 +413,11 @@ export default function ServicosCanonicoPage() {
             {/* Descricao */}
             <div className="flex flex-col gap-1.5">
               <Label className="text-sm font-medium text-foreground/70">
-                Descricao <span className="text-muted-foreground font-normal">(opcional)</span>
+                Descrição <span className="text-muted-foreground font-normal">(opcional)</span>
               </Label>
               <textarea
                 className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-none"
-                placeholder="Detalhes do servico..."
+                placeholder="Detalhes do serviço..."
                 {...register("descricao")} aria-invalid={!!errors.descricao}
               />
             </div>
@@ -479,12 +479,12 @@ export default function ServicosCanonicoPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {deactivating?.is_active ? "Desativar servico?" : "Reativar servico?"}
+              {deactivating?.is_active ? "Desativar serviço?" : "Reativar serviço?"}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {deactivating?.is_active
-                ? `O servico "${deactivating?.nome}" sera desativado e nao aparecera mais em novos orcamentos.`
-                : `O servico "${deactivating?.nome}" sera reativado e voltara a aparecer em novos orcamentos.`}
+                ? `O serviço "${deactivating?.nome}" será desativado e não aparecerá mais em novos orçamentos.`
+                : `O serviço "${deactivating?.nome}" será reativado e voltará a aparecer em novos orçamentos.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

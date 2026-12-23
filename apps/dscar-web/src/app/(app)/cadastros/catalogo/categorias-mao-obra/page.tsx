@@ -52,7 +52,7 @@ import { PageHeader } from "@/components/ui/page-header"
 // ─── Zod Schema ─────────────────────────────────────────────────────────────
 
 const categoriaSchema = z.object({
-  codigo: z.string().min(1, "Codigo obrigatorio"),
+  codigo: z.string().min(1, "Código obrigatório"),
   nome: z.string().min(2, "Nome deve ter ao menos 2 caracteres"),
   ordem: z.coerce.number().int().min(0, "Ordem deve ser >= 0"),
   is_active: z.boolean(),
@@ -159,15 +159,15 @@ export default function CategoriasMaoObraPage() {
   // ─── JSX ────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 max-w-3xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-3xl">
       {/* Header */}
       <PageHeader
-        title="Categorias de Mao de Obra"
-        description="Classificacao de mao de obra para o catalogo tecnico do Motor de Orcamentos."
+        title="Categorias de Mão de Obra"
+        description="Classificação de mão de obra para o catálogo técnico do Motor de Orçamentos."
         actions={
           <Button onClick={openCreate}>
             <Plus className="h-4 w-4" />
-            Nova Categoria
+            Nova categoria
           </Button>
         }
       />
@@ -189,11 +189,11 @@ export default function CategoriasMaoObraPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<HardHat className="h-8 w-8" />}
-          title="Nenhuma categoria de mao de obra cadastrada."
+          title="Nenhuma categoria de mão de obra cadastrada."
           action={
             <Button variant="outline" onClick={openCreate}>
               <Plus className="h-3.5 w-3.5" />
-              Nova Categoria
+              Nova categoria
             </Button>
           }
         />
@@ -203,10 +203,10 @@ export default function CategoriasMaoObraPage() {
             <TableHeader className="bg-muted/30">
               <TableRow>
                 <TableHead className="w-24">Ordem</TableHead>
-                <TableHead className="w-40">Codigo</TableHead>
+                <TableHead className="w-40">Código</TableHead>
                 <TableHead>Nome</TableHead>
                 <TableHead className="w-24">Status</TableHead>
-                <TableHead className="w-24 text-right">Acoes</TableHead>
+                <TableHead className="w-24 text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -266,16 +266,16 @@ export default function CategoriasMaoObraPage() {
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="right" className="w-[400px] sm:max-w-[400px] overflow-y-auto">
           <SheetHeader className="mb-6">
-            <SheetTitle>{editing ? "Editar Categoria" : "Nova Categoria"}</SheetTitle>
+            <SheetTitle>{editing ? "Editar categoria" : "Nova categoria"}</SheetTitle>
             <SheetDescription>
-              {editing ? "Altere os dados e salve." : "Preencha para adicionar ao catalogo."}
+              {editing ? "Altere os dados e salve." : "Preencha para adicionar ao catálogo."}
             </SheetDescription>
           </SheetHeader>
 
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
             {/* Codigo */}
             <div className="flex flex-col gap-1.5">
-              <Label className="text-sm font-medium text-foreground/70">Codigo *</Label>
+              <Label className="text-sm font-medium text-foreground/70">Código *</Label>
               <Input
                 placeholder="Ex: MO-FUNILARIA"
                 disabled={!!editing}
@@ -358,8 +358,8 @@ export default function CategoriasMaoObraPage() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {deactivating?.is_active
-                ? `A categoria "${deactivating?.nome}" sera desativada e nao aparecera mais em novos orcamentos.`
-                : `A categoria "${deactivating?.nome}" sera reativada e voltara a aparecer em novos orcamentos.`}
+                ? `A categoria "${deactivating?.nome}" será desativada e não aparecerá mais em novos orçamentos.`
+                : `A categoria "${deactivating?.nome}" será reativada e voltará a aparecer em novos orçamentos.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

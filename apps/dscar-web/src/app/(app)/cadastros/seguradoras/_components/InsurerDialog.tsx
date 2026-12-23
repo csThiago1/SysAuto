@@ -160,7 +160,7 @@ export function InsurerDialog({ open, onOpenChange, editing }: Props) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-[420px] sm:max-w-[420px] overflow-y-auto">
         <SheetHeader className="mb-4">
-          <SheetTitle>{editing ? "Editar Seguradora" : "Nova Seguradora"}</SheetTitle>
+          <SheetTitle>{editing ? "Editar seguradora" : "Nova seguradora"}</SheetTitle>
         </SheetHeader>
 
         {loadingFull && fullError ? (
@@ -224,21 +224,21 @@ export function InsurerDialog({ open, onOpenChange, editing }: Props) {
           {/* Razão social */}
           <div>
             <label className={LABEL}>Razão Social *</label>
-            <Input className="h-8" placeholder="Ex: Porto Seguro Companhia de Seguros Gerais" {...register("name")} aria-invalid={!!errors.name} />
+            <Input placeholder="Ex: Porto Seguro Companhia de Seguros Gerais" {...register("name")} aria-invalid={!!errors.name} />
             {errors.name && <p className="mt-0.5 text-xs text-error-400">{errors.name.message}</p>}
           </div>
 
           {/* Nome fantasia */}
           <div>
             <label className={LABEL}>Nome Fantasia</label>
-            <Input className="h-8" placeholder="Ex: Porto Seguro" {...register("trade_name")} aria-invalid={!!errors.trade_name} />
+            <Input placeholder="Ex: Porto Seguro" {...register("trade_name")} aria-invalid={!!errors.trade_name} />
           </div>
 
           {/* CNPJ */}
           <div>
             <label className={LABEL}>CNPJ *</label>
             <Input
-              className="h-8 font-mono"
+              className="font-mono"
               placeholder="00.000.000/0000-00"
               maxLength={18}
               value={formatCNPJ(watch("cnpj") ?? "")}
@@ -280,7 +280,7 @@ export function InsurerDialog({ open, onOpenChange, editing }: Props) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={LABEL}>Abreviação (máx. 4)</label>
-              <Input className="h-8" placeholder="Ex: PS" maxLength={4} {...register("abbreviation")} aria-invalid={!!errors.abbreviation} />
+              <Input placeholder="Ex: PS" maxLength={4} {...register("abbreviation")} aria-invalid={!!errors.abbreviation} />
               {errors.abbreviation && (
                 <p className="mt-0.5 text-xs text-error-400">{errors.abbreviation.message}</p>
               )}
@@ -293,11 +293,11 @@ export function InsurerDialog({ open, onOpenChange, editing }: Props) {
                   type="color"
                   value={/^#[0-9a-fA-F]{6}$/.test(brandColor ?? "") ? (brandColor ?? "#000000") : "#000000"}
                   onChange={(e) => setValue("brand_color", e.target.value, { shouldValidate: true })}
-                  className="h-8 w-10 shrink-0 rounded border border-input cursor-pointer p-0.5"
+                  className="h-10 w-10 shrink-0 md:h-9 rounded border border-input cursor-pointer p-0.5"
                 />
                 {/* Hex text input — syncs back to color picker */}
                 <Input
-                  className="h-8 font-mono text-xs"
+                  className="font-mono text-sm"
                   placeholder="#000000"
                   maxLength={7}
                   {...register("brand_color")} aria-invalid={!!errors.brand_color}

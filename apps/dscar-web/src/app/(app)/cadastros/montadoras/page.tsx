@@ -49,7 +49,7 @@ export default function MontadorasPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 max-w-3xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-3xl">
       <PageHeader
         title="Montadoras"
         description="Marcas de veículo sincronizadas da FIPE. Nome e código não são editáveis aqui — clique no logo para colar a URL da imagem."

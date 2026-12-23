@@ -101,12 +101,11 @@ export function Cadastros(): React.ReactElement {
     <div className="space-y-6">
       <PageHeader
         title="Cadastros"
-        description="Gerencie clientes, seguradoras, corretores, funcionários e fornecedores"
         actions={
           <PermissionGate role="CONSULTANT">
             <Button onClick={handleNew}>
               <UserPlus className="h-4 w-4" />
-              Nova Pessoa
+              Nova pessoa
             </Button>
           </PermissionGate>
         }

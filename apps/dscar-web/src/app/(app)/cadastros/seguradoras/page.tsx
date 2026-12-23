@@ -88,16 +88,15 @@ export default function SeguradorasPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl">
       {/* Header */}
       <PageHeader
         title="Seguradoras"
-        description="Seguradoras cadastradas no sistema — compartilhadas entre todas as unidades."
         actions={
           <PermissionGate role="ADMIN">
             <Button onClick={handleNew}>
               <Plus className="h-4 w-4" />
-              Nova Seguradora
+              Nova seguradora
             </Button>
           </PermissionGate>
         }
@@ -131,7 +130,7 @@ export default function SeguradorasPage() {
             <PermissionGate role="ADMIN">
               <Button variant="outline" onClick={handleNew}>
                 <Plus className="h-3.5 w-3.5" />
-                Nova Seguradora
+                Nova seguradora
               </Button>
             </PermissionGate>
           )}
@@ -143,9 +142,9 @@ export default function SeguradorasPage() {
               <TableRow>
                 <TableHead className="w-16">Logo</TableHead>
                 <TableHead>Nome</TableHead>
-                <TableHead className="w-20">Abrev.</TableHead>
-                <TableHead className="w-28">Cor</TableHead>
-                <TableHead>CNPJ</TableHead>
+                <TableHead className="hidden w-20 md:table-cell">Abrev.</TableHead>
+                <TableHead className="hidden w-28 md:table-cell">Cor</TableHead>
+                <TableHead className="hidden md:table-cell">CNPJ</TableHead>
                 <TableHead className="w-28 text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
@@ -181,9 +180,9 @@ export default function SeguradorasPage() {
                     )}
                   </TableCell>
 
-                  <TableCell className="py-2 font-mono text-foreground/60">{ins.abbreviation || "—"}</TableCell>
+                  <TableCell className="hidden py-2 font-mono text-foreground/60 md:table-cell">{ins.abbreviation || "—"}</TableCell>
 
-                  <TableCell className="py-2">
+                  <TableCell className="hidden py-2 md:table-cell">
                     <div className="flex items-center gap-2">
                       <div
                         className="h-5 w-5 rounded-full border border-border shrink-0"
@@ -193,7 +192,7 @@ export default function SeguradorasPage() {
                     </div>
                   </TableCell>
 
-                  <TableCell className="py-2 font-mono text-xs text-foreground/60">{ins.cnpj}</TableCell>
+                  <TableCell className="hidden whitespace-nowrap py-2 font-mono text-xs text-foreground/60 md:table-cell">{ins.cnpj}</TableCell>
 
                   <TableCell className="py-2 text-right">
                     <div className="flex justify-end gap-1">

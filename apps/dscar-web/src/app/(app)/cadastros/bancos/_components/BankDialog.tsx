@@ -53,7 +53,7 @@ export function BankDialog({ open, onOpenChange, editing }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>{editing ? "Editar Banco" : "Novo Banco"}</DialogTitle>
+          <DialogTitle>{editing ? "Editar banco" : "Novo banco"}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3">

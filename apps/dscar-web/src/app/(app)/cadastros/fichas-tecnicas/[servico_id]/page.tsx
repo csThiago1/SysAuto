@@ -178,7 +178,7 @@ export default function FichaTecnicaDetalhe() {
 
   if (isLoading) {
     return (
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-5xl">
         <TableSkeleton columns={4} rows={6} />
       </div>
     )
@@ -186,7 +186,7 @@ export default function FichaTecnicaDetalhe() {
 
   if (fichas.length === 0) {
     return (
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-5xl">
         <Button variant="ghost" size="sm" onClick={() => router.back()} className="mb-4">
           <ArrowLeft className="h-4 w-4" />
           Voltar
@@ -203,7 +203,7 @@ export default function FichaTecnicaDetalhe() {
   const servicoCodigo = primeiraFicha.servico_codigo
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-4 md:gap-6 max-w-5xl">
       {/* Header */}
       <div>
         <Button variant="ghost" size="sm" onClick={() => router.back()} className="mb-2 -ml-2">
@@ -423,13 +423,13 @@ export default function FichaTecnicaDetalhe() {
         </section>
       )}
 
-      {/* Dialog: Nova Versão */}
+      {/* Dialog: Nova versão */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ClipboardList className="h-5 w-5" />
-              Nova Versão — v{(fichaAtiva?.versao ?? 0) + 1}
+              Nova versão — v{(fichaAtiva?.versao ?? 0) + 1}
             </DialogTitle>
           </DialogHeader>
 

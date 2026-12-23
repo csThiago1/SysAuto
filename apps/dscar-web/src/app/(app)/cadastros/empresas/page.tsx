@@ -209,7 +209,7 @@ export default function EmpresasPage() {
         actions={
           <Button onClick={openNew}>
             <Plus className="h-4 w-4" />
-            Nova Empresa
+            Nova empresa
           </Button>
         }
       />
@@ -279,7 +279,7 @@ export default function EmpresasPage() {
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent className="w-full sm:w-[420px]">
           <SheetHeader>
-            <SheetTitle>{editingId ? "Editar Empresa" : "Nova Empresa"}</SheetTitle>
+            <SheetTitle>{editingId ? "Editar empresa" : "Nova empresa"}</SheetTitle>
           </SheetHeader>
           <div className="mt-6 space-y-4">
             <div className="space-y-1.5">
