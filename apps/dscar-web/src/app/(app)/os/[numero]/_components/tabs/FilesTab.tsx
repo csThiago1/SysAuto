@@ -1,14 +1,13 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { Camera, CheckCircle2, CheckSquare, ChevronDown, ChevronLeft, ChevronRight, Download, Images, Loader2, Plus, RefreshCw, Square, Trash2, Upload } from "lucide-react"
+import { Camera, CheckCircle2, CheckSquare, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Download, Images, Loader2, Plus, RefreshCw, Square, Trash2, Upload } from "lucide-react"
 import * as LucideIcons from "lucide-react"
 import type { OSPhotoFolder, ServiceOrder, ServiceOrderPhoto } from "@paddock/types"
 import { OS_PHOTO_FOLDERS, OS_PHOTO_FOLDER_ORDER } from "@paddock/utils"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import {
   Dialog,
   DialogContent,
@@ -401,28 +400,25 @@ function FolderSection({
     ?? Camera
 
   return (
-    <div className={cn("rounded-md border overflow-hidden", cfg.borderColor)}>
+    <div className="overflow-hidden rounded-md border border-border">
       <div
         role="button"
         tabIndex={0}
         onClick={onToggle}
         onKeyDown={(e) => e.key === "Enter" && onToggle()}
         className={cn(
-          "w-full flex items-center justify-between px-4 py-3 hover:opacity-90 transition-opacity cursor-pointer",
-          cfg.bgColor
+          "flex w-full cursor-pointer items-center justify-between gap-2 bg-card px-3 py-2 transition-colors hover:bg-muted/40 md:px-4",
         )}
       >
-        <div className="flex items-center gap-2.5">
+        {/* Cor só no ícone: cinco faixas coloridas empilhadas competiam com as fotos. */}
+        <div className="flex min-w-0 items-center gap-2.5" title={cfg.description}>
           <IconComponent className={cn("h-4 w-4 shrink-0", cfg.color)} />
-          <div className="text-left">
-            <p className={cn("text-sm font-semibold leading-none", cfg.color)}>{cfg.label}</p>
-            <p className="text-xs text-muted-foreground mt-0.5 leading-none">{cfg.description}</p>
-          </div>
+          <p className="truncate text-sm font-medium text-foreground">{cfg.label}</p>
+          {count > 0 && (
+            <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{count}</span>
+          )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Badge variant="secondary" className="text-xs">
-            {count} {count === 1 ? "foto" : "fotos"}
-          </Badge>
           {selectionMode && count > 0 && (
             <Button
               variant="outline"
@@ -435,19 +431,19 @@ function FolderSection({
           )}
           {canUpload && (
             <Button
-              variant="outline"
-              size="sm"
-              className={cfg.color}
+              variant="ghost"
+              size="icon-sm"
               type="button"
+              title={`Adicionar foto em ${cfg.label}`}
+              data-tip-align="end"
               onClick={(e) => { e.stopPropagation(); setShowUpload(true) }}
             >
-              <Plus className="h-3 w-3" />
-              Foto
+              <Plus className="h-4 w-4" />
             </Button>
           )}
           {isOpen
-            ? <ChevronDown className={cn("h-4 w-4", cfg.color)} />
-            : <ChevronRight className={cn("h-4 w-4", cfg.color)} />
+            ? <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            : <ChevronRight className="h-4 w-4 text-muted-foreground" />
           }
         </div>
       </div>
@@ -607,9 +603,9 @@ export function FilesTab({ order }: FilesTabProps) {
   return (
     <div className="space-y-4">
       {/* Summary bar */}
-      <div className="flex flex-wrap items-center justify-between gap-y-1.5 bg-muted/30 rounded-lg px-4 py-2.5 border border-border">
-        <div className="flex items-center gap-2 text-sm text-foreground/60">
-          <Images className="h-4 w-4 text-muted-foreground" />
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2 whitespace-nowrap text-sm text-foreground/60">
+          <Images className="h-4 w-4 shrink-0 text-muted-foreground" />
           <span>
             <strong className="text-foreground/90">{totalPhotos}</strong>{" "}
             foto{totalPhotos !== 1 ? "s" : ""} em{" "}
@@ -617,10 +613,11 @@ export function FilesTab({ order }: FilesTabProps) {
             pasta{foldersWithPhotos !== 1 ? "s" : ""}
           </span>
         </div>
-        <div className="flex flex-wrap gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           {totalPhotos > 0 && (
             <Button
               type="button"
+              size="sm"
               variant={selectionMode ? "secondary" : "ghost"}
               onClick={() => (selectionMode ? exitSelection() : setSelectionMode(true))}
             >
@@ -631,16 +628,21 @@ export function FilesTab({ order }: FilesTabProps) {
           <Button
             type="button"
             variant="ghost"
+            size="icon-sm"
+            title="Expandir todas as pastas"
             onClick={() => setOpenFolders(new Set(OS_PHOTO_FOLDER_ORDER))}
           >
-            Expandir tudo
+            <ChevronsUpDown className="h-4 w-4" />
           </Button>
           <Button
             type="button"
             variant="ghost"
+            size="icon-sm"
+            title="Recolher todas as pastas"
+            data-tip-align="end"
             onClick={() => setOpenFolders(new Set())}
           >
-            Recolher tudo
+            <ChevronsDownUp className="h-4 w-4" />
           </Button>
         </div>
       </div>

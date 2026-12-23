@@ -35,11 +35,11 @@ interface Milestone {
 // entry_date NÃO dispara transição ao ser preenchido aqui: é o inverso — o backend
 // preenche entry_date sozinho ao entrar em "initial_survey" (order_service.py).
 const MILESTONES: Milestone[] = [
-  { field: "scheduling_date", label: "Agendamento", statusHint: "Preencher muda o status → Vistoria Inicial" },
+  { field: "scheduling_date", label: "Agendamento", statusHint: "→ Vistoria Inicial" },
   { field: "entry_date", label: "Entrada do veículo" },
   { field: "service_authorization_date", label: "Autorização do serviço" },
-  { field: "final_survey_date", label: "Vistoria final", statusHint: "Preencher muda o status → Vistoria Final" },
-  { field: "client_delivery_date", label: "Retirada pelo cliente", statusHint: "Preencher muda o status → Entregue" },
+  { field: "final_survey_date", label: "Vistoria final", statusHint: "→ Vistoria Final" },
+  { field: "client_delivery_date", label: "Retirada pelo cliente", statusHint: "→ Entregue" },
 ]
 
 function nowLocal(): string {

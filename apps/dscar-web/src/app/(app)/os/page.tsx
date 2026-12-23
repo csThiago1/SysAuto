@@ -131,8 +131,8 @@ function AdvancedFilters({
       {field(
         "Veículo",
         <NativeSelect {...sel} value={vehicleReview} onChange={(e) => setVehicleReview(e.target.value)}>
-          <option value="ALL">Todos</option>
-          <option value="true">A confirmar</option>
+          <option value="ALL">Qualquer veículo</option>
+          <option value="true">Veículo a confirmar</option>
         </NativeSelect>,
       )}
     </>
@@ -206,7 +206,7 @@ export default function ServiceOrdersPage() {
           </h1>
           {data && (
             <span className="label-mono shrink-0 tabular-nums">
-              {data.count} {data.count === 1 ? "OS" : "OS"}
+              {data.count} OS
             </span>
           )}
         </div>
@@ -218,7 +218,7 @@ export default function ServiceOrdersPage() {
               </Link>
             </Button>
             {podeAbrirOS(session?.role) && (
-              <Button asChild>
+              <Button asChild className="max-md:hidden">
                 <Link href="/recepcao">
                   <Plus className="h-4 w-4" />
                   Nova OS
@@ -231,14 +231,15 @@ export default function ServiceOrdersPage() {
       <PendingDraftsBanner />
 
       {/* Filter Bar */}
-      <div className="bg-muted/50 p-4 rounded-md border border-border shadow-sm flex flex-col 2xl:flex-row gap-3">
-        <div className="relative flex-1 2xl:min-w-[260px]">
+      <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+        <div className="relative md:min-w-[160px] md:flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
           <Input
-            placeholder="Buscar OS (placa, chassi, nº, cliente)..."
+            placeholder="Placa, nº, cliente ou chassi"
+            aria-label="Buscar OS"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-11 pl-9 bg-muted/50 md:h-9"
+            className="pl-9"
           />
         </div>
 
@@ -276,15 +277,16 @@ export default function ServiceOrdersPage() {
           </Button>
         </div>
 
-        <div className="hidden md:flex md:flex-row md:flex-wrap gap-3">
+        <div className="hidden md:contents">
           <Button
             variant="outline"
             aria-pressed={excludeClosed}
-            className={cn(excludeClosed && "border-primary bg-primary/10 text-primary")}
+            className={cn(excludeClosed && "border-foreground/40 bg-muted text-foreground")}
             type="button"
+            title={excludeClosed ? "Mostrando só as OS na oficina" : "Mostrando também entregues e canceladas"}
             onClick={() => setExcludeClosed(!excludeClosed)}
           >
-            {excludeClosed ? "Na Oficina" : "Todas"}
+            Na Oficina
           </Button>
 
           <AdvancedFilters

@@ -253,16 +253,16 @@ export function OSWorkspaceV2({ order }: OSWorkspaceV2Props) {
             </h1>
 
             <div className="flex min-w-0 flex-col justify-center gap-1 px-3 py-2 md:px-4">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap">
                 {order.plate && <PlacaMercosul plate={order.plate} size="md" />}
                 <span className="min-w-0 font-cond text-[18px] font-bold uppercase leading-none tracking-[0.01em] md:truncate md:text-[24px]">
                   {vehicle || "Veículo sem modelo"}
                 </span>
               </div>
               <p className="text-sm text-muted-foreground">
-                <span className="text-foreground/90">{order.customer_name || "Sem cliente"}</span>
-                <span> · </span>
-                <span className="font-mono text-[15px] text-foreground/90">{formatCurrency(total)}</span>
+                <span className="text-foreground/90 max-md:block max-md:truncate">{order.customer_name || "Sem cliente"}</span>
+                <span className="max-md:hidden"> · </span>
+                <span className="font-mono text-[15px] text-foreground/90 max-md:block">{formatCurrency(total)}</span>
               </p>
             </div>
           </div>
@@ -384,7 +384,7 @@ export function OSWorkspaceV2({ order }: OSWorkspaceV2Props) {
         </nav>
 
         <main className="min-w-0 flex-1 px-4 py-4 md:px-5 md:py-5">
-          <NextActionCard order={current} onNavigate={goTo} />
+          <NextActionCard order={current} onNavigate={goTo} compact={section !== "overview"} />
           <div key={section} className="animate-section-in">
             {section === "overview" && <OverviewSection order={order} onNavigate={goTo} />}
             {section === "dados" && <DadosWorkspace order={order} />}

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import React, { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ExternalLink, Car, DollarSign, CheckCircle, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react"
+import { Car, DollarSign, CheckCircle, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react"
 import { formatDate, formatCurrency } from "@paddock/utils"
 
 import type { ServiceOrder } from "@paddock/types"
@@ -80,7 +80,7 @@ export function ServiceOrderTable({ orders, ordering, onOrderingChange }: Servic
             aria-label={`OS ${order.number}${order.plate ? `, placa ${order.plate}` : ""}, ${order.customer_name || "sem nome"}, ${statusCfg.label}`}
             onClick={() => router.push(`/os/${order.number}`)}
             onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) router.push(`/os/${order.number}`) }}
-            className="animate-card-in relative rounded-md bg-card px-3 py-2.5 cursor-pointer opacity-0 hover:bg-primary/5 transition-[transform,background-color] duration-150 ease-out active:scale-[0.98]"
+            className="animate-card-in relative rounded-[11px] bg-card px-3 py-2.5 cursor-pointer opacity-0 hover:bg-primary/5 transition-[transform,background-color] duration-150 ease-out active:scale-[0.98]"
           >
             <span aria-hidden className={cn("absolute left-0 top-2 bottom-2 w-[3px] rounded-r-[3px]", statusCfg.dot)} />
 
@@ -112,7 +112,7 @@ export function ServiceOrderTable({ orders, ordering, onOrderingChange }: Servic
 
             {/* Rodape: 3 colunas fixas, um dado por celula. Antes as duas datas
                 empilhavam na 3a coluna e a vazia sobrava como traco solto. */}
-            <div className="mt-2 grid grid-cols-[minmax(0,1fr)_92px_72px] items-baseline gap-2.5 border-t border-border/60 pt-2 font-mono text-[11.5px] tabular-nums text-muted-foreground">
+            <div className="mt-2 grid grid-cols-[minmax(0,1fr)_88px_98px] items-baseline gap-2.5 border-t border-border/60 pt-2 font-mono text-[11.5px] tabular-nums text-muted-foreground">
               <span className="truncate">
                 {order.customer_type === "insurer"
                   ? (order.insurer_detail?.display_name ?? "Seguradora")
@@ -122,7 +122,7 @@ export function ServiceOrderTable({ orders, ordering, onOrderingChange }: Servic
                 {formatCurrency(order.total)}
               </span>
               <span
-                className={cn("text-right", isLate && "font-medium text-error-400")}
+                className={cn("whitespace-nowrap text-right", isLate && "font-medium text-error-400")}
                 title={order.estimated_delivery_date ? "Previsão de entrega" : undefined}
               >
                 {order.estimated_delivery_date ? (
@@ -182,11 +182,11 @@ export function ServiceOrderTable({ orders, ordering, onOrderingChange }: Servic
               PLACA<SortIcon field="plate" ordering={ordering} />
             </TableHead>
             <TableHead className="min-w-[150px] label-mono text-muted-foreground">VEÍCULO</TableHead>
-            <TableHead className={cn("w-[130px] label-mono text-muted-foreground", sortableClass)} onClick={() => toggleSort("entry_date")}>
-              DATAS<SortIcon field="entry_date" ordering={ordering} />
+            <TableHead className={cn("w-[120px] whitespace-nowrap label-mono text-muted-foreground", sortableClass)} onClick={() => toggleSort("entry_date")}>
+              ENTRADA<SortIcon field="entry_date" ordering={ordering} />
             </TableHead>
-            <TableHead className="w-[50px] label-mono text-muted-foreground"><span className="sr-only">Faturamento</span></TableHead>
-            <TableHead className="w-[50px]"></TableHead>
+            <TableHead className="w-[104px] label-mono text-muted-foreground">PREVISÃO</TableHead>
+            <TableHead className="w-[52px] label-mono text-muted-foreground"><span className="sr-only">Faturamento</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -201,7 +201,13 @@ export function ServiceOrderTable({ orders, ordering, onOrderingChange }: Servic
               >
                 {/* OS Number */}
                 <TableCell className="font-medium text-foreground">
-                  <span className="text-primary font-bold">#{order.number}</span>
+                  <Link
+                    href={`/os/${order.number}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="font-mono text-[15px] font-semibold tabular-nums text-primary hover:underline"
+                  >
+                    #{order.number}
+                  </Link>
                 </TableCell>
 
                 {/* Status — logo depois do número: não some quando a tabela rola */}
@@ -221,27 +227,27 @@ export function ServiceOrderTable({ orders, ordering, onOrderingChange }: Servic
 
                 {/* Seguradora */}
                 <TableCell>
+                  {order.customer_type !== "insurer" ? (
+                    <span className="text-xs text-muted-foreground">Particular</span>
+                  ) : (
                   <div className="flex items-center gap-2">
                     <div className="h-6 w-6 rounded-full flex items-center justify-center shrink-0 overflow-hidden bg-muted/50 border border-border">
-                      {order.customer_type === "insurer" && order.insurer_detail?.logo ? (
+                      {order.insurer_detail?.logo ? (
                         <img src={order.insurer_detail.logo} alt={order.insurer_detail?.display_name ?? ""} className="h-full w-full object-contain p-0.5" />
-                      ) : order.customer_type === "insurer" && order.insurer_detail?.abbreviation ? (
+                      ) : order.insurer_detail?.abbreviation ? (
                         <span
                           className="h-full w-full flex items-center justify-center text-foreground text-2xs font-bold"
                           style={{ backgroundColor: order.insurer_detail?.brand_color ?? "#6366f1" }}
                         >
                           {order.insurer_detail.abbreviation.slice(0, 2)}
                         </span>
-                      ) : (
-                        <img src="/dscar-logo.png" alt="DS Car" className="h-4 w-4 object-contain" />
-                      )}
+                      ) : null}
                     </div>
-                    <span className="text-xs text-foreground/60 truncate max-w-[100px]">
-                      {order.customer_type === "insurer"
-                        ? (order.insurer_detail?.display_name ?? "Seguradora")
-                        : "Particular"}
+                    <span className="max-w-[100px] truncate text-xs text-foreground/80" title={order.insurer_detail?.display_name}>
+                      {order.insurer_detail?.display_name ?? "Seguradora"}
                     </span>
                   </div>
+                  )}
                 </TableCell>
 
                 {/* Placa */}
@@ -267,19 +273,20 @@ export function ServiceOrderTable({ orders, ordering, onOrderingChange }: Servic
 
                 {/* Datas */}
                 <TableCell>
-                  <div className="flex flex-col gap-0.5 text-xs">
-                    <div className="flex items-center justify-between gap-2 text-foreground/60">
-                      <span className="text-muted-foreground">Entr:</span>
-                      <span>{formatDate(order.entry_date)}</span>
-                    </div>
-                    <div className={cn(
-                      "flex items-center justify-between gap-2 font-medium",
-                      isLate ? "text-error-600" : "text-foreground/70"
-                    )}>
-                      <span className={cn(isLate ? "text-error-400" : "text-muted-foreground")}>Prev:</span>
-                      <span>{formatDate(order.estimated_delivery_date)}</span>
-                    </div>
-                  </div>
+                  <span className="whitespace-nowrap font-mono text-[13px] tabular-nums text-foreground/70">
+                    {formatDate(order.entry_date)}
+                  </span>
+                </TableCell>
+                <TableCell>
+                  <span
+                    className={cn(
+                      "whitespace-nowrap font-mono text-[13px] tabular-nums",
+                      isLate ? "font-semibold text-error-400" : "text-foreground/90",
+                    )}
+                    title={isLate ? "Previsão vencida" : undefined}
+                  >
+                    {formatDate(order.estimated_delivery_date)}
+                  </span>
                 </TableCell>
 
                 {/* Faturamento */}
@@ -291,25 +298,18 @@ export function ServiceOrderTable({ orders, ordering, onOrderingChange }: Servic
                       size="icon-sm"
                       className="text-success-400 hover:bg-success-500/10 hover:text-success-400"
                       onClick={(e) => { e.stopPropagation(); setBillingOrder(order) }}
-                      aria-label="Faturar OS"
+                      title="Faturar OS"
+                      data-tip-align="end"
                     >
                       <DollarSign className="h-4 w-4" />
                     </Button>
                   ) : order.invoice_issued ? (
-                    <span className="inline-flex w-full justify-center" title="OS faturada">
+                    <span className="inline-flex h-9 w-9 items-center justify-center" data-tip="OS faturada" data-tip-align="end">
                       <CheckCircle className="h-4 w-4 text-success-400" />
                     </span>
                   ) : null}
                 </TableCell>
 
-                {/* Ação */}
-                <TableCell className="text-right">
-                  <Button asChild variant="ghost" size="icon-sm">
-                    <Link href={`/os/${order.number}`} aria-label="Abrir OS">
-                      <ExternalLink className="h-4 w-4" />
-                    </Link>
-                  </Button>
-                </TableCell>
               </TableRow>
             )
           })}

@@ -323,7 +323,8 @@ export function OrcamentoTab({ osId, osStatus }: OrcamentoTabProps): React.React
                     className="text-muted-foreground hover:text-error-400"
                     type="button"
                     onClick={() => setRemover(l)}
-                    aria-label={`Remover ${l.description}`}
+                    title={`Remover ${l.description}`}
+                    data-tip-align="end"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
