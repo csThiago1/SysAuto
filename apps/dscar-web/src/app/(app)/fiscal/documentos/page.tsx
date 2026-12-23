@@ -12,7 +12,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select";
 import { useState } from "react"
-import { RefreshCw, XCircle, CheckCircle2, Clock, AlertCircle, Mail, X, ArrowRightLeft } from "lucide-react"
+import { FileCode, FileText, MoreHorizontal, RefreshCw, XCircle, CheckCircle2, Clock, AlertCircle, Mail, X, ArrowRightLeft } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { ScrollFade } from "@/components/ui/scroll-fade"
@@ -523,10 +523,11 @@ function DropdownActions({
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label="Ações do documento"
+        title="Mais ações"
+        data-tip-align="end"
         onClick={() => setOpen(!open)}
       >
-        ···
+        <MoreHorizontal className="h-4 w-4" />
       </Button>
       {open && (
         <>
@@ -588,12 +589,17 @@ function FiscalDocRow({
   const isRejected = doc.status === "rejected" && !!doc.mensagem_sefaz
   const sefazHint = isRejected ? explainSefazError(doc.mensagem_sefaz) : null
 
+  // Cada ação tem casa fixa na tabela: o mesmo ícone cai na mesma coluna em toda linha.
+  const vazio = <span aria-hidden className="hidden w-9 shrink-0 md:block" />
+
   return (
     <>
     <TableRow className={cn(isRejected && "border-b-0")}>
       {/* Tipo */}
       <TableCell className="text-xs font-mono text-foreground/70">
         {DOC_TYPE_LABELS[doc.document_type] ?? doc.document_type.toUpperCase()}
+        {/* Produção é o normal: só a homologação ganha texto. */}
+        {doc.environment === "homologacao" && <p className="mt-0.5 font-sans text-warning-400">Homologação</p>}
       </TableCell>
 
       {/* Ref */}
@@ -602,12 +608,12 @@ function FiscalDocRow({
       </TableCell>
 
       {/* Número */}
-      <TableCell className="text-xs text-foreground/70">
+      <TableCell className="font-mono text-xs tabular-nums text-foreground/70">
         {doc.numero ?? "—"}
       </TableCell>
 
       {/* Valor */}
-      <TableCell className="text-xs text-foreground/80 text-right tabular-nums">
+      <TableCell className="text-right font-mono text-xs tabular-nums text-foreground">
         {valorFmt}
       </TableCell>
 
@@ -625,43 +631,42 @@ function FiscalDocRow({
         </span>
       </TableCell>
 
-      {/* Ambiente */}
-      <TableCell className="text-xs text-muted-foreground">
-        {doc.environment === "homologacao" ? "Homolog." : "Produção"}
-      </TableCell>
-
       {/* Data */}
-      <TableCell className="text-xs text-muted-foreground">{dateFmt}</TableCell>
+      <TableCell className="font-mono text-xs tabular-nums text-muted-foreground">{dateFmt}</TableCell>
 
       {/* Ações — downloads inline + menu dropdown para operações */}
       <TableCell className="text-right">
-        <div className="flex items-center justify-end gap-1.5">
+        <div className="flex items-center justify-end gap-1">
           {/* Downloads — sempre visíveis */}
-          {doc.pdf_url && (
-            <Button asChild variant="ghost" size="sm">
+          {doc.pdf_url ? (
+            <Button asChild variant="ghost" size="icon-sm" title="Abrir PDF">
               <a
                 href={`/api/proxy${doc.pdf_url.replace("/api/v1/", "/")}`}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                PDF
+                <FileText className="h-4 w-4" />
               </a>
             </Button>
+          ) : (
+            vazio
           )}
-          {doc.xml_url && (
-            <Button asChild variant="ghost" size="sm">
+          {doc.xml_url ? (
+            <Button asChild variant="ghost" size="icon-sm" title="Baixar XML">
               <a
                 href={`/api/proxy${doc.xml_url.replace("/api/v1/", "/")}`}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                XML
+                <FileCode className="h-4 w-4" />
               </a>
             </Button>
+          ) : (
+            vazio
           )}
 
           {/* Operações — dropdown */}
-          {doc.status === "authorized" && (
+          {doc.status === "authorized" ? (
             <DropdownActions
               doc={doc}
               canCancel={canCancel}
@@ -671,13 +676,15 @@ function FiscalDocRow({
               onCCe={onCCe}
               onCancel={onCancel}
             />
+          ) : (
+            vazio
           )}
         </div>
       </TableCell>
     </TableRow>
     {isRejected && (
       <TableRow className="bg-error-500/5">
-        <TableCell colSpan={8} >
+        <TableCell colSpan={7} >
           <div className="flex items-start gap-2">
             <AlertCircle className="h-3.5 w-3.5 text-error-400 mt-0.5 shrink-0" />
             <div className="min-w-0 space-y-0.5">
@@ -734,6 +741,9 @@ function FiscalDocCard({
   const isRejected = doc.status === "rejected" && !!doc.mensagem_sefaz
   const sefazHint = isRejected ? explainSefazError(doc.mensagem_sefaz) : null
 
+  // Cada ação tem casa fixa na tabela: o mesmo ícone cai na mesma coluna em toda linha.
+  const vazio = <span aria-hidden className="hidden w-9 shrink-0 md:block" />
+
   return (
     <div className="relative rounded-md bg-card px-3 py-2.5">
       <span aria-hidden className={cn("absolute left-0 top-2 bottom-2 w-[3px] rounded-r-[3px]", cfg.dot)} />
@@ -774,30 +784,34 @@ function FiscalDocCard({
         </div>
       )}
 
-      <div className="flex items-center justify-end gap-1.5 pt-1.5">
-        {doc.pdf_url && (
-          <Button asChild variant="ghost" size="sm">
+      <div className="-mb-1.5 -mr-2 flex items-center justify-end gap-1">
+        {doc.pdf_url ? (
+          <Button asChild variant="ghost" size="icon-sm" title="Abrir PDF">
             <a
               href={`/api/proxy${doc.pdf_url.replace("/api/v1/", "/")}`}
               target="_blank"
               rel="noopener noreferrer"
             >
-              PDF
+              <FileText className="h-4 w-4" />
             </a>
           </Button>
-        )}
-        {doc.xml_url && (
-          <Button asChild variant="ghost" size="sm">
+        ) : (
+            vazio
+          )}
+        {doc.xml_url ? (
+          <Button asChild variant="ghost" size="icon-sm" title="Baixar XML">
             <a
               href={`/api/proxy${doc.xml_url.replace("/api/v1/", "/")}`}
               target="_blank"
               rel="noopener noreferrer"
             >
-              XML
+              <FileCode className="h-4 w-4" />
             </a>
           </Button>
-        )}
-        {doc.status === "authorized" && (
+        ) : (
+            vazio
+          )}
+        {doc.status === "authorized" ? (
           <DropdownActions
             doc={doc}
             canCancel={canCancel}
@@ -807,7 +821,9 @@ function FiscalDocCard({
             onCCe={onCCe}
             onCancel={onCancel}
           />
-        )}
+        ) : (
+            vazio
+          )}
       </div>
     </div>
   )
@@ -868,6 +884,7 @@ export default function FiscalDocumentosPage() {
     pending: docs.filter((d) => d.status === "pending").length,
     authorized: docs.filter((d) => d.status === "authorized").length,
     rejected: docs.filter((d) => d.status === "rejected").length,
+    cancelled: docs.filter((d) => d.status === "cancelled").length,
   }
 
   return (
@@ -875,15 +892,9 @@ export default function FiscalDocumentosPage() {
       {/* Header */}
       <PageHeader
         title="Documentos Fiscais"
-        description="NFS-e, NF-e e NFC-e emitidas pela empresa"
         actions={
-          <Button
-            variant="ghost"
-            onClick={() => refetch()}
-            className="text-muted-foreground hover:text-foreground"
-          >
+          <Button variant="ghost" size="icon" title="Atualizar" data-tip-align="end" onClick={() => refetch()}>
             <RefreshCw className="h-4 w-4" />
-            Atualizar
           </Button>
         }
       />
@@ -894,11 +905,12 @@ export default function FiscalDocumentosPage() {
           { label: "Aguardando", value: String(totais.pending), icon: <Clock size={14} />, iconClass: "bg-warning-400/10 text-warning-400" },
           { label: "Autorizadas", value: String(totais.authorized), icon: <CheckCircle2 size={14} />, iconClass: "bg-success-400/10 text-success-400" },
           { label: "Rejeitadas", value: String(totais.rejected), icon: <AlertCircle size={14} />, iconClass: "bg-error-400/10 text-error-400" },
+          { label: "Canceladas", value: String(totais.cancelled), icon: <XCircle size={14} />, iconClass: "bg-muted text-muted-foreground" },
         ] satisfies KpiItem[]}
       />
 
       {/* Filtros */}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-2">
         <NativeSelect
           value={docType}
           onChange={(e) => setDocType(e.target.value)}
@@ -958,7 +970,7 @@ export default function FiscalDocumentosPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              {["Tipo", "Ref", "Número", "Valor", "Status", "Ambiente", "Emissão", ""].map(
+              {["Tipo", "Ref", "Número", "Valor", "Status", "Emissão", ""].map(
                 (h) => (
                   <TableHead
                     key={h}
@@ -975,13 +987,13 @@ export default function FiscalDocumentosPage() {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={8} className="py-12 text-center text-xs text-muted-foreground">
+                <TableCell colSpan={7} className="py-12 text-center text-xs text-muted-foreground">
                   Carregando...
                 </TableCell>
               </TableRow>
             ) : docs.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="py-12 text-center text-xs text-muted-foreground">
+                <TableCell colSpan={7} className="py-12 text-center text-xs text-muted-foreground">
                   Nenhum documento fiscal encontrado.
                 </TableCell>
               </TableRow>

@@ -44,7 +44,6 @@ export default function ResumoFiscalPage() {
       {/* Header */}
       <PageHeader
         title="Resumo Fiscal Mensal"
-        description="Consolidado de documentos fiscais emitidos no período"
         actions={
           <>
             <NativeSelect

@@ -34,7 +34,6 @@ function EmitirNfePageInner() {
       {/* Page header */}
       <PageHeader
         title="Emissão de NF-e de Produto"
-        description="Nota fiscal de mercadoria — válida para qualquer estado — requer ADMIN"
       />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v === "manual" ? "manual" : "os")}>

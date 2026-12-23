@@ -199,7 +199,7 @@ export const NAV_SECTIONS: NavSection[] = [
           { id: "fiscal-emitir-nfe", label: "Emitir NF-e Produto", href: "/fiscal/emitir-nfe", icon: Package },
           { id: "fiscal-emitir-nfce", label: "Emitir NFC-e", href: "/fiscal/emitir-nfce", icon: ShoppingCart },
           { id: "fiscal-resumo", label: "Resumo Fiscal", href: "/fiscal/resumo", icon: BarChart3 },
-          { id: "fiscal-inutilizacao", label: "Inutilizacao", href: "/fiscal/inutilizacao", icon: Ban },
+          { id: "fiscal-inutilizacao", label: "Inutilização", href: "/fiscal/inutilizacao", icon: Ban },
         ],
       },
     ],

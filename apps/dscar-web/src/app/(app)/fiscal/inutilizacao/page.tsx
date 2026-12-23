@@ -47,7 +47,7 @@ export default function InutilizacaoPage() {
       return
     }
     if (numeroFinal < numeroInicial) {
-      toast.error("Numero final deve ser maior ou igual ao inicial.")
+      toast.error("Número final deve ser maior ou igual ao inicial.")
       return
     }
     if (justificativa.trim().length < 15) {
@@ -62,12 +62,12 @@ export default function InutilizacaoPage() {
         numero_final: numeroFinal,
         justificativa: justificativa.trim(),
       })
-      toast.success("Numeracao inutilizada com sucesso.")
+      toast.success("Numeração inutilizada com sucesso.")
       setNumeroInicial("")
       setNumeroFinal("")
       setJustificativa("")
     } catch {
-      toast.error("Erro ao inutilizar numeracao. Tente novamente.")
+      toast.error("Erro ao inutilizar numeração. Tente novamente.")
     }
   }
 
@@ -75,8 +75,7 @@ export default function InutilizacaoPage() {
     <div className="space-y-6">
       {/* Header */}
       <PageHeader
-        title="Inutilizacao de Numeracao NF-e"
-        description="Inutilize faixas de numeracao que nao serao utilizadas"
+        title="Inutilização de Numeração NF-e"
       />
 
       {/* Formulario */}
@@ -87,7 +86,7 @@ export default function InutilizacaoPage() {
         <div className="grid grid-cols-3 gap-4">
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">
-              Serie
+              Série
             </label>
             <Input
               type="number"
@@ -99,7 +98,7 @@ export default function InutilizacaoPage() {
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">
-              Numero Inicial
+              Número Inicial
             </label>
             <Input
               type="number"
@@ -114,7 +113,7 @@ export default function InutilizacaoPage() {
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">
-              Numero Final
+              Número Final
             </label>
             <Input
               type="number"
@@ -132,13 +131,13 @@ export default function InutilizacaoPage() {
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-muted-foreground">
             Justificativa{" "}
-            <span className="text-muted-foreground/60">(min. 15 caracteres)</span>
+            <span className="text-muted-foreground/60">(mín. 15 caracteres)</span>
           </label>
           <textarea
             value={justificativa}
             onChange={(e) => setJustificativa(e.target.value)}
             rows={3}
-            placeholder="Descreva o motivo da inutilizacao..."
+            placeholder="Descreva o motivo da inutilização..."
             className="w-full rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-foreground resize-none"
           />
           <p className="text-xs text-muted-foreground/60">
@@ -165,14 +164,14 @@ export default function InutilizacaoPage() {
       {/* Historico */}
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-foreground">
-          Historico de Inutilizacoes
+          Histórico de Inutilizações
         </h2>
 
         <div className="rounded-md bg-muted/30 border border-white/[0.07] overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow>
-                {["Serie", "Faixa", "Justificativa", "Data"].map((h) => (
+                {["Série", "Faixa", "Justificativa", "Data"].map((h) => (
                   <TableHead
                     key={h}
                   >
@@ -197,7 +196,7 @@ export default function InutilizacaoPage() {
                     colSpan={4}
                     className="py-12 text-center text-xs text-muted-foreground"
                   >
-                    Nenhuma inutilizacao encontrada.
+                    Nenhuma inutilização encontrada.
                   </TableCell>
                 </TableRow>
               ) : (

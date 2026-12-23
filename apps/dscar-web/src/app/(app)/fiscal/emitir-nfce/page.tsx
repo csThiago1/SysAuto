@@ -103,7 +103,7 @@ export default function EmitirNfcePage() {
 
   if (result) {
     return (
-      <div className="max-w-2xl mx-auto space-y-6">
+      <div className="max-w-2xl space-y-6">
         <div className="rounded-md bg-success-500/10 border border-success-500/20 p-6 space-y-3">
           <div className="flex items-center gap-2 text-success-400">
             <CheckCircle2 className="h-5 w-5" />
@@ -130,10 +130,9 @@ export default function EmitirNfcePage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="max-w-2xl space-y-6">
       <PageHeader
         title="Emitir NFC-e"
-        description="Cupom fiscal eletrônico ao consumidor"
       />
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -162,16 +161,16 @@ export default function EmitirNfcePage() {
           </div>
 
           {items.map((item, idx) => (
-            <div key={idx} className="grid grid-cols-[1fr_100px_100px_80px_100px_auto] gap-2 items-end">
-              <div>
+            <div key={idx} className="grid grid-cols-4 items-end gap-2 md:grid-cols-[1fr_100px_100px_80px_100px_auto]">
+              <div className="col-span-4 md:col-span-1">
                 <Label className="text-xs text-foreground/70">Descrição *</Label>
                 <Input value={item.descricao} onChange={e => updateItem(idx, "descricao", e.target.value)} required />
               </div>
-              <div>
+              <div className="col-span-2 md:col-span-1">
                 <Label className="text-xs text-foreground/70">NCM *</Label>
                 <Input value={item.ncm} onChange={e => updateItem(idx, "ncm", e.target.value)} maxLength={8} required />
               </div>
-              <div>
+              <div className="col-span-2 md:col-span-1">
                 <Label className="text-xs text-foreground/70">Valor *</Label>
                 <Input type="number" step="0.01" min="0.01" value={item.valor_unitario} onChange={e => updateItem(idx, "valor_unitario", e.target.value)} required />
               </div>
@@ -183,7 +182,7 @@ export default function EmitirNfcePage() {
                 <Label className="text-xs text-foreground/70">Unid</Label>
                 <Input value={item.unidade} onChange={e => updateItem(idx, "unidade", e.target.value)} />
               </div>
-              <Button type="button" variant="ghost" size="icon" aria-label="Remover item" onClick={() => removeItem(idx)} disabled={items.length <= 1}>
+              <Button type="button" variant="ghost" size="icon" title="Remover item" data-tip-align="end" className="col-span-2 justify-self-end md:col-span-1" onClick={() => removeItem(idx)} disabled={items.length <= 1}>
                 <Trash2 className="h-4 w-4 text-error-400" />
               </Button>
             </div>

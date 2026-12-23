@@ -213,7 +213,7 @@ function EmitirNfseManualPageInner() {
       {/* Page header */}
       <PageHeader
         title="Emissão Manual de NFS-e"
-        description="Nota fiscal de serviço ad-hoc sem OS vinculada — requer ADMIN"
+        description="Sem OS vinculada"
       />
 
       <form onSubmit={form.handleSubmit(onSubmit, () => toast.error("Preencha todos os campos obrigatórios."))} className="space-y-6">
