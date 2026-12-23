@@ -8,7 +8,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import type { Route } from "next"
-import { ChevronDown, FileCode, FileText, PackageSearch, RefreshCw } from "lucide-react"
+import { FileCode, FileText, MoreHorizontal, PackageSearch, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
 import { z } from "zod"
 
@@ -21,6 +21,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -181,11 +182,12 @@ function AcoesNota({
       {podeManifestar && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" size="sm" variant="outline" className="md:ml-1" disabled={manifestar.isPending}>
-              Manifestar <ChevronDown className="h-3.5 w-3.5" />
+            <Button type="button" size="icon-sm" variant="ghost" title="Manifestar" disabled={manifestar.isPending}>
+              <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuLabel>Manifestar</DropdownMenuLabel>
             {nota.manifestacao === "sem" && (
               <DropdownMenuItem onSelect={ciencia}>Ciência</DropdownMenuItem>
             )}
