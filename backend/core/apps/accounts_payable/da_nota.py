@@ -77,6 +77,7 @@ def criar_contas_da_nfe(nota: "NotaRecebida", dados: "DadosNFe") -> list[Payable
     """Contas da NF-e de compra (saída do emitente, destinatário = empresa da nota)."""
     if (
         not dados.completo
+        or dados.sem_pagamento
         or dados.tipo_operacao != "1"
         or dados.destinatario_cnpj != nota.empresa_cnpj
         or not _pode_criar(nota)

@@ -77,6 +77,18 @@ def test_sem_cobr_marca_conferencia(tenant):
     assert conta.due_date == date(2026, 12, 10)
 
 
+@pytest.mark.parametrize(
+    ("de", "para"),
+    [("</ide>", "<finNFe>4</finNFe></ide>"),
+     ("</total>", "</total><pag><detPag><tPag>90</tPag><vPag>0.00</vPag></detPag></pag>")],
+)
+def test_devolucao_e_bonificacao_nao_criam(tenant, de, para):
+    xml = _proc(cobr=False).decode()
+    assert de in xml
+    _nfe(xml.replace(de, para).encode())
+    assert NotaRecebida.objects.exists() and not PayableDocument.objects.exists()
+
+
 def test_antes_do_corte_nao_cria(tenant, settings):
     settings.AP_AUTOMATICO_DESDE = date(2026, 12, 11)
     _nfe(_proc())
