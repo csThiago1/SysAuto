@@ -64,7 +64,7 @@ export function useFiscalDocuments(filtros: DocumentosFiltros & { page: number }
   })
 }
 
-/** Quantidade por status e valor autorizado do filtro inteiro, não só da página. */
+/** Quantidade por status do filtro inteiro, não só da página. */
 export function useTotaisDocumentos(filtros: DocumentosFiltros) {
   const qs = documentosQs(filtros)
   return useQuery({

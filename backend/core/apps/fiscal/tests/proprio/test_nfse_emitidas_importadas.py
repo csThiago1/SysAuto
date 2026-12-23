@@ -9,6 +9,7 @@ from apps.accounts_payable.models import PayableDocument
 from apps.accounts_receivable.models import ReceivableDocument
 from apps.fiscal.exceptions import FiscalInvalidStatus
 from apps.fiscal.models import FiscalDocument, NotaRecebida
+from apps.fiscal.proprio import manifesto
 from apps.fiscal.proprio.manifesto import registrar_documento_nfse
 from apps.fiscal.services.fiscal_service import FiscalService
 from apps.fiscal.services.resumo_fiscal import ResumoFiscalService
@@ -91,6 +92,42 @@ def test_cancelamento_e_substituicao(fiscal_config):
     assert velha.substituida_por == nova and nova.status == "authorized"
 
 
+@pytest.mark.parametrize("codigo", ["e105104", "e305101"])
+def test_cancelamento_deferido_ou_de_oficio(fiscal_config, codigo):
+    _importar()
+    _importar(_evento().replace(b"e101101", codigo.encode()), "EVENTO")
+    assert FiscalDocument.objects.get().status == "cancelled"
+
+
+def test_nota_do_erp_substituida_no_portal_nao_soma_duas_vezes(fiscal_config, monkeypatch):
+    regravadas = []
+    monkeypatch.setattr(manifesto, "regravar_danfse", lambda d, s: regravadas.append((d.key, s)))
+    FiscalDocument.objects.create(
+        document_type="nfse", environment="producao", config=fiscal_config, ref="r1",
+        manual_reason="teste", status="authorized", key=CHAVE,
+    )
+    _importar(_xml(CHAVE, ("<vLiq>", "<vISSQN>0.05</vISSQN><vLiq>")))
+    _importar(_xml(NOVA, ("<toma>", f"<subst><chSubstda>{CHAVE}</chSubstda></subst><toma>")))
+    _importar(_evento().replace(b"e101101", b"e105102"), "EVENTO")
+    do_erp = FiscalDocument.objects.get(ref="r1")
+    assert do_erp.status == "cancelled" and do_erp.substituida_por.key == NOVA
+    assert do_erp.itens.get().valor_iss == Decimal("0.05") and not do_erp.importada
+    assert regravadas == [(CHAVE, "substituida")]
+
+
+def test_nota_entre_empresas_do_grupo_cancela_dos_dois_lados(fiscal_config):
+    _importar()
+    registrar_documento_nfse("99999999000191", "producao", "1", "NFSE", _xml())
+    _importar(_evento(), "EVENTO")
+    assert FiscalDocument.objects.get().status == "cancelled"
+    assert NotaRecebida.objects.get().situacao == "cancelada"
+
+
+def test_nota_emitida_pela_empresa_como_tomadora_e_recebida(fiscal_config):
+    _importar(_xml(CHAVE, ("<CNPJ>99999999000191", f"<CNPJ>{CNPJ}")))
+    assert NotaRecebida.objects.count() == 1 and not FiscalDocument.objects.exists()
+
+
 def test_lista_filtra_e_totaliza(fiscal_config, manager_client):
     _importar()
     _importar(_xml(NOVA, ("<dhEmi>2026-12-16", "<dhEmi>2026-03-16"), ("SAMUEL DA", "MARIA DA")))
@@ -99,10 +136,9 @@ def test_lista_filtra_e_totaliza(fiscal_config, manager_client):
     assert linhas[0]["importada"] and linhas[0]["pdf_url"] and linhas[0]["xml_url"]
     assert manager_client.get(URL, {"busca": "maria"}).json()["count"] == 1
     _importar(_evento(), "EVENTO")
-    assert manager_client.get(f"{URL}totais/").json() == {
-        "pending": 0, "authorized": 1, "rejected": 0, "cancelled": 1, "valor_autorizado": "1.00",
-    }
-    assert manager_client.get(f"{URL}totais/", {"busca": "nada"}).json()["valor_autorizado"] == "0.00"
+    totais = {"pending": 0, "authorized": 1, "rejected": 0, "cancelled": 1}
+    assert manager_client.get(f"{URL}totais/").json() == totais
+    assert manager_client.get(f"{URL}totais/", {"busca": "maria"}).json()["cancelled"] == 0
 
 
 def test_pdf_na_hora_e_xml(fiscal_config, manager_client):

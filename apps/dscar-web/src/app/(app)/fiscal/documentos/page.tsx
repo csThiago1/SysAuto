@@ -16,8 +16,6 @@ import { useState } from "react"
 import { FileCode, FileText, MoreHorizontal, RefreshCw, XCircle, CheckCircle2, Clock, AlertCircle, Mail, X, ArrowRightLeft } from "lucide-react"
 import { toast } from "sonner"
 
-import { formatCurrency } from "@paddock/utils"
-
 import { Button } from "@/components/ui/button"
 import { ScrollFade } from "@/components/ui/scroll-fade"
 import {
@@ -856,7 +854,7 @@ export default function FiscalDocumentosPage() {
 
   const filtros = { document_type: docType, de, ate, busca: buscaDebounced }
   const { data, isLoading, isError, refetch } = useFiscalDocuments({ ...filtros, status: docStatus, page })
-  const { data: totais } = useTotaisDocumentos(filtros)
+  const { data: totais, refetch: refetchTotais } = useTotaisDocumentos(filtros)
   const docs = data?.results ?? []
   const total = data?.count ?? 0
   const totalPaginas = Math.max(1, Math.ceil(total / 25))
@@ -913,7 +911,7 @@ export default function FiscalDocumentosPage() {
       <PageHeader
         title="Documentos Fiscais"
         actions={
-          <Button variant="ghost" size="icon" title="Atualizar" data-tip-align="end" onClick={() => refetch()}>
+          <Button variant="ghost" size="icon" title="Atualizar" data-tip-align="end" onClick={() => { void refetch(); void refetchTotais() }}>
             <RefreshCw className="h-4 w-4" />
           </Button>
         }
@@ -1049,7 +1047,6 @@ export default function FiscalDocumentosPage() {
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           {total} {total === 1 ? "documento" : "documentos"}
-          {totais && <> · {formatCurrency(totais.valor_autorizado)} em autorizadas</>}
         </span>
         {totalPaginas > 1 && (
           <span className="flex items-center gap-2">

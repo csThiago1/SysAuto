@@ -21,7 +21,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.files.storage import default_storage
 from django.db import connection
-from django.db.models import Count, F, Q, Sum
+from django.db.models import Count, F, Q
 from django.http import HttpResponse
 from django.utils.dateparse import parse_date
 from rest_framework import status, viewsets
@@ -653,13 +653,12 @@ class FiscalDocumentViewSet(viewsets.ReadOnlyModelViewSet):
     @extend_schema(responses=TotaisDocumentosSerializer)
     @action(detail=False, methods=["get"], pagination_class=None)
     def totais(self, request: Request) -> Response:
-        """Quantidade por status e valor das autorizadas, com os mesmos filtros da lista."""
+        """Quantidade por status, com os mesmos filtros da lista."""
         dados = self.get_queryset().order_by().aggregate(
             pending=Count("pk", filter=Q(status="pending")),
             authorized=Count("pk", filter=Q(status="authorized")),
             rejected=Count("pk", filter=Q(status="rejected")),
             cancelled=Count("pk", filter=Q(status="cancelled")),
-            valor_autorizado=Sum("total_value", filter=Q(status="authorized"), default=0),
         )
         return Response(TotaisDocumentosSerializer(dados).data)
 

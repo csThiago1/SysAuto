@@ -2494,7 +2494,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Quantidade por status e valor das autorizadas, com os mesmos filtros da lista. */
+        /** @description Quantidade por status, com os mesmos filtros da lista. */
         get: operations["fiscal_documents_totais_retrieve"];
         put?: never;
         post?: never;
@@ -25099,8 +25099,6 @@ export interface components {
             authorized: number;
             rejected: number;
             cancelled: number;
-            /** Format: decimal */
-            valor_autorizado: string;
         };
         /** @description Input para transferencia de item entre niveis. */
         TransferenciaInputRequest: {

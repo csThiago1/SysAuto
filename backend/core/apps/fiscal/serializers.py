@@ -363,7 +363,6 @@ class TotaisDocumentosSerializer(serializers.Serializer):
     authorized = serializers.IntegerField()
     rejected = serializers.IntegerField()
     cancelled = serializers.IntegerField()
-    valor_autorizado = serializers.DecimalField(max_digits=14, decimal_places=2)
 
 
 class FiscalDocumentSerializer(serializers.ModelSerializer):

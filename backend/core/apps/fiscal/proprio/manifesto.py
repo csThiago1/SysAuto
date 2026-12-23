@@ -6,7 +6,6 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import transaction
-from django.db.models import Q
 from django.utils import timezone
 
 from apps.fiscal.models import (
@@ -18,6 +17,7 @@ from apps.fiscal.models import (
     NFeEntradaItem,
     NotaRecebida,
 )
+from apps.fiscal.proprio.danfse import regravar_danfse
 from apps.fiscal.proprio.leitura_recebidas import (
     DadosEvento,
     DadosEventoNFSe,
@@ -95,8 +95,8 @@ def registrar_documento_nfe(
 
 
 _SITUACAO_EVENTO_NFSE = {
-    "cancelamento": ("101101", NotaRecebida.Situacao.CANCELADA),
-    "substituicao": ("105102", NotaRecebida.Situacao.SUBSTITUIDA),
+    "cancelamento": NotaRecebida.Situacao.CANCELADA,
+    "substituicao": NotaRecebida.Situacao.SUBSTITUIDA,
 }
 
 
@@ -120,14 +120,15 @@ def registrar_documento_nfse(
     try:
         if tipo_documento == "NFSE":
             dados = ler_nfse(xml)
-            if dados.prestador_cnpj == empresa_cnpj:
+            # emit pode ser o tomador (tpEmit=2): aí a nota é recebida, não receita
+            if dados.prestador_cnpj == empresa_cnpj != dados.tomador_cnpj:
                 return _registrar_nfse_emitida(ambiente, dados, xml)
             return _registrar_nfse(empresa_cnpj, ambiente, nsu, dados, xml)
         if tipo_documento == "EVENTO":
             evento = ler_evento_nfse(xml)
-            return _cancelar_nfse_emitida(ambiente, evento) or _registrar_evento_nfse(
-                ambiente, evento, xml
-            )
+            # nota entre empresas do grupo está nos dois lados
+            emitida = _cancelar_nfse_emitida(ambiente, evento)
+            return _registrar_evento_nfse(ambiente, evento, xml) or emitida
     except DocumentoIlegivel:
         logger.warning("Distribuição NFS-e: documento ilegível ignorado (NSU %s)", nsu)
         return None
@@ -140,14 +141,18 @@ def _registrar_nfse_emitida(
 ) -> FiscalDocument | None:
     """Guarda como histórico a NFS-e que a empresa emitiu fora do ERP; não gera financeiro."""
     docs = FiscalDocument.objects.filter(document_type="nfse", environment=ambiente)
-    # Nota do próprio ERP: já gravada, ou pendente com a mesma DPS (a consulta completa)
-    pendente_do_erp = Q(
+    existente = docs.filter(key=dados.chave).first()
+    if existente is not None:
+        if not existente.itens.exists():  # emitida pelo ERP: o resumo tira o ISS do item
+            _criar_item_nfse(existente, dados)
+        return None
+    # Pendente do ERP com a mesma DPS: quem completa é a consulta
+    if docs.filter(
         status="pending",
         config__cnpj=dados.prestador_cnpj,
         payload_enviado__serie_dps=dados.serie_dps,
         payload_enviado__numero_dps=dados.numero_dps,
-    )
-    if docs.filter(Q(key=dados.chave) | pendente_do_erp).exists():
+    ).exists():
         return None
     doc = FiscalDocument.objects.create(
         document_type="nfse",
@@ -165,6 +170,16 @@ def _registrar_nfse_emitida(
             f"fiscal-proprio/{dados.prestador_cnpj}/nfse/{dados.chave}.xml", xml
         ),
     )
+    _criar_item_nfse(doc, dados)
+    if dados.data_emissao:
+        # lista, resumo e painel fiscais usam created_at como data de emissão
+        FiscalDocument.objects.filter(pk=doc.pk).update(created_at=dados.data_emissao)
+    if dados.chave_substituida:
+        docs.filter(key=dados.chave_substituida).update(substituida_por=doc)
+    return doc
+
+
+def _criar_item_nfse(doc: FiscalDocument, dados: DadosNFSe) -> None:
     FiscalDocumentItem.objects.create(
         document=doc,
         numero_item=1,
@@ -174,25 +189,23 @@ def _registrar_nfse_emitida(
         valor_iss=dados.valor_iss,
         iss_retido=dados.iss_retido,
     )
-    if dados.data_emissao:
-        # lista, resumo e painel fiscais usam created_at como data de emissão
-        FiscalDocument.objects.filter(pk=doc.pk).update(created_at=dados.data_emissao)
-    if dados.chave_substituida:
-        docs.filter(key=dados.chave_substituida, importada=True).update(substituida_por=doc)
-    return doc
 
 
 def _cancelar_nfse_emitida(ambiente: str, ev: DadosEventoNFSe) -> FiscalDocument | None:
-    """Cancela a NFS-e importada quando o evento chega; ``None`` se a nota não é importada."""
+    """Cancela a NFS-e emitida (pelo ERP ou importada) quando o evento chega da Receita."""
     if ev.tipo not in _SITUACAO_EVENTO_NFSE:
         return None
-    doc = FiscalDocument.objects.filter(
-        key=ev.chave, environment=ambiente, document_type="nfse", importada=True
-    ).first()
+    doc = (
+        FiscalDocument.objects.select_for_update()
+        .filter(key=ev.chave, environment=ambiente, document_type="nfse")
+        .first()
+    )
     if doc is not None and doc.status != FiscalDocument.Status.CANCELLED:
         doc.status = FiscalDocument.Status.CANCELLED
         doc.cancelled_at = ev.dh_evento or timezone.now()
-        doc.save(update_fields=["status", "cancelled_at"])
+        if not doc.importada:  # a importada gera o PDF na hora
+            regravar_danfse(doc, _SITUACAO_EVENTO_NFSE[ev.tipo].value)
+        doc.save(update_fields=["status", "cancelled_at", "caminho_pdf"])
     return doc
 
 
@@ -215,10 +228,12 @@ def _registrar_nfse(
         "data_emissao": dados.data_emissao,
         "valor_total": dados.valor_total,
         "xml_completo": True,
-        "caminho_xml": guardar_xml(
-            f"fiscal-proprio/recebidas/{ambiente}/{dados.chave}-nfse.xml", xml
-        ),
     }
+    # reentrega: não apaga e regrava o arquivo que já está lá
+    if nota is None or not nota.caminho_xml or not default_storage.exists(nota.caminho_xml):
+        campos["caminho_xml"] = guardar_xml(
+            f"fiscal-proprio/recebidas/{ambiente}/{dados.chave}-nfse.xml", xml
+        )
     if nota is None:
         nota = NotaRecebida.objects.create(
             chave=dados.chave, ambiente=ambiente, empresa_cnpj=empresa_cnpj, **campos
@@ -245,7 +260,7 @@ def _registrar_evento_nfse(
     )
     if nota is None:
         return None  # nota emitida pelo ERP ou ainda desconhecida: fora do manifesto
-    tp_evento, situacao = _SITUACAO_EVENTO_NFSE[ev.tipo]
+    tp_evento, situacao = ev.codigo, _SITUACAO_EVENTO_NFSE[ev.tipo]
     evento, criado = EventoNotaRecebida.objects.get_or_create(
         chave=ev.chave,
         ambiente=ambiente,

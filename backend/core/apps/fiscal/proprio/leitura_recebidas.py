@@ -134,6 +134,7 @@ class DadosEventoNFSe:
     chave: str
     tipo: Literal["cancelamento", "substituicao", "outro"]
     dh_evento: datetime | None
+    codigo: str = ""
 
 
 def ler_doc_zip(schema: str, conteudo_b64: str) -> tuple[str, bytes]:
@@ -296,12 +297,23 @@ def ler_nfse(xml: bytes) -> DadosNFSe:
     )
 
 
+_TIPO_EVENTO_NFSE: dict[str, Literal["cancelamento", "substituicao"]] = {
+    "101101": "cancelamento",
+    "105104": "cancelamento",  # deferido por análise fiscal
+    "305101": "cancelamento",  # de ofício
+    "105102": "substituicao",
+}
+
+
 def ler_evento_nfse(xml: bytes) -> DadosEventoNFSe:
-    """Lê um evento de NFS-e: e101101 cancelamento, e105102 substituição."""
+    """Lê um evento de NFS-e: cancelamento (pedido, deferido ou de ofício) ou substituição."""
     r = _raiz(xml, "evento")
     ped = _no(r, "infEvento/pedRegEvento/infPedReg")
     if ped is None:
         raise DocumentoIlegivel("infPedReg ausente")
-    nomes = {etree.QName(c).localname for c in ped if isinstance(c.tag, str)}
-    tipo = "cancelamento" if "e101101" in nomes else "substituicao" if "e105102" in nomes else "outro"
-    return DadosEventoNFSe(chave=_t(ped, "chNFSe"), tipo=tipo, dh_evento=_dt(ped, "dhEvento"))
+    nomes = (etree.QName(c).localname for c in ped if isinstance(c.tag, str))
+    codigo = next((n[1:] for n in nomes if n[:1] == "e" and n[1:].isdigit()), "")
+    return DadosEventoNFSe(
+        chave=_t(ped, "chNFSe"), tipo=_TIPO_EVENTO_NFSE.get(codigo, "outro"),
+        dh_evento=_dt(ped, "dhEvento"), codigo=codigo,
+    )
