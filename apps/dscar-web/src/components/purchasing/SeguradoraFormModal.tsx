@@ -65,10 +65,10 @@ export function SeguradoraFormModal({ open, onClose, onSubmit }: SeguradoraFormM
     <Dialog open={open} onOpenChange={(v) => { if (!v) handleClose() }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Peca de Fornecimento da Seguradora</DialogTitle>
+          <DialogTitle>Peça de Fornecimento da Seguradora</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-foreground/60">
-          Registre a peca que a seguradora vai fornecer. Status ficara como
+          Registre a peça que a seguradora vai fornecer. Status ficará como
           &ldquo;Aguardando Recebimento&rdquo;.
         </p>
 
@@ -77,7 +77,7 @@ export function SeguradoraFormModal({ open, onClose, onSubmit }: SeguradoraFormM
           {/* Descricao */}
           <div>
             <label className="label-mono text-muted-foreground mb-1.5 block">
-              Descricao *
+              Descrição *
             </label>
             <Input
               type="text"
@@ -92,7 +92,7 @@ export function SeguradoraFormModal({ open, onClose, onSubmit }: SeguradoraFormM
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label-mono text-muted-foreground mb-1.5 block">
-                Tipo de peca *
+                Tipo de peça *
               </label>
               <NativeSelect
                 value={tipoQualidade}

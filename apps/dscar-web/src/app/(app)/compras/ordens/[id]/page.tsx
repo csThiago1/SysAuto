@@ -54,7 +54,7 @@ function AddItemForm({
 
   async function handleSubmit(): Promise<void> {
     if (!form.descricao.trim() || !form.fornecedor_nome.trim() || !form.valor_unitario) {
-      toast.error("Preencha descricao, fornecedor e valor unitario.")
+      toast.error("Preencha descrição, fornecedor e valor unitário.")
       return
     }
     try {
@@ -86,12 +86,12 @@ function AddItemForm({
 
         {/* Descricao */}
         <div className="space-y-1">
-          <label className="label-mono text-muted-foreground">DESCRICAO</label>
+          <label className="label-mono text-muted-foreground">DESCRIÇÃO</label>
           <Input
             type="text"
             value={form.descricao}
             onChange={(e) => update("descricao", e.target.value)}
-            placeholder="Descricao da peca"
+            placeholder="Descrição da peça"
             className="w-full"
           />
         </div>
@@ -183,7 +183,7 @@ function DraftItemsManager({ ocId }: { ocId: string }) {
         <Table>
           <TableHeader>
             <TableRow className="border-border">
-              <TableHead className="py-2.5">DESCRICAO</TableHead>
+              <TableHead className="py-2.5">DESCRIÇÃO</TableHead>
               <TableHead className="py-2.5">FORNECEDOR</TableHead>
               <TableHead className="py-2.5">TIPO</TableHead>
               <TableHead className="text-right py-2.5">QTD</TableHead>
@@ -380,7 +380,7 @@ export default function OrdemCompraPage({
   async function handleEnviar(): Promise<void> {
     try {
       await enviarMutation.mutateAsync()
-      toast.success("OC enviada para aprovacao.")
+      toast.success("OC enviada para aprovação.")
     } catch {
       toast.error("Erro ao enviar OC. Tente novamente.")
     }
@@ -418,7 +418,7 @@ export default function OrdemCompraPage({
   if (!oc) {
     return (
       <div>
-        <p className="text-muted-foreground text-sm">Ordem de compra nao encontrada.</p>
+        <p className="text-muted-foreground text-sm">Ordem de compra não encontrada.</p>
       </div>
     )
   }
@@ -481,7 +481,7 @@ export default function OrdemCompraPage({
                 <Send size={16} />
                 {enviarMutation.isPending
                   ? "Enviando..."
-                  : "Enviar para Aprovacao"}
+                  : "Enviar para aprovação"}
               </Button>
             </div>
           )}

@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { useState, useMemo } from "react"
 import { Copy, ExternalLink } from "lucide-react"
 import { toast } from "sonner"
@@ -92,12 +93,7 @@ function CheckRow({
 }) {
   return (
     <label className="flex items-center gap-2 cursor-pointer select-none">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="w-3.5 h-3.5 rounded border border-border bg-muted/50 accent-primary cursor-pointer"
-      />
+      <Checkbox checked={checked} onCheckedChange={(v) => onChange(v === true)} />
       <span className="text-xs text-muted-foreground">{label}</span>
     </label>
   )
@@ -330,7 +326,7 @@ export function QuotationBuilder({ pedidos, open, onOpenChange }: QuotationBuild
             <div>
               <div className="flex items-center gap-2 mb-2">
                 <CheckRow
-                  label="Incluir observacoes"
+                  label="Incluir observações"
                   checked={toggles.observacoes}
                   onChange={setToggle("observacoes")}
                 />
@@ -360,12 +356,7 @@ export function QuotationBuilder({ pedidos, open, onOpenChange }: QuotationBuild
                       key={s.id}
                       className="flex items-start gap-2 cursor-pointer"
                     >
-                      <input
-                        type="checkbox"
-                        checked={selectedSuppliers.includes(s.id)}
-                        onChange={(e) => toggleSupplier(s.id, e.target.checked)}
-                        className="w-3.5 h-3.5 rounded border border-border mt-0.5 accent-primary cursor-pointer flex-shrink-0"
-                      />
+                      <Checkbox className="mt-0.5" checked={selectedSuppliers.includes(s.id)} onCheckedChange={(v) => toggleSupplier(s.id, v === true)} />
                       <div className="min-w-0">
                         <span className="text-xs text-foreground">{s.name}</span>
                         {s.contacts?.length > 0 && (

@@ -585,7 +585,7 @@ export function OrdemCompraDetail({
                 <TableHeader>
                   <TableRow className="border-border">
                     <TableHead className="py-2.5">
-                      DESCRICAO
+                      DESCRIÇÃO
                     </TableHead>
                     <TableHead className="py-2.5">
                       TIPO

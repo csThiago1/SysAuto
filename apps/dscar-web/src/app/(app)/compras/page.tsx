@@ -25,15 +25,15 @@ const OS_STATUS_CONFIG: Record<string, { label: string; bg: string; text: string
     border: "border-warning-500/20",
     dot: "bg-warning-500",
   },
-  "Em cotacao": {
-    label: "Em cotacao",
+  "Em cotação": {
+    label: "Em cotação",
     bg: "bg-info-500/10",
     text: "text-info-400",
     border: "border-info-500/20",
     dot: "bg-info-500",
   },
-  "Aguard. aprovacao": {
-    label: "Aguard. aprovacao",
+  "Aguard. aprovação": {
+    label: "Aguard. aprovação",
     bg: "bg-purple-500/10",
     text: "text-purple-400",
     border: "border-purple-500/20",
@@ -91,7 +91,7 @@ function RowAction({ row }: { row: OSRow }) {
     return (
       <Button variant="outline" size="sm" className="border-purple-500/20 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20" asChild>
         <Link href={`/compras/aprovacao/${row.aprovacaoId}` as Route}>
-          Ver Aprovacao
+          Ver aprovação
           <ArrowRight size={12} />
         </Link>
       </Button>
@@ -172,10 +172,10 @@ export default function ComprasPage() {
     }
 
     for (const row of groups.values()) {
-      if (row.aprovacaoStatus === "pendente") row.statusSummary = "Aguard. aprovacao"
+      if (row.aprovacaoStatus === "pendente") row.statusSummary = "Aguard. aprovação"
       else if (row.aprovacaoStatus === "aprovada") row.statusSummary = "Aprovada"
       else if (row.aprovacaoStatus === "rejeitada") row.statusSummary = "Rejeitada"
-      else if (row.hasEmCotacao) row.statusSummary = "Em cotacao"
+      else if (row.hasEmCotacao) row.statusSummary = "Em cotação"
       else if (row.hasSolicitado) row.statusSummary = "Solicitado"
       else row.statusSummary = "—"
     }
@@ -185,7 +185,7 @@ export default function ComprasPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Compras" description="Pedidos de compra e ordens de compra" />
+      <PageHeader title="Compras" />
 
       {/* KPI Strip */}
       {statsLoading ? (
@@ -198,9 +198,9 @@ export default function ComprasPage() {
         <KpiStrip
           items={[
             { label: "Solicitados", value: String(stats?.solicitados ?? 0), icon: <Clock size={14} />, iconClass: "bg-warning-500/10 text-warning-400" },
-            { label: "Em Cotação", value: String(stats?.em_cotacao ?? 0), icon: <Search size={14} />, iconClass: "bg-info-500/10 text-info-400" },
-            { label: "Aguard. Aprov.", value: String(stats?.aguardando_aprovacao ?? 0), icon: <Gavel size={14} />, iconClass: "bg-purple-500/10 text-purple-400" },
-            { label: "Aprovadas Hoje", value: String(stats?.aprovadas_hoje ?? 0), icon: <CheckCircle2 size={14} />, iconClass: "bg-success-500/10 text-success-400" },
+            { label: "Em cotação", value: String(stats?.em_cotacao ?? 0), icon: <Search size={14} />, iconClass: "bg-info-500/10 text-info-400" },
+            { label: "Aguardando", value: String(stats?.aguardando_aprovacao ?? 0), icon: <Gavel size={14} />, iconClass: "bg-purple-500/10 text-purple-400" },
+            { label: "Aprovadas hoje", value: String(stats?.aprovadas_hoje ?? 0), icon: <CheckCircle2 size={14} />, iconClass: "bg-success-500/10 text-success-400" },
           ] satisfies KpiItem[]}
         />
       )}

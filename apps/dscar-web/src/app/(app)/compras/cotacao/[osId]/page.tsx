@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { use, useState, useMemo } from "react"
 import Link from "next/link"
@@ -184,7 +185,7 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
         falhas++
       }
     }
-    if (ok) toast.success(`${ok} pedido(s) em cotacao.`)
+    if (ok) toast.success(`${ok} pedido(s) em cotação.`)
     if (falhas) toast.error(`${falhas} pedido(s) falharam. Tente novamente.`)
   }
 
@@ -192,9 +193,9 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
     setEnviando(true)
     try {
       await enviarParaAprovacao.mutateAsync({ service_order: osId })
-      toast.success("Cotacao enviada para aprovacao financeira.")
+      toast.success("Cotação enviada para aprovação financeira.")
     } catch {
-      toast.error("Erro ao enviar para aprovacao. Tente novamente.")
+      toast.error("Erro ao enviar para aprovação. Tente novamente.")
     } finally {
       setEnviando(false)
     }
@@ -226,7 +227,7 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
         {aprovacaoPendente && (
           <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20">
             <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse-slow" />
-            Aguardando aprovacao financeira
+            Aguardando aprovação financeira
           </div>
         )}
         {aprovacaoExiste && aprovacaoExiste.status === "rejeitada" && (
@@ -251,7 +252,7 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
               size="sm"
               className="shrink-0 text-info-400 hover:text-info-300"
             >
-              Selecionar em cotacao
+              Selecionar em cotação
             </Button>
           )}
         </div>
@@ -281,7 +282,7 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
               ) : !pedidos?.length ? (
                 <TableRow>
                   <TableCell colSpan={5} className="px-3 py-8 text-center text-muted-foreground text-sm">
-                    Nenhuma peca encontrada para esta OS.
+                    Nenhuma peça encontrada para esta OS.
                   </TableCell>
                 </TableRow>
               ) : (
@@ -293,13 +294,8 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
                     }`}
                   >
                     <TableCell className="px-3 py-2">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.has(p.id)}
-                        onChange={() => togglePedido(p.id)}
-                        disabled={p.status === "solicitado"}
-                        className="w-3.5 h-3.5 rounded border border-border accent-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
-                      />
+                      <Checkbox checked={selectedIds.has(p.id)} onCheckedChange={() => togglePedido(p.id)} disabled={p.status === "solicitado"}
+                       />
                     </TableCell>
                     <TableCell className="px-3 py-2 text-sm text-foreground/80">{p.descricao}</TableCell>
                     <TableCell className="px-3 py-2 text-xs text-muted-foreground font-mono">
@@ -325,7 +321,7 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
               className="border-success-500/20 bg-success-500/10 text-success-400 hover:bg-success-500/20"
             >
               <MessageSquare size={12} />
-              Cotacao WhatsApp ({selectedPedidos.length}{" "}
+              Cotação WhatsApp ({selectedPedidos.length}{" "}
               {selectedPedidos.length === 1 ? "peca" : "pecas"})
             </Button>
           )}
@@ -337,7 +333,7 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
               className="border-warning-500/20 bg-warning-500/10 text-warning-400 hover:bg-warning-500/20"
             >
               <ArrowRight size={12} />
-              Iniciar Cotacao (todos solicitados)
+              Iniciar cotação (todos solicitados)
             </Button>
           )}
         </div>
@@ -367,7 +363,7 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
           <div className="bg-muted/50 rounded-md border border-border p-8 text-center">
             <p className="text-sm text-muted-foreground">Nenhuma resposta registrada ainda.</p>
             <p className="text-xs text-muted-foreground/60 mt-1">
-              Envie cotacoes via WhatsApp e registre as respostas dos fornecedores.
+              Envie cotações via WhatsApp e registre as respostas dos fornecedores.
             </p>
           </div>
         )}
@@ -402,7 +398,7 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
         {aprovacaoPendente ? (
           <Button variant="outline" className="border-purple-500/20 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20" asChild>
             <Link href={`/compras/aprovacao/${aprovacaoPendente.id}` as Route}>
-              Ver Aprovacao
+              Ver aprovação
               <ArrowRight size={14} />
             </Link>
           </Button>
@@ -413,7 +409,7 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
             disabled={enviando}
           >
             <Send size={14} />
-            {enviando ? "Enviando..." : "Enviar para Aprovacao Financeira"}
+            {enviando ? "Enviando..." : "Enviar para aprovação financeira"}
           </Button>
         ) : null}
       </div>

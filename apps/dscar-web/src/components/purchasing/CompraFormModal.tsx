@@ -142,7 +142,7 @@ export function CompraFormModal({
           {/* Codigo / Referencia */}
           <div>
             <label className="label-mono text-muted-foreground mb-1.5 block">
-              Codigo / Referencia
+              Código / Referência
             </label>
             <Input
               type="text"

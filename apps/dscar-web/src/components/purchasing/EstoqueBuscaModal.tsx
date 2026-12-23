@@ -69,7 +69,7 @@ export function EstoqueBuscaModal({
   function handleConfirm() {
     if (!selected || !valorCobrado) return
     if (!selected.unidade_fisica_id) {
-      alert("Nenhuma unidade fisica disponivel para esta peca.")
+      alert("Nenhuma unidade física disponível para esta peça.")
       return
     }
     onSelect({
@@ -103,14 +103,14 @@ export function EstoqueBuscaModal({
           <DialogTitle>Buscar no Estoque</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-foreground/60">
-          Encontre a peca no estoque e bloqueie para esta OS.
+          Encontre a peça no estoque e bloqueie para esta OS.
         </p>
 
         {/* Search */}
         <div className="mt-4">
           <Input
             type="text"
-            placeholder="Buscar por nome, SKU, codigo fabricante..."
+            placeholder="Buscar por nome, SKU, código fabricante..."
             value={busca}
             onChange={(e) => {
               setBusca(e.target.value)
@@ -126,7 +126,7 @@ export function EstoqueBuscaModal({
             value={tipoPeca}
             onChange={(e) => setTipoPeca(e.target.value)}
             wrapperClassName="w-auto"
-            className="h-8 w-auto text-xs"
+            className="h-9 w-auto text-xs"
           >
             <option value="">Tipo de peca</option>
             <option value="genuina">Genuina</option>
@@ -138,7 +138,7 @@ export function EstoqueBuscaModal({
             value={categoria}
             onChange={(e) => setCategoria(e.target.value)}
             wrapperClassName="w-auto"
-            className="h-8 w-auto text-xs"
+            className="h-9 w-auto text-xs"
           >
             <option value="">Categoria</option>
             <option value="mecanica">Mecanica</option>
@@ -157,14 +157,14 @@ export function EstoqueBuscaModal({
           {!isLoading && busca.length >= 2 && resultados?.length === 0 && (
             <>
               <p className="text-sm text-muted-foreground py-4 text-center">
-                Nenhuma peca encontrada no estoque.
+                Nenhuma peça encontrada no estoque.
               </p>
               {onCatalogSelect && (
                 <CatalogFallbackSection
                   searchTerm={busca}
                   vehicleMakeName={vehicleMakeName}
                   vehicleModelName={vehicleModelName}
-                  vehicleLabel={vehicleLabel ?? "este veiculo"}
+                  vehicleLabel={vehicleLabel ?? "este veículo"}
                   onSelect={(ref) => {
                     onCatalogSelect(ref)
                     handleClose()
@@ -264,7 +264,7 @@ export function EstoqueBuscaModal({
               </div>
               <div>
                 <label className="label-mono text-muted-foreground mb-1.5 block">
-                  Tipo de peca *
+                  Tipo de peça *
                 </label>
                 <NativeSelect
                   value={tipoQualidade}

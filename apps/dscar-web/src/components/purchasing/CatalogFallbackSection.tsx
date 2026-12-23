@@ -28,7 +28,7 @@ export function CatalogFallbackSection({
   if (isLoading) {
     return (
       <div className="mt-6 text-center">
-        <p className="text-sm text-muted-foreground">Buscando no catalogo...</p>
+        <p className="text-sm text-muted-foreground">Buscando no catálogo...</p>
       </div>
     )
   }
@@ -43,7 +43,7 @@ export function CatalogFallbackSection({
       <div className="flex items-center gap-2 mb-3">
         <BookOpen className="h-4 w-4 text-muted-foreground" />
         <h4 className="text-sm font-medium text-foreground">
-          Resultados do catalogo
+          Resultados do catálogo
         </h4>
       </div>
 

@@ -35,14 +35,14 @@ function RejeitarDialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-black/60" onClick={onClose} />
       <div className="relative z-10 bg-card border border-border rounded-lg p-6 w-full max-w-md shadow-xl">
-        <h3 className="text-base font-semibold text-foreground mb-1">Rejeitar Cotacao</h3>
+        <h3 className="text-base font-semibold text-foreground mb-1">Rejeitar cotação</h3>
         <p className="text-sm text-muted-foreground mb-4">
-          Informe o motivo da rejeicao para o comprador.
+          Informe o motivo da rejeição para o comprador.
         </p>
         <textarea
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}
-          placeholder="Motivo da rejeicao..."
+          placeholder="Motivo da rejeição..."
           rows={3}
           className="w-full px-3 py-2 text-sm bg-muted border border-border rounded-md
                      text-foreground placeholder:text-muted-foreground/60 resize-none
@@ -177,7 +177,7 @@ export default function AprovacaoPage({ params }: { params: Promise<{ id: string
 
   async function handleAprovar() {
     if (selections.size === 0) {
-      toast.warning("Selecione ao menos uma resposta por peca.")
+      toast.warning("Selecione ao menos uma resposta por peça.")
       return
     }
     const selecoes = Array.from(selections.entries()).map(([pedido_compra_id, resposta_cotacao_id]) => ({
@@ -189,14 +189,14 @@ export default function AprovacaoPage({ params }: { params: Promise<{ id: string
       toast.success(result.detail)
       router.push("/compras")
     } catch {
-      toast.error("Erro ao aprovar cotacao. Tente novamente.")
+      toast.error("Erro ao aprovar cotação. Tente novamente.")
     }
   }
 
   async function handleRejeitar(motivo: string) {
     try {
       await rejeitarCotacao.mutateAsync({ id, motivo_rejeicao: motivo })
-      toast.success("Cotacao rejeitada.")
+      toast.success("Cotação rejeitada.")
       setShowRejeitar(false)
       router.push("/compras")
     } catch {
@@ -218,7 +218,7 @@ export default function AprovacaoPage({ params }: { params: Promise<{ id: string
   if (!aprovacao) {
     return (
       <div>
-        <p className="text-muted-foreground text-sm">Aprovacao nao encontrada.</p>
+        <p className="text-muted-foreground text-sm">Aprovação não encontrada.</p>
       </div>
     )
   }
@@ -237,9 +237,9 @@ export default function AprovacaoPage({ params }: { params: Promise<{ id: string
             Compras
           </Link>
           <span>/</span>
-          <span>Aprovacao</span>
+          <span>Aprovação</span>
         </div>
-        <h1 className="page-title">Aprovacao de Cotacao — {osTitle}</h1>
+        <h1 className="page-title">Aprovação de cotação — {osTitle}</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
           {aprovacao.os_plate && <span>{aprovacao.os_plate} · </span>}
           Solicitado por {enviadoPor} em {dataEnvio}
@@ -248,7 +248,7 @@ export default function AprovacaoPage({ params }: { params: Promise<{ id: string
           {aprovacao.status === "pendente" && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20">
               <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse-slow" />
-              Pendente de aprovacao
+              Pendente de aprovação
             </span>
           )}
           {aprovacao.status === "aprovada" && (
@@ -282,7 +282,7 @@ export default function AprovacaoPage({ params }: { params: Promise<{ id: string
         <div>
           <div className="section-divider mb-3">SELECIONAR FORNECEDOR POR PECA</div>
           <p className="text-xs text-muted-foreground mb-3">
-            Clique para selecionar o fornecedor de cada peca. Cada fornecedor gerara uma OC separada.
+            Clique para selecionar o fornecedor de cada peça. Cada fornecedor gerará uma OC separada.
           </p>
 
           {uniqueSuppliers.length === 0 ? (
@@ -414,7 +414,7 @@ export default function AprovacaoPage({ params }: { params: Promise<{ id: string
           <textarea
             value={observacoes}
             onChange={(e) => setObservacoes(e.target.value)}
-            placeholder="Observacoes para o comprador..."
+            placeholder="Observações para o comprador..."
             rows={3}
             className="w-full px-3 py-2 text-sm bg-muted border border-border rounded-md
                        text-foreground placeholder:text-muted-foreground/60 resize-none
@@ -452,7 +452,7 @@ export default function AprovacaoPage({ params }: { params: Promise<{ id: string
       {aprovacao.status === "aprovada" && (
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <p className="text-xs text-muted-foreground">
-            As OCs geradas estao disponiveis na listagem. Use o icone
+            As OCs geradas estão disponíveis na listagem. Use o ícone
             <FileText size={12} className="inline mx-1 text-muted-foreground/60" />
             para baixar cada PDF.
           </p>

@@ -36,7 +36,7 @@ const STATUS_CONFIG: Record<
     dot: "bg-muted-foreground",
   },
   pendente_aprovacao: {
-    label: "Pend. Aprovacao",
+    label: "Aguardando",
     bg: "bg-purple-500/10",
     text: "text-purple-400",
     border: "border-purple-500/20",
@@ -64,7 +64,7 @@ const STATUS_CONFIG: Record<
     dot: "bg-warning-500",
   },
   concluida: {
-    label: "Concluida",
+    label: "Concluída",
     bg: "bg-success-500/10",
     text: "text-success-400",
     border: "border-success-500/20",
@@ -135,12 +135,12 @@ function NovaOCDialog({
           <DialogTitle>Nova Ordem de Compra</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">
-          Informe o numero da OS para criar uma nova OC vinculada.
+          Informe o número da OS para criar uma nova OC vinculada.
         </p>
         <div>
           <Input
             type="text"
-            placeholder="Numero da OS (ex: 42)"
+            placeholder="Número da OS (ex: 42)"
             data-testid="nova-oc-os-input"
             value={osInput}
             onChange={(e) => { setOsInput(e.target.value); setError("") }}
@@ -258,7 +258,7 @@ export default function OrdensCompraPage() {
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/30 border-border">
-              <TableHead className="py-3">Numero</TableHead>
+              <TableHead className="py-3">Número</TableHead>
               <TableHead className="py-3">OS</TableHead>
               <TableHead className="py-3">Status</TableHead>
               <TableHead className="text-right py-3">Valor Total</TableHead>

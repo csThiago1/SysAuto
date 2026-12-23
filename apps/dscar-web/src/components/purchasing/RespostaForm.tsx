@@ -68,7 +68,7 @@ function CriarPrazoInline({ onCreated }: { onCreated: (id: string) => void }) {
         placeholder="Ex: 4 dias úteis"
         value={label}
         onChange={(e) => setLabel(e.target.value)}
-        className="bg-muted/50 border-border text-foreground text-xs h-7 flex-1"
+        className="bg-muted/50 border-border text-foreground text-sm h-9 flex-1"
       />
       <Input
         type="number"
@@ -76,7 +76,7 @@ function CriarPrazoInline({ onCreated }: { onCreated: (id: string) => void }) {
         min="0"
         value={dias}
         onChange={(e) => setDias(e.target.value)}
-        className="bg-muted/50 border-border text-foreground text-xs h-7 w-16"
+        className="bg-muted/50 border-border text-foreground text-sm h-9 w-16"
       />
       <Button
         type="button"
@@ -116,7 +116,7 @@ function CriarCondicaoInline({ onCreated }: { onCreated: (id: string) => void })
         placeholder="Ex: Nota 45/60 dias"
         value={label}
         onChange={(e) => setLabel(e.target.value)}
-        className="bg-muted/50 border-border text-foreground text-xs h-7 flex-1"
+        className="bg-muted/50 border-border text-foreground text-sm h-9 flex-1"
       />
       <Button
         type="button"
@@ -291,14 +291,14 @@ export function RespostaForm({ pedidos, open, onOpenChange }: RespostaFormProps)
                       onChange={(e) =>
                         updateResposta(p.id, "valor_unitario", e.target.value)
                       }
-                      className="bg-muted/50 border-border text-foreground text-sm h-8"
+                      className="bg-muted/50 border-border text-foreground text-sm h-9"
                     />
 
                     <div>
                       <NativeSelect
                         value={prazoSelectVal}
                         onChange={(e) => handlePrazoChange(p.id, e.target.value)}
-                        className="h-8 text-xs"
+                        className="h-9 text-xs"
                       >
                         <option value="">Selecionar prazo...</option>
                         {prazos?.map((pr) => (
@@ -322,7 +322,7 @@ export function RespostaForm({ pedidos, open, onOpenChange }: RespostaFormProps)
                       <NativeSelect
                         value={condicaoSelectVal}
                         onChange={(e) => handleCondicaoChange(p.id, e.target.value)}
-                        className="h-8 text-xs"
+                        className="h-9 text-xs"
                       >
                         <option value="">Selecionar condição...</option>
                         {condicoes?.map((c) => (

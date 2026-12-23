@@ -20,7 +20,7 @@ export function CatalogSearchCombobox({
   onSelect,
   value,
   onChange,
-  placeholder = "Buscar no catalogo (descricao ou codigo)...",
+  placeholder = "Buscar no catálogo (descrição ou código)...",
 }: CatalogSearchComboboxProps) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -77,13 +77,13 @@ export function CatalogSearchCombobox({
         <div className="absolute z-50 mt-1 w-full max-h-64 overflow-y-auto rounded-md border border-border bg-background shadow-lg">
           {isLoading && (
             <p className="px-3 py-4 text-sm text-muted-foreground text-center">
-              Buscando no catalogo...
+              Buscando no catálogo...
             </p>
           )}
 
           {!isLoading && (!results || results.length === 0) && (
             <p className="px-3 py-4 text-sm text-muted-foreground text-center">
-              Nenhum resultado no catalogo.
+              Nenhum resultado no catálogo.
             </p>
           )}
 
