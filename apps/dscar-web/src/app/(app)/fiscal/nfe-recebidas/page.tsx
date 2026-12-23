@@ -8,7 +8,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import type { Route } from "next"
-import { ChevronDown, Download, FileText, PackageSearch, RefreshCw } from "lucide-react"
+import { ChevronDown, FileCode, FileText, PackageSearch, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
 import { z } from "zod"
 
@@ -110,6 +110,9 @@ async function baixar(nota: NotaRecebida, formato: "xml" | "pdf") {
   }
 }
 
+// O prazo legal é longo (180 dias): só entra na tela quando está perto ou vencido.
+const PRAZO_VISIVEL_DIAS = 30
+
 function prazoInfo(nota: NotaRecebida): { texto: string; vencido: boolean } {
   if (nota.tipo !== "nfe") return { texto: "—", vencido: false }
   if (CONCLUSIVAS.includes(nota.manifestacao) || nota.situacao === "cancelada") {
@@ -119,6 +122,7 @@ function prazoInfo(nota: NotaRecebida): { texto: string; vencido: boolean } {
   if (dias === null) return { texto: "—", vencido: false }
   if (dias < 0) return { texto: "prazo vencido", vencido: true }
   if (dias === 0) return { texto: "vence hoje", vencido: false }
+  if (dias > PRAZO_VISIVEL_DIAS) return { texto: "—", vencido: false }
   return { texto: dias === 1 ? "falta 1 dia" : `faltam ${dias} dias`, vencido: false }
 }
 
@@ -150,28 +154,34 @@ function AcoesNota({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex items-center gap-1 md:justify-end">
       {nota.xml_completo && (
         <>
-          <Button type="button" size="sm" variant="ghost" onClick={() => baixar(nota, "xml")}>
-            <Download className="h-3.5 w-3.5" /> XML
+          <Button type="button" size="icon-sm" variant="ghost" title="Baixar XML" onClick={() => baixar(nota, "xml")}>
+            <FileCode className="h-4 w-4" />
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => baixar(nota, "pdf")}>
-            <FileText className="h-3.5 w-3.5" /> {nota.tipo === "nfe" ? "DANFE" : "DANFSe"}
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            title={nota.tipo === "nfe" ? "Abrir DANFE" : "Abrir DANFSe"}
+            onClick={() => baixar(nota, "pdf")}
+          >
+            <FileText className="h-4 w-4" />
           </Button>
         </>
       )}
       {nota.nfe_entrada_id && (
-        <Button asChild size="sm" variant="ghost">
-          <Link href={`/estoque/nfe-recebida/${nota.nfe_entrada_id}` as Route}>
-            <PackageSearch className="h-3.5 w-3.5" /> Ver entrada no estoque
+        <Button asChild size="icon-sm" variant="ghost" title="Ver entrada no estoque">
+          <Link href={`/estoque/nfe-recebida/${nota.nfe_entrada_id}` as Route} aria-label="Ver entrada no estoque">
+            <PackageSearch className="h-4 w-4" />
           </Link>
         </Button>
       )}
       {podeManifestar && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" size="sm" variant="outline" disabled={manifestar.isPending}>
+            <Button type="button" size="sm" variant="outline" className="md:ml-1" disabled={manifestar.isPending}>
               Manifestar <ChevronDown className="h-3.5 w-3.5" />
             </Button>
           </DropdownMenuTrigger>
@@ -242,11 +252,25 @@ export default function NotasRecebidasPage() {
   const nomeEmpresa = (cnpj: string) =>
     empresas.find((e) => e.cnpj.replace(/\D/g, "") === cnpj)?.nome_fantasia ?? formatCNPJ(cnpj)
 
+  // A busca mais antiga entre empresas e serviços: é a que diz o quão atual está a lista.
+  const consultas = estado.map((e) => e.ultima_consulta_em).filter((d): d is string => !!d)
+  const ultimaConsulta = consultas.length > 0 ? consultas.reduce((a, b) => (a < b ? a : b)) : null
+  const detalheConsultas = estado
+    .map(
+      (e) =>
+        `${nomeEmpresa(e.cnpj)} (${e.servico}): ${e.ultima_consulta_em ? dataHora(e.ultima_consulta_em) : "nunca consultada"}`,
+    )
+    .join("\n")
+
   return (
     <div className="space-y-5">
       <PageHeader
         title="Notas recebidas"
-        description="NF-e e NFS-e emitidas contra as empresas do grupo"
+        description={
+          ultimaConsulta && (
+            <span title={detalheConsultas}>Última busca na Receita: {dataHora(ultimaConsulta)}</span>
+          )
+        }
         actions={
           canManage && (
             <Button type="button" onClick={buscarNaReceita} disabled={sincronizar.isPending}>
@@ -256,17 +280,6 @@ export default function NotasRecebidasPage() {
           )
         }
       />
-
-      {estado.length > 0 && (
-        <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-muted-foreground">
-          {estado.map((e) => (
-            <span key={`${e.cnpj}-${e.servico}`}>
-              {nomeEmpresa(e.cnpj)} ({e.servico}):{" "}
-              {e.ultima_consulta_em ? `consultada em ${dataHora(e.ultima_consulta_em)}` : "nunca consultada"}
-            </span>
-          ))}
-        </p>
-      )}
 
       <div className="flex flex-wrap items-start gap-2">
         <NativeSelect
@@ -283,7 +296,7 @@ export default function NotasRecebidasPage() {
             </option>
           ))}
         </NativeSelect>
-        <div className="grid w-full grid-cols-2 gap-2 sm:w-72">
+        <div className="grid w-full grid-cols-2 gap-2 sm:w-[22rem]">
           <DateField value={de} onChange={filtro(setDe)} />
           <DateField value={ate} onChange={filtro(setAte)} />
         </div>
@@ -353,8 +366,8 @@ export default function NotasRecebidasPage() {
                 <span className="truncate text-muted-foreground">{formatDate(n.data_emissao)}</span>
                 <span className={cn("text-right", sit?.cor)}>{sit?.label ?? n.situacao}</span>
                 <span className="truncate text-muted-foreground">{n.manifestacao_label}</span>
-                <span className={cn("text-right", prazo.vencido ? "text-error-400" : "text-muted-foreground")}>
-                  {prazo.texto}
+                <span className={cn("text-right", prazo.vencido ? "text-error-400" : "text-warning-400")}>
+                  {prazo.texto === "—" ? "" : prazo.texto}
                 </span>
               </div>
               <div className="mt-1.5">
@@ -375,9 +388,10 @@ export default function NotasRecebidasPage() {
                 <TableHead>Nota</TableHead>
                 <TableHead>Emissão</TableHead>
                 <TableHead className="text-right">Valor</TableHead>
-                <TableHead>Situação</TableHead>
                 <TableHead>Manifestação</TableHead>
-                <TableHead>Ações</TableHead>
+                <TableHead>
+                  <span className="sr-only">Ações</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -386,23 +400,32 @@ export default function NotasRecebidasPage() {
                 const prazo = prazoInfo(n)
                 return (
                   <TableRow key={n.id}>
-                    <TableCell>
-                      <p className="text-xs font-medium text-foreground/80">{n.emitente_nome || "—"}</p>
-                      <p className="mt-0.5 font-mono text-xs text-muted-foreground">{formatCNPJ(n.emitente_cnpj)}</p>
+                    <TableCell className="max-w-[22rem]">
+                      <p className="truncate text-sm font-medium text-foreground" title={n.emitente_nome}>
+                        {n.emitente_nome || "—"}
+                      </p>
+                      <p className="mt-0.5 font-mono text-xs tabular-nums text-muted-foreground">
+                        {formatCNPJ(n.emitente_cnpj)}
+                      </p>
                     </TableCell>
-                    <TableCell className="font-mono text-xs tabular-nums">
+                    <TableCell className="whitespace-nowrap font-mono text-xs tabular-nums">
                       {n.tipo === "nfe" ? "NF-e" : "NFS-e"} {n.numero}/{n.serie || "—"}
+                      {/* Autorizada é o normal: só o que foge disso ganha texto. */}
+                      {n.situacao !== "autorizada" && (
+                        <p className={cn("mt-0.5 font-sans", sit?.cor)}>{sit?.label ?? n.situacao}</p>
+                      )}
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{formatDate(n.data_emissao)}</TableCell>
+                    <TableCell className="whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">{formatDate(n.data_emissao)}</TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums">
                       {formatCurrency(n.valor_total)}
                     </TableCell>
-                    <TableCell className={cn("text-xs", sit?.cor)}>{sit?.label ?? n.situacao}</TableCell>
-                    <TableCell className="text-xs">
-                      <p>{n.manifestacao_label}</p>
-                      <p className={cn("mt-0.5", prazo.vencido ? "text-error-400" : "text-muted-foreground")}>
-                        {prazo.texto}
-                      </p>
+                    <TableCell className="whitespace-nowrap text-xs">
+                      <p className={cn(n.manifestacao === "sem" && "text-muted-foreground")}>{n.manifestacao_label}</p>
+                      {prazo.texto !== "—" && (
+                        <p className={cn("mt-0.5", prazo.vencido ? "text-error-400" : "text-warning-400")}>
+                          {prazo.texto}
+                        </p>
+                      )}
                     </TableCell>
                     <TableCell>
                       <AcoesNota nota={n} canManage={canManage} onDialog={(ev) => setDialog({ nota: n, evento: ev })} />
