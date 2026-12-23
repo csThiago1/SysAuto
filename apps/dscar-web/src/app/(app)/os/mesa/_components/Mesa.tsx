@@ -45,6 +45,9 @@ export function Mesa(): React.ReactElement {
     if (os !== null) q.set("os", String(os))
     if (proxima !== "resumo") q.set("aba", proxima)
     window.history.pushState(null, "", `/os/mesa${q.size ? `?${q}` : ""}`)
+    // No celular a fila e a OS dividem a mesma rolagem: carro novo começa do topo.
+    const main = document.getElementById("main-content")
+    if (main && os !== escolhida) main.scrollTop = 0
   }
 
   function navegar(alvo: string): void {

@@ -3,6 +3,7 @@ import { Sidebar } from "@/components/dock/Sidebar";
 import { MobileTabBar } from "@/components/dock/MobileTabBar";
 import { CommandPalette } from "@/components/CommandPalette";
 import { RealtimeProvider } from "@/components/RealtimeProvider";
+import { ScrollToTop } from "@/components/ScrollToTop";
 
 export default function AppLayout({
   children,
@@ -31,6 +32,7 @@ export default function AppLayout({
       <MobileTabBar />
       <CommandPalette />
       <RealtimeProvider />
+      <ScrollToTop />
     </div>
   );
 }
