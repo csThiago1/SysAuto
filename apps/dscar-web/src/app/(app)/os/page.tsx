@@ -211,6 +211,9 @@ export default function ServiceOrdersPage() {
           )}
         </div>
         <div className="flex items-center gap-2 md:gap-3">
+            <Button asChild variant="outline">
+              <Link href="/os/mesa">Mesa</Link>
+            </Button>
             <Button asChild variant="outline" className="max-md:w-11 max-md:px-0">
               <Link href="/os/kanban" title="Ver Kanban" aria-label="Ver Kanban">
                 <Columns3 className="h-4 w-4 md:hidden" />
