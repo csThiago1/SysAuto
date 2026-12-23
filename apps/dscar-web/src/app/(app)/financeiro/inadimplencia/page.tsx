@@ -2,7 +2,7 @@
 
 /**
  * Relatorio de Inadimplencia — S6-T4
- * Lista clientes com titulos vencidos e totais em aberto.
+ * Lista clientes com títulos vencidos e totais em aberto.
  */
 
 import { Table, TableHeader, TableBody, TableFooter, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -26,8 +26,8 @@ export default function InadimplenciaPage(): React.ReactElement {
       <div className="space-y-6">
         {/* Header */}
         <PageHeader
-          title="Relatorio de Inadimplencia"
-          description="Clientes com titulos vencidos em aberto"
+          title="Relatório de Inadimplência"
+          description="Clientes com títulos vencidos em aberto"
         />
 
         {/* Summary */}
@@ -40,7 +40,7 @@ export default function InadimplenciaPage(): React.ReactElement {
             isLoading={isLoading}
           />
           <SummaryCard
-            label="Titulos Vencidos"
+            label="Títulos vencidos"
             value={String(data?.totals.count ?? 0)}
             icon={<AlertTriangle className="h-5 w-5 text-error-400" />}
             iconBg="bg-error-400/10"
@@ -92,7 +92,7 @@ export default function InadimplenciaPage(): React.ReactElement {
                   <TableRow>
                     <TableHead>Cliente</TableHead>
                     <TableHead className="text-right">Valor Total</TableHead>
-                    <TableHead className="text-right">Titulos</TableHead>
+                    <TableHead className="text-right">Títulos</TableHead>
                     <TableHead className="text-right">Valor Restante</TableHead>
                   </TableRow>
                 </TableHeader>

@@ -178,7 +178,7 @@ export const NAV_SECTIONS: NavSection[] = [
           { id: "fin-pagar",         label: "Contas a Pagar",  href: "/financeiro/contas-pagar",          icon: ArrowUpCircle },
           { id: "fin-receber",       label: "Contas a Receber",href: "/financeiro/contas-receber",        icon: ArrowDownCircle },
           { id: "fin-faturamento",   label: "Faturamento",     href: "/financeiro/billing-report",        icon: ReceiptText },
-          { id: "fin-inadimplencia", label: "Inadimplencia",   href: "/financeiro/inadimplencia",         icon: ArrowUpCircle },
+          { id: "fin-inadimplencia", label: "Inadimplência",   href: "/financeiro/inadimplencia",         icon: ArrowUpCircle },
         ],
       },
     ],

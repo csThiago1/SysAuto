@@ -11,7 +11,14 @@ import { NativeSelect } from "@/components/ui/native-select";
 import React from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { PlusCircle, TrendingUp, AlertCircle, CheckCircle2, Clock } from "lucide-react";
+import { PlusCircle, TrendingUp, AlertCircle, CheckCircle2, Clock, MoreHorizontal, SlidersHorizontal } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
 import { useReceivableDocuments, useReceivableSummary, useRecordReceipt, useRecordReceiptsBatch, useCancelReceivable } from "@/hooks/useFinanceiro";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePermission } from "@/hooks/usePermission";
@@ -121,6 +128,8 @@ export default function ContasReceberPage(): React.ReactElement {
   const [payer, setPayer] = React.useState("");
   const [category, setCategory] = React.useState("");
   const [empresa, setEmpresa] = React.useState("");
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const activeFilters = [status, origin, payer, category, empresa, dueDateGte || dueDateLte].filter(Boolean).length;
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -151,7 +160,6 @@ export default function ContasReceberPage(): React.ReactElement {
     React.useState<ReceivableDocumentListItem | null>(null);
   const [cancellingDoc, setCancellingDoc] =
     React.useState<ReceivableDocumentListItem | null>(null);
-  const [openMenu, setOpenMenu] = React.useState<string | null>(null);
 
   const documents = data?.results ?? [];
 
@@ -265,36 +273,26 @@ export default function ContasReceberPage(): React.ReactElement {
                     {/* Receber e Cancelar valem para os mesmos status e só para gerente: sem item, sem gatilho */}
                     {isManager && canCancel(doc.status) && (
                       <>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Ações do título de ${doc.customer_name}`}
-                          type="button"
-                          onClick={() => setOpenMenu(openMenu === doc.id ? null : doc.id)}
-                        >
-                          &middot;&middot;&middot;
-                        </Button>
-                        {openMenu === doc.id && (
-                          <>
-                            <div className="fixed inset-0 z-40" onClick={() => setOpenMenu(null)} />
-                            <div className="absolute right-0 top-full mt-1 z-50 min-w-[140px] rounded-lg bg-popover border border-border shadow-lg py-1">
-                              <button
-                                type="button"
-                                onClick={() => { setReceivingDoc(doc); setOpenMenu(null); }}
-                                className="w-full text-left px-3 py-1.5 text-xs text-foreground/70 hover:bg-muted/50 transition-colors"
-                              >
-                                Receber
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => { setCancellingDoc(doc); setOpenMenu(null); }}
-                                className="w-full text-left px-3 py-1.5 text-xs text-error-400/80 hover:bg-muted/50 transition-colors"
-                              >
-                                Cancelar
-                              </button>
-                            </div>
-                          </>
-                        )}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              type="button"
+                              title="Ações"
+                              data-tip-align="end"
+                              aria-label={`Ações do título de ${doc.customer_name}`}
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => setReceivingDoc(doc)}>Receber</DropdownMenuItem>
+                            <DropdownMenuItem className="text-error-400" onSelect={() => setCancellingDoc(doc)}>
+                              Cancelar
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </>
                     )}
                   </div>
@@ -313,7 +311,7 @@ export default function ContasReceberPage(): React.ReactElement {
             <Button asChild>
               <Link href={"/financeiro/contas-receber/novo" as Route}>
                 <PlusCircle className="h-4 w-4" />
-                Novo Título
+                Novo título
               </Link>
             </Button>
           }
@@ -385,27 +383,49 @@ export default function ContasReceberPage(): React.ReactElement {
         )}
 
         {/* Filters */}
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <NativeSelect
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className="w-auto capitalize"
+            className="w-auto"
             wrapperClassName="w-auto"
             aria-label="Mês de faturamento"
           >
             <option value="">Todos os meses</option>
             {monthOptions(today).map((m) => (
               <option key={m.value} value={m.value}>
-                {m.label}
+                {m.label.charAt(0).toUpperCase() + m.label.slice(1)}
               </option>
             ))}
           </NativeSelect>
+          <Button
+            type="button"
+            variant="outline"
+            className={cn("md:hidden", activeFilters > 0 && "border-primary/40 bg-primary/10 text-primary")}
+            aria-expanded={filtersOpen}
+            aria-controls="filtros-contas-receber"
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            Filtros
+            {activeFilters > 0 && (
+              <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+                {activeFilters}
+              </span>
+            )}
+          </Button>
           <Input
-            placeholder="Buscar cliente, descrição, placa ou nº da OS..."
+            placeholder="Cliente, descrição, placa ou nº da OS"
+            aria-label="Buscar título"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-60 max-md:min-w-0 max-md:flex-1"
+            className="min-w-0 max-md:basis-full md:min-w-[220px] md:flex-1"
           />
+          {/* md:contents: no desktop os controles continuam na mesma linha dos demais */}
+          <div
+            id="filtros-contas-receber"
+            className={cn("w-full flex-wrap items-center gap-2 md:contents", filtersOpen ? "flex" : "hidden")}
+          >
           <NativeSelect
             value={status}
             onChange={(e) => setStatus(e.target.value as FilterStatus)}
@@ -459,11 +479,12 @@ export default function ContasReceberPage(): React.ReactElement {
             ))}
           </NativeSelect>
           <EmpresaSelect value={empresa} onChange={setEmpresa} emptyLabel="Todos os CNPJs" />
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">Venc. de</span>
-            <DateField value={dueDateGte} onChange={setDueDateGte} />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="whitespace-nowrap text-xs text-muted-foreground">Venc. de</span>
+            <DateField className="w-40" value={dueDateGte} onChange={setDueDateGte} />
             <span className="text-xs text-muted-foreground">até</span>
-            <DateField value={dueDateLte} onChange={setDueDateLte} />
+            <DateField className="w-40" value={dueDateLte} onChange={setDueDateLte} />
+          </div>
           </div>
         </div>
 

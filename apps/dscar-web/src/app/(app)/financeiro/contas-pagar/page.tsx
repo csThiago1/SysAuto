@@ -11,7 +11,14 @@ import { NativeSelect } from "@/components/ui/native-select";
 import React from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { PlusCircle, TrendingDown, AlertCircle, CheckCircle2, Clock, SlidersHorizontal } from "lucide-react";
+import { PlusCircle, TrendingDown, AlertCircle, CheckCircle2, Clock, SlidersHorizontal, MoreHorizontal } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
 import {
   usePayableDocuments,
   usePayableSummary,
@@ -141,7 +148,6 @@ export default function ContasPagarPage(): React.ReactElement {
 
   const [payingDoc, setPayingDoc] = React.useState<PayableDocumentListItem | null>(null);
   const [cancellingDoc, setCancellingDoc] = React.useState<PayableDocumentListItem | null>(null);
-  const [openMenu, setOpenMenu] = React.useState<string | null>(null);
   const [batchOpen, setBatchOpen] = React.useState(false);
   const [reopenOpen, setReopenOpen] = React.useState(false);
 
@@ -203,50 +209,35 @@ export default function ContasPagarPage(): React.ReactElement {
   };
 
   const rowMenu = (doc: PayableDocumentListItem): React.ReactElement => (
-    <div className="relative">
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        type="button"
-        aria-label={`Ações da conta de ${doc.supplier_name}`}
-        onClick={() => setOpenMenu(openMenu === doc.id ? null : doc.id)}
-      >
-        &middot;&middot;&middot;
-      </Button>
-      {openMenu === doc.id && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpenMenu(null)} />
-          <div className="absolute right-0 top-full mt-1 z-50 min-w-[140px] rounded-lg bg-popover border border-border shadow-lg py-1">
-            {isManager && canCancel(doc.status) && (
-              <button
-                type="button"
-                onClick={() => { setPayingDoc(doc); setOpenMenu(null); }}
-                className="w-full text-left px-3 py-1.5 text-xs text-foreground/70 hover:bg-muted/50 transition-colors"
-              >
-                Pagar
-              </button>
-            )}
-            {doc.status !== "cancelled" && (
-              <Link
-                href={`/financeiro/contas-pagar/${doc.id}/editar` as Route}
-                className="block px-3 py-1.5 text-xs text-foreground/70 hover:bg-muted/50 transition-colors"
-              >
-                Editar
-              </Link>
-            )}
-            {isManager && canCancel(doc.status) && (
-              <button
-                type="button"
-                onClick={() => { setCancellingDoc(doc); setOpenMenu(null); }}
-                className="w-full text-left px-3 py-1.5 text-xs text-error-400/80 hover:bg-muted/50 transition-colors"
-              >
-                Cancelar
-              </button>
-            )}
-          </div>
-        </>
-      )}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          type="button"
+          title="Ações"
+          data-tip-align="end"
+          aria-label={`Ações da conta de ${doc.supplier_name}`}
+        >
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {isManager && canCancel(doc.status) && (
+          <DropdownMenuItem onSelect={() => setPayingDoc(doc)}>Pagar</DropdownMenuItem>
+        )}
+        {doc.status !== "cancelled" && (
+          <DropdownMenuItem asChild>
+            <Link href={`/financeiro/contas-pagar/${doc.id}/editar` as Route}>Editar</Link>
+          </DropdownMenuItem>
+        )}
+        {isManager && canCancel(doc.status) && (
+          <DropdownMenuItem className="text-error-400" onSelect={() => setCancellingDoc(doc)}>
+            Cancelar
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 
   const detailLine = (doc: PayableDocumentListItem): string =>

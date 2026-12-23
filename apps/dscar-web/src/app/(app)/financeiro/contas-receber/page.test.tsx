@@ -61,7 +61,7 @@ describe("Contas a Receber — baixa em lote", () => {
     await user.click(screen.getByRole("checkbox", { name: /Selecionar todos/ }))
     expect(barra()).toHaveTextContent(/2 títulos · R\$\s300,00/)
 
-    await user.type(screen.getByPlaceholderText(/Buscar cliente/), "davi")
+    await user.type(screen.getByRole("textbox", { name: "Buscar título" }), "davi")
     expect(barra()).toHaveTextContent(/2 títulos/)
     expect(screen.getByRole("checkbox", { name: /Selecionar todos/ })).toHaveAttribute("data-state", "unchecked")
 

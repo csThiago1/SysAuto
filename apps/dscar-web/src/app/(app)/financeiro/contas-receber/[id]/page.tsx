@@ -136,7 +136,7 @@ export default function ContaReceberDetailPage(): React.ReactElement {
   if (isError || doc === undefined) {
     return (
       <div className="rounded-md bg-error-500/10 border border-error-500/20 px-5 py-4 text-sm text-error-400">
-        {error?.message ?? "Nao foi possivel carregar o titulo."}
+        {error?.message ?? "Não foi possível carregar o título."}
       </div>
     );
   }
@@ -154,7 +154,7 @@ export default function ContaReceberDetailPage(): React.ReactElement {
           items={[
             { label: "Financeiro", href: "/financeiro" },
             { label: "Contas a Receber", href: "/financeiro/contas-receber" },
-            { label: `Titulo #${doc.document_number || id}` },
+            { label: `Título #${doc.document_number || id}` },
           ]}
         />
 
@@ -218,7 +218,7 @@ export default function ContaReceberDetailPage(): React.ReactElement {
                   type="button"
                   onClick={() => setCancelDialogOpen(true)}
                 >
-                  Cancelar Titulo
+                  Cancelar título
                 </Button>
               )}
             </div>
@@ -268,7 +268,7 @@ export default function ContaReceberDetailPage(): React.ReactElement {
         <div className="rounded-md bg-muted/50 shadow-card overflow-hidden">
           <div className="px-5 py-3.5 border-b border-border">
             <h2 className="text-sm font-semibold text-foreground">
-              Historico de Recebimentos
+              Histórico de recebimentos
             </h2>
           </div>
 
@@ -283,7 +283,7 @@ export default function ContaReceberDetailPage(): React.ReactElement {
                 <span>Data</span>
                 <span className="text-right">Valor</span>
                 <span>Forma</span>
-                <span>Observacoes</span>
+                <span>Observações</span>
                 <span></span>
               </div>
               <div className="divide-y divide-white/5">

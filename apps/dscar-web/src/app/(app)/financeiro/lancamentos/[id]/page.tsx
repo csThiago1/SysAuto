@@ -56,7 +56,7 @@ export default function LancamentoDetailPage(): React.ReactElement {
 
   const handleReverse = (): void => {
     if (!reverseReason.trim()) {
-      setReverseError("Motivo do estorno obrigatorio.");
+      setReverseError("Motivo do estorno obrigatório.");
       return;
     }
     reverse.mutate(
@@ -167,7 +167,7 @@ export default function LancamentoDetailPage(): React.ReactElement {
           </h2>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
             <div>
-              <dt className="text-muted-foreground">Data de Competencia</dt>
+              <dt className="text-muted-foreground">Data de competência</dt>
               <dd className="font-medium text-foreground mt-0.5">
                 {new Date(`${entry.competence_date}T12:00:00`).toLocaleDateString("pt-BR")}
               </dd>
@@ -219,13 +219,13 @@ export default function LancamentoDetailPage(): React.ReactElement {
                     Centro de Custo
                   </TableHead>
                   <TableHead className="text-right">
-                    Debito
+                    Débito
                   </TableHead>
                   <TableHead className="text-right">
-                    Credito
+                    Crédito
                   </TableHead>
                   <TableHead>
-                    Descricao
+                    Descrição
                   </TableHead>
                 </TableRow>
               </TableHeader>

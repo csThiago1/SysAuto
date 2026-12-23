@@ -193,12 +193,12 @@ export default function FinanceiroDashboardPage(): React.ReactElement {
 }
 
 const QUICK_LINKS = [
-  { href: "/financeiro/lancamentos/novo", label: "Novo Lancamento", Icon: PlusCircle, bg: "bg-primary/10", color: "text-primary" },
+  { href: "/financeiro/lancamentos/novo", label: "Novo lançamento", Icon: PlusCircle, bg: "bg-primary/10", color: "text-primary" },
   { href: "/financeiro/plano-contas", label: "Plano de Contas", Icon: BookOpen, bg: "bg-muted/50", color: "text-foreground/70" },
   { href: "/financeiro/contas-pagar", label: "Contas a Pagar", Icon: TrendingDown, bg: "bg-muted/50", color: "text-foreground/70" },
   { href: "/financeiro/contas-receber", label: "Contas a Receber", Icon: TrendingUp, bg: "bg-muted/50", color: "text-success-400" },
   { href: "/financeiro/billing-report", label: "Faturamento", Icon: ReceiptText, bg: "bg-muted/50", color: "text-foreground/70" },
-  { href: "/financeiro/inadimplencia", label: "Inadimplencia", Icon: AlertTriangle, bg: "bg-warning-400/10", color: "text-warning-400" },
+  { href: "/financeiro/inadimplencia", label: "Inadimplência", Icon: AlertTriangle, bg: "bg-warning-400/10", color: "text-warning-400" },
   { href: "/financeiro/dre", label: "DRE", Icon: FileText, bg: "bg-muted/50", color: "text-foreground/70" },
   { href: "/financeiro/lancamentos", label: "Lancamentos", Icon: ReceiptText, bg: "bg-muted/50", color: "text-foreground/70" },
 ];

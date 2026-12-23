@@ -38,7 +38,7 @@ export function CancelDialog({
   isPending,
   isError,
   errorMessage,
-  title = "Cancelar Titulo",
+  title = "Cancelar título",
   reasonLabel = "Motivo do cancelamento *",
   submitLabel = "Confirmar Cancelamento",
   pendingLabel = "Cancelando...",
@@ -85,7 +85,7 @@ export function CancelDialog({
 
           {isError && (
             <p className="text-xs text-error-400 bg-error-500/10 rounded px-3 py-2">
-              {errorMessage || "Erro ao cancelar titulo."}
+              {errorMessage || "Erro ao cancelar título."}
             </p>
           )}
 

@@ -172,7 +172,7 @@ export function RecordPaymentDialog({
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-medium text-foreground/70">Observacoes</Label>
+            <Label className="text-xs font-medium text-foreground/70">Observações</Label>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}

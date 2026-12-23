@@ -52,12 +52,12 @@ export default function LancamentosPage(): React.ReactElement {
         {/* Header */}
         <PageHeader
           title="Lançamentos Contábeis"
-          description={`${data?.count ?? "—"} lançamento${(data?.count ?? 0) !== 1 ? "s" : ""}`}
+          description={data ? `${data.count} lançamento${data.count !== 1 ? "s" : ""}` : undefined}
           actions={
             <Button asChild>
               <Link href={"/financeiro/lancamentos/novo" as Route}>
                 <PlusCircle className="h-4 w-4" />
-                Novo Lançamento
+                Novo lançamento
               </Link>
             </Button>
           }
@@ -95,10 +95,10 @@ export default function LancamentosPage(): React.ReactElement {
             <option value="false">Pendentes</option>
           </NativeSelect>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">De</span>
-            <DateField value={dateStart} onChange={setDateStart} />
-            <span className="text-xs text-muted-foreground">Até</span>
-            <DateField value={dateEnd} onChange={setDateEnd} />
+            <span className="whitespace-nowrap text-xs text-muted-foreground">De</span>
+            <DateField className="w-40" value={dateStart} onChange={setDateStart} />
+            <span className="whitespace-nowrap text-xs text-muted-foreground">até</span>
+            <DateField className="w-40" value={dateEnd} onChange={setDateEnd} />
           </div>
         </div>
 

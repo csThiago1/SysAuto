@@ -32,14 +32,14 @@ const NATURE_VALUES = ["D", "C"] as const;
 // ── Zod schema ────────────────────────────────────────────────────────────────
 
 const formSchema = z.object({
-  code: z.string().min(1, "Codigo obrigatorio"),
+  code: z.string().min(1, "Código obrigatório"),
   name: z.string().min(2, "Nome deve ter ao menos 2 caracteres"),
   parent_code: z.string().optional(),
   account_type: z.enum(ACCOUNT_TYPE_VALUES, {
-    errorMap: () => ({ message: "Tipo de conta obrigatorio" }),
+    errorMap: () => ({ message: "Tipo de conta obrigatório" }),
   }),
   nature: z.enum(NATURE_VALUES, {
-    errorMap: () => ({ message: "Natureza obrigatoria" }),
+    errorMap: () => ({ message: "Natureza obrigatória" }),
   }),
   is_analytical: z.boolean(),
   accepts_cost_center: z.boolean(),
@@ -168,7 +168,7 @@ export default function NovaContaPage(): React.ReactElement {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Codigo */}
               <FormField
-                label="Codigo *"
+                label="Código *"
                 hint="Segmentos separados por ponto"
                 error={errors.code}
               >
@@ -193,7 +193,7 @@ export default function NovaContaPage(): React.ReactElement {
 
               {/* Codigo Pai */}
               <FormField
-                label="Codigo Pai"
+                label="Código pai"
                 hint="Deixe vazio para conta raiz"
                 error={errors.parent_code}
               >
@@ -205,7 +205,7 @@ export default function NovaContaPage(): React.ReactElement {
               </FormField>
 
               {/* Codigo SPED */}
-              <FormField label="Codigo SPED" error={errors.sped_code}>
+              <FormField label="Código SPED" error={errors.sped_code}>
                 <Input
                   value={form.sped_code}
                   onChange={(e) => setField("sped_code", e.target.value)}
@@ -258,7 +258,7 @@ export default function NovaContaPage(): React.ReactElement {
                     setField("is_analytical", true);
                   }}
                 >
-                  Analitica
+                  Analítica
                 </Button>
                 <Button
                   variant={!form.is_analytical ? "secondary" : "ghost"}
@@ -269,13 +269,13 @@ export default function NovaContaPage(): React.ReactElement {
                     setField("accepts_cost_center", false);
                   }}
                 >
-                  Sintetica
+                  Sintética
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
                 {form.is_analytical
-                  ? "Conta analitica — recebe lancamentos diretamente."
-                  : "Conta sintetica — agrupa outras contas, nao recebe lancamentos."}
+                  ? "Conta analítica — recebe lançamentos diretamente."
+                  : "Conta sintética — agrupa outras contas, não recebe lançamentos."}
               </p>
             </div>
 

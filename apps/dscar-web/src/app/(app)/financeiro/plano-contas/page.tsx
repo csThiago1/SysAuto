@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import React from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { BookOpen, ChevronRight, ChevronDown, Dot, PlusCircle } from "lucide-react";
+import { BookOpen, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, Dot, PlusCircle } from "lucide-react";
 import { useChartOfAccountsTree } from "@/hooks/useAccounting";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -71,6 +71,9 @@ function TreeNode({
         <button
           type="button"
           onClick={() => hasChildren && onToggle(node.id)}
+          aria-label={hasChildren ? (isExpanded ? "Recolher" : "Expandir") : undefined}
+          aria-expanded={hasChildren ? isExpanded : undefined}
+          tabIndex={hasChildren ? undefined : -1}
           className={cn(
             "flex h-5 w-5 items-center justify-center rounded shrink-0",
             hasChildren
@@ -118,11 +121,11 @@ function TreeNode({
 
           {node.is_analytical ? (
             <span className="inline-flex items-center rounded border px-2 py-0.5 text-xs font-semibold bg-muted/50 text-foreground/60 border-border">
-              Analitica
+              Analítica
             </span>
           ) : (
             <span className="inline-flex items-center rounded border px-2 py-0.5 text-xs font-semibold bg-muted/50 text-muted-foreground border-border">
-              Sintetica
+              Sintética
             </span>
           )}
 
@@ -247,30 +250,19 @@ export default function PlanoContasPage(): React.ReactElement {
                   <Badge variant="secondary">{totalCount} contas</Badge>
                 )}
               </div>
-              <p className="mt-1.5 text-sm text-muted-foreground">
-                Estrutura hierarquica do plano contabil DS Car
-              </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={expandAll}
-            >
-              Expandir tudo
+            <Button variant="ghost" size="icon" type="button" title="Expandir tudo" onClick={expandAll}>
+              <ChevronsUpDown className="h-4 w-4" />
             </Button>
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={collapseAll}
-            >
-              Recolher tudo
+            <Button variant="ghost" size="icon" type="button" title="Recolher tudo" onClick={collapseAll}>
+              <ChevronsDownUp className="h-4 w-4" />
             </Button>
             <Button asChild>
               <Link href={"/financeiro/plano-contas/nova" as Route}>
                 <PlusCircle className="h-4 w-4" />
-                Nova Conta
+                Nova conta
               </Link>
             </Button>
           </div>
@@ -280,7 +272,7 @@ export default function PlanoContasPage(): React.ReactElement {
         <div className="flex items-center gap-3">
           <Input
             type="text"
-            placeholder="Filtrar por codigo ou nome..."
+            placeholder="Filtrar por código ou nome"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-72"
@@ -294,7 +286,7 @@ export default function PlanoContasPage(): React.ReactElement {
           ) : !tree || tree.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 gap-3 text-muted-foreground">
               <BookOpen className="h-10 w-10" />
-              <p className="text-sm font-medium">Plano de contas nao encontrado</p>
+              <p className="text-sm font-medium">Plano de contas não encontrado</p>
               <p className="text-xs">
                 Execute o comando de setup para importar o plano de contas.
               </p>

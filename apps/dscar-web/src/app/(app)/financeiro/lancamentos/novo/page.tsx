@@ -232,7 +232,7 @@ export default function NovoLancamentoPage(): React.ReactElement {
     if (!isBalanced) {
       setErrors((p) => ({
         ...p,
-        lines: "O lançamento nao esta balanceado. Total debito deve ser igual ao total credito.",
+        lines: "O lançamento não está balanceado. O total de débito deve ser igual ao de crédito.",
       }));
       return;
     }
@@ -296,16 +296,16 @@ export default function NovoLancamentoPage(): React.ReactElement {
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <FormField label="Descricao *" error={errors.description}>
+                <FormField label="Descrição *" error={errors.description}>
                   <Input
                     value={form.description}
                     onChange={(e) => setField("description", e.target.value)}
-                    placeholder="Descricao do lancamento..."
+                    placeholder="Descrição do lançamento"
                     autoFocus
                   />
                 </FormField>
               </div>
-              <FormField label="Data de Competencia *" error={errors.competence_date}>
+              <FormField label="Data de competência *" error={errors.competence_date}>
                 <DateField value={form.competence_date} onChange={(v) => setField("competence_date", v)} />
               </FormField>
               <FormField label="Origem *" error={errors.origin}>
@@ -327,7 +327,7 @@ export default function NovoLancamentoPage(): React.ReactElement {
           <section className="rounded-md bg-muted/50 shadow-card overflow-hidden">
             <div className="p-5 pb-3">
               <h2 className="text-sm font-semibold text-foreground">
-                Linhas do Lancamento
+                Linhas do lançamento
               </h2>
               {errors.lines && (
                 <p className="text-xs text-error-400 mt-1">{errors.lines}</p>
@@ -347,7 +347,7 @@ export default function NovoLancamentoPage(): React.ReactElement {
                   <span>Conta *</span>
                   <span className="text-center">D / C</span>
                   <span>Valor *</span>
-                  <span>Descricao</span>
+                  <span>Descrição</span>
                   <span />
                 </div>
 
@@ -390,7 +390,7 @@ export default function NovoLancamentoPage(): React.ReactElement {
                             type="button"
                             onClick={() => toggleSide(i)}
                           >
-                            {line.side === "D" ? "Debito" : "Credito"}
+                            {line.side === "D" ? "Débito" : "Crédito"}
                           </Button>
                         </div>
 
@@ -452,14 +452,14 @@ export default function NovoLancamentoPage(): React.ReactElement {
                   </Button>
                   <div className="flex items-center gap-4 text-sm">
                     <span className="text-foreground/60">
-                      Total Debito:{" "}
+                      Total débito:{" "}
                       <span className="font-mono font-semibold text-foreground">
                         {brl.format(totalDebit)}
                       </span>
                     </span>
                     <span className="text-muted-foreground">|</span>
                     <span className="text-foreground/60">
-                      Total Credito:{" "}
+                      Total crédito:{" "}
                       <span className="font-mono font-semibold text-foreground">
                         {brl.format(totalCredit)}
                       </span>
@@ -498,7 +498,7 @@ export default function NovoLancamentoPage(): React.ReactElement {
               type="submit"
               disabled={create.isPending}
             >
-              {create.isPending ? "Salvando..." : "Salvar Lançamento"}
+              {create.isPending ? "Salvando..." : "Salvar lançamento"}
             </Button>
           </div>
         </form>

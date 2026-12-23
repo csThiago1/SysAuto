@@ -14,7 +14,19 @@ import { SummaryCard } from "@/components/financeiro";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollFade } from "@/components/ui/scroll-fade";
-import { formatCurrency } from "@paddock/utils";
+import { formatCurrency, formatDate } from "@paddock/utils";
+
+// O relatório devolve as chaves do backend; aqui viram os nomes de coluna.
+const COLUNAS: Record<string, string> = {
+  customer_name: "Cliente",
+  origin: "Origem",
+  month: "Mês",
+  total: "Faturado",
+  count: "Títulos",
+  received: "Recebido",
+};
+const coluna = (key: string): string => COLUNAS[key] ?? key.replace(/_/g, " ");
+const numerica = (key: string): boolean => key === "total" || key === "count" || key === "received";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -49,7 +61,7 @@ function fmt(d: Date): string {
 }
 
 const PRESET_LABELS: Record<Preset, string> = {
-  month: "Mes",
+  month: "Mês",
   quarter: "Trimestre",
   year: "Ano",
 };
@@ -57,7 +69,7 @@ const PRESET_LABELS: Record<Preset, string> = {
 const GROUP_OPTIONS = [
   { value: "customer", label: "Cliente" },
   { value: "origin", label: "Origem" },
-  { value: "month", label: "Mes" },
+  { value: "month", label: "Mês" },
 ] as const;
 
 // ── Page ──────────────────────────────────────────────────────────────────────
@@ -74,8 +86,8 @@ export default function FaturamentoPage(): React.ReactElement {
       <div className="space-y-6">
         {/* Header */}
         <PageHeader
-          title="Relatorio de Faturamento"
-          description={`${range.start} a ${range.end}`}
+          title="Relatório de Faturamento"
+          description={`${formatDate(range.start)} a ${formatDate(range.end)}`}
           actions={
             <>
               {(Object.keys(PRESET_LABELS) as Preset[]).map((p) => (
@@ -147,7 +159,7 @@ export default function FaturamentoPage(): React.ReactElement {
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       {entries.slice(1).map(([key, val]) => (
                         <div key={key}>
-                          <p className="text-muted-foreground capitalize">{key.replace(/_/g, " ")}</p>
+                          <p className="text-muted-foreground">{coluna(key)}</p>
                           <p className={`text-foreground ${isMoney(val) ? "font-mono tabular-nums" : ""}`}>
                             {isMoney(val) ? formatCurrency(val) : String(val ?? "—")}
                           </p>
@@ -164,8 +176,8 @@ export default function FaturamentoPage(): React.ReactElement {
                 <TableHeader>
                   <TableRow>
                     {Object.keys(data.items[0] ?? {}).map((key) => (
-                      <TableHead key={key} className="capitalize">
-                        {key.replace(/_/g, " ")}
+                      <TableHead key={key} className={numerica(key) ? "text-right" : undefined}>
+                        {coluna(key)}
                       </TableHead>
                     ))}
                   </TableRow>
@@ -173,11 +185,11 @@ export default function FaturamentoPage(): React.ReactElement {
                 <TableBody>
                   {data.items.map((item, idx) => (
                     <TableRow key={idx}>
-                      {Object.values(item).map((val, ci) => (
+                      {Object.entries(item).map(([key, val], ci) => (
                         <TableCell
                           key={ci}
-                          className={`py-2 pr-4 text-foreground ${
-                            typeof val === "string" && /^\d+\.\d{2}$/.test(val) ? "tabular-nums" : ""
+                          className={`text-foreground ${
+                            numerica(key) ? "text-right font-mono tabular-nums" : ""
                           }`}
                         >
                           {typeof val === "string" && /^\d+\.\d{2}$/.test(val)
@@ -191,7 +203,7 @@ export default function FaturamentoPage(): React.ReactElement {
                 <TableFooter>
                   <TableRow className="border-t-2 font-semibold">
                     <TableCell className="text-foreground">Total</TableCell>
-                    <TableCell className="text-foreground font-mono" colSpan={Object.keys(data.items[0] ?? {}).length - 1}>
+                    <TableCell className="text-right font-mono tabular-nums text-foreground">
                       {formatCurrency(data.totals.total)}
                     </TableCell>
                   </TableRow>
@@ -200,7 +212,7 @@ export default function FaturamentoPage(): React.ReactElement {
             </ScrollFade>
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">Nenhum registro para o periodo.</p>
+            <p className="text-sm text-muted-foreground">Nenhum registro para o período.</p>
           )}
         </div>
       </div>
