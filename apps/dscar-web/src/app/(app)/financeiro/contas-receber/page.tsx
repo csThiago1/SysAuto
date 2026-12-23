@@ -21,6 +21,7 @@ import {
 
 import { useReceivableDocuments, useReceivableSummary, useRecordReceipt, useRecordReceiptsBatch, useCancelReceivable } from "@/hooks/useFinanceiro";
 import { useDebounce } from "@/hooks/useDebounce";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { usePermission } from "@/hooks/usePermission";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Input } from "@/components/ui/input";
@@ -58,6 +59,22 @@ const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" 
 function formatBRL(value: string | number): string {
   return brl.format(Number(value));
 }
+
+const STATUS_TEXT: Record<ReceivableStatus, string> = {
+  open: "text-blue-400",
+  partial: "text-warning-400",
+  received: "text-success-400",
+  overdue: "text-error-400",
+  cancelled: "text-muted-foreground",
+};
+
+const STATUS_STRIPE: Record<ReceivableStatus, string> = {
+  open: "bg-blue-500",
+  partial: "bg-warning-500",
+  received: "bg-success-500",
+  overdue: "bg-error-500",
+  cancelled: "bg-neutral-500",
+};
 
 function isOverdue(dueDate: string, status: ReceivableStatus): boolean {
   if (status === "received" || status === "cancelled") return false;
@@ -129,6 +146,7 @@ export default function ContasReceberPage(): React.ReactElement {
   const [category, setCategory] = React.useState("");
   const [empresa, setEmpresa] = React.useState("");
   const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const isMobile = useIsMobile();
   const activeFilters = [status, origin, payer, category, empresa, dueDateGte || dueDateLte].filter(Boolean).length;
 
   const debouncedSearch = useDebounce(search, 300);
@@ -197,7 +215,77 @@ export default function ContasReceberPage(): React.ReactElement {
   const canCancel = (s: ReceivableStatus): boolean =>
     s === "open" || s === "partial" || s === "overdue";
 
-  const renderRow = (doc: ReceivableDocumentListItem, showOs: boolean): React.ReactElement => (
+  const rowMenu = (doc: ReceivableDocumentListItem): React.ReactElement => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          type="button"
+          title="Ações"
+          data-tip-align="end"
+          aria-label={`Ações do título de ${doc.customer_name}`}
+        >
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => setReceivingDoc(doc)}>Receber</DropdownMenuItem>
+        <DropdownMenuItem className="text-error-400" onSelect={() => setCancellingDoc(doc)}>
+          Cancelar
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  // Celular: cartão no padrão de Contas a Pagar (faixa de status, status em texto, valores em coluna fixa).
+  const renderCard = (doc: ReceivableDocumentListItem, showOs: boolean): React.ReactElement => {
+    const st = displayStatus(doc);
+    const detalhe = [doc.description, showOs ? osLine(doc) : ""].filter(Boolean).join(" · ");
+    return (
+      <div key={doc.id} className="relative flex items-center gap-2 overflow-hidden rounded-[11px] bg-muted/50 py-2.5 pl-4 pr-3">
+        <span className={cn("absolute inset-y-0 left-0 w-[3px]", STATUS_STRIPE[st])} />
+        {isManager && hasBalance(doc) && (
+          <label className="-my-1 -ml-2 flex h-11 w-9 shrink-0 cursor-pointer items-center justify-center">
+            <Checkbox
+              checked={doc.id in selection}
+              onCheckedChange={() => setSelection((current) => toggle(current, doc))}
+              aria-label={`Selecionar título de ${doc.customer_name}`}
+            />
+          </label>
+        )}
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <Link
+            href={`/financeiro/contas-receber/${doc.id}` as Route}
+            className="block truncate text-sm font-medium text-foreground"
+          >
+            {doc.customer_name}
+          </Link>
+          <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-2 text-xs">
+            <span className="truncate text-muted-foreground">{detalhe || "—"}</span>
+            <span className="text-right font-mono tabular-nums font-semibold text-foreground">
+              {formatBRL(doc.amount)}
+            </span>
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-2 text-xs">
+            <span className="truncate">
+              <span className={cn("font-medium", STATUS_TEXT[st])}>{RECEIVABLE_STATUS_LABELS[st]}</span>
+              {doc.status === "partial" && (
+                <span className="font-mono tabular-nums text-muted-foreground"> · resta {formatBRL(doc.amount_remaining)}</span>
+              )}
+            </span>
+            <span className={cn("text-right font-mono tabular-nums", st === "overdue" ? "text-error-400" : "text-muted-foreground")}>
+              {formatDate(doc.due_date)}
+            </span>
+          </div>
+        </div>
+        {isManager && canCancel(doc.status) && rowMenu(doc)}
+      </div>
+    );
+  };
+
+  const renderRow = (doc: ReceivableDocumentListItem, showOs: boolean): React.ReactElement =>
+    isMobile ? renderCard(doc, showOs) : (
                 <div
                   key={doc.id}
                   className="grid grid-cols-1 md:grid-cols-[2fr_3fr_1fr_1fr_1fr_1fr_1fr_2.25rem] gap-3 px-5 py-3.5 items-center text-sm hover:bg-muted/30 transition-colors"
@@ -271,30 +359,7 @@ export default function ContasReceberPage(): React.ReactElement {
                   </div>
                   <div className="relative">
                     {/* Receber e Cancelar valem para os mesmos status e só para gerente: sem item, sem gatilho */}
-                    {isManager && canCancel(doc.status) && (
-                      <>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              type="button"
-                              title="Ações"
-                              data-tip-align="end"
-                              aria-label={`Ações do título de ${doc.customer_name}`}
-                            >
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onSelect={() => setReceivingDoc(doc)}>Receber</DropdownMenuItem>
-                            <DropdownMenuItem className="text-error-400" onSelect={() => setCancellingDoc(doc)}>
-                              Cancelar
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </>
-                    )}
+                    {isManager && canCancel(doc.status) && rowMenu(doc)}
                   </div>
                 </div>
   );
@@ -489,13 +554,13 @@ export default function ContasReceberPage(): React.ReactElement {
         </div>
 
         {/* Table */}
-        <div className="rounded-md bg-muted/50 shadow-card overflow-hidden">
+        <div className="md:overflow-hidden md:rounded-md md:bg-muted/50 md:shadow-card">
           {/* Table header */}
           <div
             className={cn(
               // celular: o cabeçalho aparece só para o gerente, e só com o "selecionar todos"
               isManager ? "flex max-md:[&>span]:hidden" : "hidden",
-              "md:grid grid-cols-[2fr_3fr_1fr_1fr_1fr_1fr_1fr_2.25rem] gap-3 px-5 py-2.5 bg-muted/30 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wide"
+              "md:grid grid-cols-[2fr_3fr_1fr_1fr_1fr_1fr_1fr_2.25rem] gap-3 px-5 py-2.5 md:bg-muted/30 md:border-b border-border max-md:px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide"
             )}
           >
             {isManager ? (
@@ -537,11 +602,11 @@ export default function ContasReceberPage(): React.ReactElement {
               Nenhum título encontrado.
             </div>
           ) : (
-            <div className="divide-y divide-white/5">
+            <div className="max-md:space-y-2 md:divide-y md:divide-white/5">
               {month
                 ? groupByDayAndOS(documents, today).map((day) => (
-                    <div key={day.day}>
-                      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 bg-muted/40 px-5 py-2 text-xs">
+                    <div key={day.day} className="max-md:space-y-2">
+                      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-1 pt-2 text-xs md:bg-muted/40 md:px-5 md:py-2">
                         <span className="font-semibold text-foreground">{formatDate(day.day)}</span>
                         <span className="font-mono tabular-nums text-muted-foreground">
                           faturado {formatBRL(day.totals.billed)} · recebido{" "}
@@ -549,9 +614,9 @@ export default function ContasReceberPage(): React.ReactElement {
                         </span>
                       </div>
                       {day.groups.map((group) => (
-                        <div key={group.key} className="divide-y divide-white/5">
+                        <div key={group.key} className="max-md:space-y-2 md:divide-y md:divide-white/5">
                           {group.label && (
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 pt-3 text-xs">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs md:px-5 md:pt-3">
                               <span className="min-w-0 truncate font-mono text-foreground/80">
                                 {group.label}
                               </span>
@@ -572,7 +637,7 @@ export default function ContasReceberPage(): React.ReactElement {
             </div>
           )}
           {documents.length > 0 && (
-            <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border px-5 py-3 font-mono text-xs tabular-nums text-muted-foreground">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 px-3 py-3 font-mono text-xs tabular-nums text-muted-foreground max-md:mt-2 max-md:rounded-[11px] max-md:bg-muted/50 md:border-t md:border-border md:px-5">
               <span className="font-sans">
                 {documents.length} título{documents.length !== 1 ? "s" : ""} no filtro
               </span>
