@@ -122,7 +122,7 @@ class ServiceOrderDeliveryService:
             service_order=order,
             user_id=delivered_by_id,
             activity_type=ActivityType.DELIVERY,
-            description=f"{user_name} realizou a entrega do veiculo ao cliente.",
+            description=f"{user_name} realizou a entrega do veículo ao cliente.",
             metadata={
                 "mileage_out": order.mileage_out,
                 "invoice_issued": order.invoice_issued,
