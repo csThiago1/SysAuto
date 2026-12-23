@@ -190,7 +190,7 @@ export default function LoginPage(): React.ReactElement {
       `}</style>
 
       {/* Força tema escuro na tela de login independente do tema do app */}
-      <div className="relative flex h-screen w-screen overflow-hidden"
+      <div className="relative flex h-dvh w-screen overflow-hidden"
         style={{
           // Override CSS variables para garantir dark mode na login
           // mesmo quando o app está em modo claro (.light)

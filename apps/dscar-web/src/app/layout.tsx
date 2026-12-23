@@ -86,7 +86,9 @@ export default function RootLayout({
           })()
         `}</Script>
       </head>
-      <body className="min-h-screen bg-background font-sans antialiased">
+      {/* App instalado no iPhone: sem 100vh aqui o iOS encurta a tela na altura do relógio
+          e sobra uma faixa morta embaixo da barra de abas. */}
+      <body className="min-h-dvh [@media(display-mode:standalone)]:min-h-screen bg-background font-sans antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>

@@ -55,7 +55,7 @@ export function Mesa(): React.ReactElement {
   const prazo = order ? textoPrazo(order, todayISO()) : null
 
   return (
-    <div className="md:-mx-8 md:-my-8 md:grid md:h-screen md:grid-cols-[290px_minmax(0,1fr)]">
+    <div className="md:-mx-8 md:-my-8 md:grid md:h-[calc(100dvh-env(safe-area-inset-top))] md:grid-cols-[290px_minmax(0,1fr)]">
       <Fila
         ordens={ordens}
         total={fila.data?.count ?? 0}

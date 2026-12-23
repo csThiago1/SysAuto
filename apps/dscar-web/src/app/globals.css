@@ -310,3 +310,16 @@
   /* Botão na borda direita: a legenda alinha pela direita para não sair da tela. */
   [data-tip][data-tip-align="end"]::after { left: auto; right: 0; transform: none; }
 }
+
+/* Celular: a janela centralizada para antes do relógio e da barra do iPhone,
+   seja qual for o max-h que a tela pediu. */
+@media (max-width: 767px) {
+  [role="dialog"][data-dialog],
+  [role="alertdialog"] {
+    max-height: min(
+      90dvh,
+      calc(100dvh - 2 * max(env(safe-area-inset-top), env(safe-area-inset-bottom)) - 1rem)
+    );
+    overflow-y: auto;
+  }
+}

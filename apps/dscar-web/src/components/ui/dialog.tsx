@@ -172,6 +172,7 @@ function DialogContent({
       <div
         ref={contentRef}
         role="dialog"
+        data-dialog=""
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
