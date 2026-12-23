@@ -58,13 +58,19 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, title, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
+    // Botão só de ícone: o `title` vira o nome acessível e a legenda de hover
+    // desenhada em CSS ([data-tip] em globals.css), no lugar da nativa, que
+    // demora e ignora o tema.
+    const isIcon = size === "icon" || size === "icon-sm";
     return (
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
-        aria-label={props["aria-label"] ?? (size === "icon" || size === "icon-sm" ? props.title : undefined)}
+        aria-label={props["aria-label"] ?? (isIcon ? title : undefined)}
+        title={isIcon ? undefined : title}
+        data-tip={isIcon ? title : undefined}
         {...props}
       />
     );

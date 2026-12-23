@@ -8,7 +8,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import type { Route } from "next"
-import { FileCode, FileText, MoreHorizontal, PackageSearch, RefreshCw } from "lucide-react"
+import { FileCode, FileText, MoreHorizontal, PackageSearch, RefreshCw, SlidersHorizontal } from "lucide-react"
 import { toast } from "sonner"
 import { z } from "zod"
 
@@ -154,9 +154,12 @@ function AcoesNota({
     }
   }
 
+  // Na tabela cada ação tem casa fixa: o mesmo ícone cai na mesma coluna em toda linha.
+  const vazio = <span aria-hidden className="hidden w-9 shrink-0 md:block" />
+
   return (
     <div className="flex items-center gap-1 md:justify-end">
-      {nota.xml_completo && (
+      {nota.xml_completo ? (
         <>
           <Button type="button" size="icon-sm" variant="ghost" title="Baixar XML" onClick={() => baixar(nota, "xml")}>
             <FileCode className="h-4 w-4" />
@@ -171,18 +174,32 @@ function AcoesNota({
             <FileText className="h-4 w-4" />
           </Button>
         </>
+      ) : (
+        <>
+          {vazio}
+          {vazio}
+        </>
       )}
-      {nota.nfe_entrada_id && (
+      {nota.nfe_entrada_id ? (
         <Button asChild size="icon-sm" variant="ghost" title="Ver entrada no estoque">
           <Link href={`/estoque/nfe-recebida/${nota.nfe_entrada_id}` as Route} aria-label="Ver entrada no estoque">
             <PackageSearch className="h-4 w-4" />
           </Link>
         </Button>
+      ) : (
+        vazio
       )}
-      {podeManifestar && (
+      {podeManifestar ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" size="icon-sm" variant="ghost" title="Manifestar" disabled={manifestar.isPending}>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              title="Manifestar"
+              data-tip-align="end"
+              disabled={manifestar.isPending}
+            >
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -198,6 +215,8 @@ function AcoesNota({
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+      ) : (
+        vazio
       )}
     </div>
   )
@@ -214,6 +233,9 @@ export default function NotasRecebidasPage() {
   const [manifestacao, setManifestacao] = useState("")
   const [busca, setBusca] = useState("")
   const [page, setPage] = useState(1)
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false)
+  // O período do mês já vem preenchido: não conta como filtro escolhido.
+  const filtrosAtivos = [empresa, tipo, manifestacao].filter(Boolean).length
   const [dialog, setDialog] = useState<{
     nota: NotaRecebida
     evento: Exclude<EventoManifestacao, "ciencia">
@@ -284,6 +306,7 @@ export default function NotasRecebidasPage() {
       />
 
       <div className="flex flex-wrap items-start gap-2">
+        <div className={cn("flex w-full flex-wrap items-start gap-2 md:contents", !filtrosAbertos && "max-md:hidden")}>
         <NativeSelect
           value={empresa}
           onChange={(e) => filtro(setEmpresa)(e.target.value)}
@@ -327,12 +350,23 @@ export default function NotasRecebidasPage() {
             </option>
           ))}
         </NativeSelect>
+        </div>
         <Input
           placeholder="Buscar emitente, número ou chave"
           value={busca}
           onChange={(e) => filtro(setBusca)(e.target.value)}
-          className="min-w-[14rem] flex-1 md:max-w-sm"
+          className="min-w-0 flex-1 max-md:order-first md:min-w-[14rem] md:max-w-sm"
         />
+        <Button
+          type="button"
+          variant="outline"
+          className="max-md:order-first md:hidden"
+          aria-expanded={filtrosAbertos}
+          onClick={() => setFiltrosAbertos((v) => !v)}
+        >
+          <SlidersHorizontal className="h-4 w-4" /> Filtros
+          {filtrosAtivos > 0 && <span className="font-mono tabular-nums">{filtrosAtivos}</span>}
+        </Button>
       </div>
 
       {isError && (
@@ -361,18 +395,23 @@ export default function NotasRecebidasPage() {
                 {formatCNPJ(n.emitente_cnpj)}
               </p>
               <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_112px] gap-x-2 gap-y-0.5 font-mono text-xs tabular-nums">
-                <span className="truncate text-muted-foreground">
+                <span className="truncate text-foreground/80">
                   {n.tipo === "nfe" ? "NF-e" : "NFS-e"} {n.numero}/{n.serie || "—"}
                 </span>
                 <span className="text-right font-semibold text-foreground">{formatCurrency(n.valor_total)}</span>
-                <span className="truncate text-muted-foreground">{formatDate(n.data_emissao)}</span>
-                <span className={cn("text-right", sit?.cor)}>{sit?.label ?? n.situacao}</span>
-                <span className="truncate text-muted-foreground">{n.manifestacao_label}</span>
-                <span className={cn("text-right", prazo.vencido ? "text-error-400" : "text-warning-400")}>
-                  {prazo.texto === "—" ? "" : prazo.texto}
+                <span className="truncate text-muted-foreground">
+                  {formatDate(n.data_emissao)} · {n.manifestacao_label}
                 </span>
+                {/* A faixa já diz a situação; texto só para o que foge de "Autorizada" ou para o prazo. */}
+                {n.situacao !== "autorizada" ? (
+                  <span className={cn("text-right", sit?.cor)}>{sit?.label ?? n.situacao}</span>
+                ) : (
+                  <span className={cn("text-right", prazo.vencido ? "text-error-400" : "text-warning-400")}>
+                    {prazo.texto === "—" ? "" : prazo.texto}
+                  </span>
+                )}
               </div>
-              <div className="mt-1.5">
+              <div className="-mb-1.5 -mr-2 mt-0.5 flex justify-end">
                 <AcoesNota nota={n} canManage={canManage} onDialog={(ev) => setDialog({ nota: n, evento: ev })} />
               </div>
             </div>
