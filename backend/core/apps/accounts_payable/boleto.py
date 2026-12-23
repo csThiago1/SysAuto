@@ -1,13 +1,18 @@
 """Boleto lido de arquivo (PDF do e-mail ou foto do papel) e casado com a conta que já existe.
 
-Sem IA: do PDF sai o texto (linha digitável e CNPJ do beneficiário), da foto sai o código de
-barras. Quem decide se o código vale é o dígito verificador (mesma regra de
+Sem IA: do PDF sai o texto (linha digitável e CNPJ do beneficiário); da foto e do PDF
+escaneado sai o código de barras e, se ele não der leitura, a linha digitável por OCR
+(tesseract). Quem decide se o código vale é o dígito verificador (mesma regra de
 ``apps/dscar-web/src/lib/boleto.ts``): leitura errada não passa por boleto bom.
 """
 
 import io
+import itertools
 import logging
+import os
 import re
+import subprocess
+import time
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -98,6 +103,90 @@ def _codigo_no_texto(texto: str) -> str:
     return ""
 
 
+def _barras_na_imagem(imagem: Any) -> str:
+    """Código de barras da imagem; a segunda tentativa amplia e realça (papel térmico, scan)."""
+    import zxingcpp
+    from PIL import Image, ImageFilter
+
+    tentativas = [imagem]
+    if max(imagem.size) <= 2400:  # ampliar imagem maior que isso pesa na memória do servidor
+        dobro = imagem.resize((imagem.width * 2, imagem.height * 2), Image.LANCZOS)
+        tentativas.append(dobro.filter(ImageFilter.UnsharpMask(4, 200, 2)))
+    for tentativa in tentativas:
+        for barra in zxingcpp.read_barcodes(tentativa, formats=zxingcpp.BarcodeFormat.ITF):
+            if ler_codigo(barra.text):
+                return barra.text
+    return ""
+
+
+# (maior lado em px, modo de página do tesseract): cada passada erra dígitos diferentes
+PASSADAS_OCR = ((4000, "6"), (3000, "6"), (2000, "11"))
+
+
+def _ocr(imagem: Any, lado: int, psm: str) -> str:
+    from PIL import Image
+
+    k = lado / max(imagem.size)
+    png = io.BytesIO()
+    tamanho = (round(imagem.width * k), round(imagem.height * k))
+    imagem.resize(tamanho, Image.LANCZOS).save(png, "PNG", compress_level=1)
+    saida = subprocess.run(
+        ["tesseract", "stdin", "stdout", "--psm", psm],
+        input=png.getvalue(),
+        capture_output=True,
+        timeout=20,
+        env={**os.environ, "OMP_THREAD_LIMIT": "1"},  # 1 thread: não disputa a CPU da API
+    )
+    return saida.stdout.decode("utf-8", "ignore")
+
+
+def _linha_por_ocr(imagem: Any) -> str:
+    """Linha digitável impressa, lida por OCR; vazio se nenhuma leitura fecha os dígitos.
+
+    O OCR troca um dígito aqui e outro ali, então os campos são juntados entre as passadas:
+    cada um dos três primeiros tem o seu dígito verificador e o conjunto tem o DV geral.
+    """
+    limite = time.monotonic() + 30
+    for giro in (0, 90, 270):  # scan deitado
+        virada = imagem.rotate(giro, expand=True) if giro else imagem
+        campos: tuple[set[str], ...] = (set(), set(), set(), set())
+        for lado, psm in PASSADAS_OCR:
+            if time.monotonic() > limite:
+                return ""
+            texto = _ocr(virada, lado, psm)
+            codigo = _codigo_no_texto(texto)
+            if codigo:
+                return codigo
+            for linha in texto.splitlines():
+                # a linha digitável fecha a linha impressa; o lixo (logo, "033-7") vem antes
+                d = re.sub(r"\D", "", linha)[-47:]
+                if len(d) < 47:
+                    continue
+                for i, campo in enumerate((d[:10], d[10:21], d[21:32])):
+                    if _mod10(campo[:-1]) == int(campo[-1]):
+                        campos[i].add(campo)
+                campos[3].add(d[32:])
+            for partes in itertools.product(*campos):
+                if ler_codigo("".join(partes)):
+                    return "".join(partes)
+    return ""
+
+
+def _codigo_na_imagem(imagem: Any) -> str:
+    from PIL import ImageOps
+
+    cinza = ImageOps.exif_transpose(imagem).convert("L")
+    codigo = _barras_na_imagem(cinza)
+    if not codigo:
+        try:
+            codigo = _linha_por_ocr(cinza)
+        except FileNotFoundError:
+            logger.warning(
+                "tesseract não instalado: boleto sem código de barras legível fica sem leitura"
+            )
+    return codigo
+
+
 def _empresas_do_grupo() -> set[str]:
     from apps.pricing_profile.models import Empresa
 
@@ -108,8 +197,7 @@ def extrair(conteudo: bytes, tipo: str) -> dict[str, str]:
     """Código e CNPJ do beneficiário tirados do arquivo, sem conferir nada ainda.
 
     PDF: texto das 3 primeiras páginas; o beneficiário é o primeiro CNPJ que não é de empresa
-    do grupo (o pagador). Foto: só o código de barras, sem beneficiário.
-    shortcut: PDF escaneado (sem texto) e foto ruim voltam vazios, usuário digita; OCR resolveria.
+    do grupo (o pagador). Foto e PDF escaneado (sem texto): só o código, sem beneficiário.
     """
     codigo, cnpj = "", ""
     try:
@@ -122,15 +210,14 @@ def extrair(conteudo: bytes, tipo: str) -> dict[str, str]:
             proprios = _empresas_do_grupo()
             cnpjs = [re.sub(r"\D", "", c) for c in CNPJ_RE.findall(texto)]
             cnpj = next((c for c in cnpjs if c not in proprios), "")
+            if not codigo:  # escaneado: o boleto é a imagem da página
+                for pagina in paginas:
+                    for figura in pagina.images:
+                        codigo = codigo or _codigo_na_imagem(figura.image)
         else:
-            import zxingcpp
             from PIL import Image
 
-            imagem = Image.open(io.BytesIO(conteudo)).convert("L")
-            for barra in zxingcpp.read_barcodes(imagem, formats=zxingcpp.BarcodeFormat.ITF):
-                if ler_codigo(barra.text):
-                    codigo = barra.text
-                    break
+            codigo = _codigo_na_imagem(Image.open(io.BytesIO(conteudo)))
     except Exception as exc:  # arquivo corrompido ou protegido: trata como "não li"
         logger.warning("Boleto por arquivo ilegível: %s", type(exc).__name__)
     return {"codigo": codigo, "beneficiario_cnpj": cnpj}
@@ -151,14 +238,18 @@ def _fornecedores_do_cnpj(cnpj: str) -> set[Any]:
     if not cnpj:
         return set()
     return set(
-        PersonDocument.objects.filter(value_hash=sha256_hex(cnpj)).values_list("person_id", flat=True)
+        PersonDocument.objects.filter(value_hash=sha256_hex(cnpj)).values_list(
+            "person_id", flat=True
+        )
     )
 
 
 def _tem_documento(supplier_id: Any) -> bool:
     from apps.persons.models import PersonDocument
 
-    return PersonDocument.objects.filter(person_id=supplier_id, doc_type__in=("CNPJ", "CPF")).exists()
+    return PersonDocument.objects.filter(
+        person_id=supplier_id, doc_type__in=("CNPJ", "CPF")
+    ).exists()
 
 
 def contas_do_boleto(lido: CodigoLido | None, cnpj: str) -> dict[str, Any]:

@@ -10,6 +10,8 @@ dnf install -y --setopt=install_weak_deps=False python3.12 python3.12-pip
 dnf install -y --setopt=install_weak_deps=False redis
 # WeasyPrint: libs de renderização
 dnf install -y --setopt=install_weak_deps=False pango gdk-pixbuf2 shared-mime-info
+# Boleto por foto/PDF escaneado: OCR da linha digitável (pacotes do EPEL)
+dnf install -y --setopt=install_weak_deps=False tesseract tesseract-langpack-eng
 
 log "2/4 redis enxuto"
 sed -i 's/^# maxmemory <bytes>/maxmemory 48mb/;s/^# maxmemory-policy .*/maxmemory-policy allkeys-lru/' /etc/redis/redis.conf || true

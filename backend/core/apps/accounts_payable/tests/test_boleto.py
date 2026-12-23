@@ -1,5 +1,7 @@
 """Boleto lido de arquivo: dígito verificador, conta candidata e alerta de beneficiário."""
 
+import shutil
+import unittest
 from datetime import date
 from decimal import Decimal
 from unittest.mock import patch
@@ -61,7 +63,9 @@ class ExtrairTestCase(Base):
 
         from apps.pricing_profile.models import Empresa
 
-        Empresa.objects.create(cnpj="99888777000166", nome_fantasia="DS CAR", razao_social="D S CAR")
+        Empresa.objects.create(
+            cnpj="99888777000166", nome_fantasia="DS CAR", razao_social="D S CAR"
+        )
         l = montar_linha()
         pdf = FPDF()
         pdf.add_page()
@@ -93,6 +97,49 @@ class ExtrairTestCase(Base):
         folha.rotate(4, fillcolor=255).save(saida, "JPEG", quality=70)
         achado = boleto.extrair(saida.getvalue(), "image/jpeg")
         assert boleto.ler_codigo(achado["codigo"]).codigo == l
+
+    def test_pdf_escaneado_le_o_codigo_de_barras_da_imagem(self) -> None:
+        import numpy as np
+        import zxingcpp
+        from fpdf import FPDF
+        from PIL import Image
+
+        l = montar_linha()
+        barras = l[:4] + l[32:47] + l[4:9] + l[10:20] + l[21:31]
+        barra = zxingcpp.create_barcode(barras, zxingcpp.BarcodeFormat.ITF).to_image(scale=3)
+        folha = Image.new("L", (1800, 900), 255)
+        folha.paste(Image.fromarray(np.asarray(barra)), (200, 350))
+        pdf = FPDF()
+        pdf.add_page()
+        pdf.image(folha, x=10, y=10, w=180)
+        achado = boleto.extrair(bytes(pdf.output()), "application/pdf")
+        assert boleto.ler_codigo(achado["codigo"]).codigo == l
+
+    @unittest.skipUnless(shutil.which("tesseract"), "precisa do tesseract instalado")
+    def test_foto_sem_barras_le_a_linha_digitavel_por_ocr(self) -> None:
+        import io
+
+        from PIL import Image, ImageDraw, ImageFont
+
+        l = montar_linha()
+        folha = Image.new("L", (2000, 600), 255)
+        ImageDraw.Draw(folha).text(
+            (60, 250),
+            f"237-2  {l[:5]}.{l[5:10]} {l[10:15]}.{l[15:21]} {l[21:26]}.{l[26:32]} {l[32]} {l[33:]}",
+            font=ImageFont.load_default(size=44),
+        )
+        saida = io.BytesIO()
+        folha.save(saida, "JPEG", quality=80)
+        assert boleto.extrair(saida.getvalue(), "image/jpeg")["codigo"] == l
+
+    def test_ocr_junta_campos_de_leituras_com_erros_diferentes(self) -> None:
+        from PIL import Image
+
+        l = montar_linha()
+        troca = lambda i: l[:i] + str((int(l[i]) + 1) % 10) + l[i + 1 :]  # noqa: E731
+        leituras = [f"0337 {troca(0)}", f"lixo {troca(40)}", "sem boleto aqui"]
+        with patch.object(boleto, "_ocr", side_effect=leituras):
+            assert boleto._linha_por_ocr(Image.new("L", (10, 10))) == l
 
     def test_arquivo_ilegivel_volta_vazio(self) -> None:
         assert boleto.extrair(b"lixo", "application/pdf") == {"codigo": "", "beneficiario_cnpj": ""}
