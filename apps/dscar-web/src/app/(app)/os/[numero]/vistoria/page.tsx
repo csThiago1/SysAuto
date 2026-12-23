@@ -84,7 +84,7 @@ export default function VistoriaPage({
 
       {/* Segmento Entrada / Saída */}
       <div
-        className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1"
+        className="grid grid-cols-2 gap-1 rounded-md border border-border bg-muted/20 p-1"
         role="tablist"
         aria-label="Tipo de vistoria"
       >
@@ -92,14 +92,14 @@ export default function VistoriaPage({
           href={`/os/${numero}/checklist` as Route}
           role="tab"
           aria-selected={false}
-          className="rounded-full py-1.5 text-center text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="rounded-sm py-2 text-center text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           Entrada
         </Link>
         <span
           role="tab"
           aria-selected
-          className="rounded-full bg-primary py-1.5 text-center text-sm font-medium text-primary-foreground"
+          className="rounded-sm border border-foreground/40 bg-muted py-2 text-center text-sm font-medium text-foreground"
         >
           Saída
         </span>

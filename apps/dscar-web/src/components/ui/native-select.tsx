@@ -18,8 +18,10 @@ export const NativeSelect = React.forwardRef<
   React.SelectHTMLAttributes<HTMLSelectElement> & { wrapperClassName?: string }
 >(function NativeSelect({ className, wrapperClassName, children, ...props }, ref) {
   return (
-    <div className={cn("relative w-full", wrapperClassName)}>
-      <select ref={ref} className={cn(FORM_SELECT, className)} {...props}>
+    <div className={cn("relative w-full min-w-0", wrapperClassName)}>
+      {/* max-w-full: com w-auto o select tomava a largura da opção mais longa e
+          vazava por cima do campo vizinho quando o wrapper tinha largura máxima. */}
+      <select ref={ref} className={cn(FORM_SELECT, "max-w-full truncate", className)} {...props}>
         {children}
       </select>
       <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

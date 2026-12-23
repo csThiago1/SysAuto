@@ -89,7 +89,7 @@ export function StepPlaca({ onAbrirDireto }: StepPlacaProps): React.ReactElement
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="rec-plate" className="label-mono">Placa</Label>
+        <Label htmlFor="rec-plate">Placa</Label>
         {/* A placa é desenhada como placa Mercosul: o campo É a placa. */}
         <div className="relative overflow-hidden rounded-md border-[3px] border-white bg-white focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-background">
           <span aria-hidden className="flex h-4 items-center justify-center bg-[#1d3a8a] text-[9px] font-bold tracking-[0.3em] text-white">

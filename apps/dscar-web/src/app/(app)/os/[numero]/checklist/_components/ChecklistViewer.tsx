@@ -355,11 +355,11 @@ export function ChecklistViewer({ osId, customerName }: { osId: string; customer
             />
           ) : (
             <Tabs value={tab} onValueChange={setTab} className="flex h-full flex-col">
-              <TabsList className="m-2 grid grid-cols-4 bg-muted/50">
-                <TabsTrigger value="danos">Danos ({damages.length})</TabsTrigger>
+              <TabsList className="m-2 flex bg-muted/50 [&>button]:flex-1 [&>button]:px-2">
+                <TabsTrigger value="danos">Danos{damages.length > 0 && <span className="ml-1 font-mono tabular-nums text-muted-foreground">{damages.length}</span>}</TabsTrigger>
                 <TabsTrigger value="fotos">Fotos</TabsTrigger>
                 <TabsTrigger value="itens">Itens</TabsTrigger>
-                <TabsTrigger value="pertences">Pertences ({belongingCount})</TabsTrigger>
+                <TabsTrigger value="pertences">Pertences{belongingCount > 0 && <span className="ml-1 font-mono tabular-nums text-muted-foreground">{belongingCount}</span>}</TabsTrigger>
               </TabsList>
               <div className="flex-1 overflow-y-auto px-3 pb-3">
                 <TabsContent value="danos" className="space-y-3">

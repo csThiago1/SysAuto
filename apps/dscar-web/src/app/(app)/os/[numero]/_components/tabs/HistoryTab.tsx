@@ -29,6 +29,14 @@ import {
 
 // ─── Field Diff ───────────────────────────────────────────────────────────────
 
+/** Datas chegam do backend em ISO (2026-11-16); o resto passa como veio. */
+export function valorLegivel(v: unknown): string {
+  const t = String(v)
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(t)
+  if (!m) return t
+  return m[4] ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : `${m[3]}/${m[2]}/${m[1]}`
+}
+
 function FieldDiff({ log }: { log: ActivityLog }) {
   const changes = log.metadata?.field_changes
   if (!changes?.length) return null
@@ -39,15 +47,15 @@ function FieldDiff({ log }: { log: ActivityLog }) {
         <div key={i} className="flex items-start gap-1.5 text-xs">
           <span className="text-muted-foreground shrink-0 mt-0.5">{change.field_label}:</span>
           {change.old_value !== null && (
-            <span className="line-through text-error-400 truncate max-w-[120px]">
-              {String(change.old_value)}
+            <span className="line-through text-error-400 truncate max-w-[120px] font-mono tabular-nums">
+              {valorLegivel(change.old_value)}
             </span>
           )}
           {change.old_value !== null && (
             <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0 mt-0.5" />
           )}
           <span className="text-success-400 font-medium truncate max-w-[120px]">
-            {String(change.new_value)}
+            {valorLegivel(change.new_value)}
           </span>
         </div>
       ))}

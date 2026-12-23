@@ -72,7 +72,7 @@ describe("ChecklistViewer", () => {
     renderViewer()
 
     expect(await screen.findByTestId("car3d")).toBeInTheDocument()
-    expect(screen.getByRole("tab", { name: "Danos (0)" })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Danos" })).toBeInTheDocument()
     expect(screen.getByText("Nenhum dano marcado — toque numa peça do carro")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Finalizar" })).toBeInTheDocument()
     // crédito CC BY do modelo (sedã sem NC → Onix) leva à página de créditos

@@ -169,10 +169,10 @@ export function ImportBudgetModal({ order, defaultSource = "cilia", open, onClos
       <Dialog open={open && !diffResult && !reconcilePayload} onOpenChange={(v) => { if (!v) onClose() }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Importar Orçamento</DialogTitle>
+            <DialogTitle>Importar orçamento</DialogTitle>
           </DialogHeader>
 
-          <div className="mb-5">
+          <div className="mb-5 mt-4">
             <label className="label-mono mb-2 block">
               Fonte de Importação
             </label>
