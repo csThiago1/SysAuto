@@ -51,10 +51,10 @@ describe("resolveCarModel", () => {
     );
   });
 
-  it("carroceria sem padrão real: provisório", () => {
-    const m = resolveCarModel({ make: null, family: null, bodyType: "van", allowNc: true }, catalog);
+  it("carroceria sem padrão permitido (picape só tem NC): provisório", () => {
+    const m = resolveCarModel({ make: null, family: null, bodyType: "pickup", allowNc: false }, catalog);
     expect(m.license).toBe("PLACEHOLDER");
-    expect(m.bodyType).toBe("van");
+    expect(m.bodyType).toBe("pickup");
   });
 });
 

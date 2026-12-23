@@ -56,14 +56,29 @@ export function regionsFor(key, m, paintMaterials) {
   ]);
 
   pair(p, "porta_diant", [box(side, [m.doorBottom, top], m.doors.front)]);
-  pair(p, "porta_tras", [box(side, [m.doorBottom, top], m.doors.rear)]);
   pair(p, "soleira", [box(side, [0.05, m.doorBottom], [archR + 2 * (wheel.r + PAD), archF - 2 * (wheel.r + PAD)])]);
-  // atrás da porta traseira: sobre a roda e, mais atrás, só por fora da tampa (coluna C incluída)
-  const behind = Math.max(archR, lid.z[1]);
-  pair(p, "lateral_tras", [
-    box(side, [0.05, top], [behind, m.doors.rear[0]]),
-    box([lid.x + 0.01, hw + 0.08], [m.bumperR, top], [zR - 0.06, behind]),
-  ]);
+  if (m.bed) {
+    // picape: atrás da porta, o resto da cabine e a lateral da caçamba (só a casca; por dentro é caçamba)
+    const bedSide = [hw - 0.12, hw + 0.08];
+    pair(p, "lateral_tras", [
+      box(side, [0.05, top], [m.bed.z[1], m.doors.front[0]]),
+      box(bedSide, [0.05, m.bed.top + 0.04], [zR - 0.06, m.bed.z[1]]),
+    ]);
+    p.cacamba = [box([-bedSide[0], bedSide[0]], [m.bed.floor - 0.03, m.bed.top + 0.04], m.bed.z)];
+  } else if (m.slide) {
+    // van: a corrediça é só do lado direito (-x); à esquerda a lateral vai até a porta da frente
+    p.lateral_tras_e = [box(side, [0.05, top], [zR - 0.06, m.doors.front[0]])];
+    p.lateral_tras_d = [mirror(box(side, [0.05, top], [zR - 0.06, m.slide[0]]))];
+    p.porta_lateral_corredica = [mirror(box(side, [m.doorBottom, top], m.slide))];
+  } else {
+    pair(p, "porta_tras", [box(side, [m.doorBottom, top], m.doors.rear)]);
+    // atrás da porta traseira: sobre a roda e, mais atrás, só por fora da tampa (coluna C incluída)
+    const behind = Math.max(archR, lid.z[1]);
+    pair(p, "lateral_tras", [
+      box(side, [0.05, top], [behind, m.doors.rear[0]]),
+      box([lid.x + 0.01, hw + 0.08], [m.bumperR, top], [zR - 0.06, behind]),
+    ]);
+  }
 
   p.teto = [box([-hw + 0.1, hw - 0.1], [top, roof + 0.16], m.roofZ)]; // + barras e antena
   p.tampa_tras = [grow([[-lid.x, lid.x], lid.y, lid.z])];
@@ -94,7 +109,8 @@ export function regionsFor(key, m, paintMaterials) {
  * bumperF/bumperR: topo dos para-choques; hoodX: meia largura do capô; cowl: quanto o capô sobe acima
  * da base do para-brisa; windshield/rearGlass: meia largura e [z, y] da base e do topo; lid: tampa
  * traseira (meia largura, y, z); roofZ: z do teto; headlight/taillight/mirror: listas de caixas do lado
- * esquerdo; grille: caixas da grade.
+ * esquerdo; grille: caixas da grade. Picape: bed (z, piso e borda da caçamba), sem doors.rear. Van: slide (z da
+ * corrediça, lado direito), sem doors.rear.
  */
 export const LANDMARKS = {
   polo: {
@@ -201,5 +217,84 @@ export const LANDMARKS = {
       [[-0.38, 0.38], [0.757, 0.971], [1.85, 2.005]],
       [[-0.346, 0.346], [0.242, 0.641], [1.85, 2.0]],
     ],
+  },
+  tcross: {
+    hw: 0.876,
+    roof: 1.523,
+    roofBand: 0.13,
+    zF: 2.108,
+    zR: -2.108,
+    sideDepth: 0.32,
+    wheel: { r: 0.3335, x: [0.64, 0.854], front: 1.272, rear: -1.375 },
+    doorBottom: 0.28,
+    doors: { front: [-0.29, 0.8], rear: [-1.31, -0.29] },
+    bumperF: 0.7,
+    bumperR: 0.62,
+    hoodX: 0.68,
+    cowl: 0.12,
+    windshield: { x: 0.704, base: [1.13, 0.987], top: [0.28, 1.445] },
+    rearGlass: { x: 0.653, base: [-1.943, 1.105], top: [-1.62, 1.397] },
+    lid: { x: 0.654, y: [0.62, 1.47], z: [-2.03, -1.465] },
+    roofZ: [-1.55, 0.36],
+    headlight: [[[0.38, 0.82], [0.674, 0.868], [1.535, 1.992]]],
+    taillight: [[[0.45, 0.8], [0.827, 1.041], [-1.99, -1.67]]],
+    mirror: [[[0.787, 1.025], [1.065, 1.198], [0.467, 0.68]]],
+    grille: [
+      [[-0.4, 0.4], [0.69, 0.86], [1.95, 2.11]],
+      [[-0.6, 0.6], [0.25, 0.6], [1.9, 2.11]],
+    ],
+  },
+  // o modelo fica 1,1 cm para a direita do centro (retrovisor esquerdo mais saliente); as medidas são a média
+  saveiro: {
+    hw: 0.845,
+    roof: 1.465,
+    roofBand: 0.13,
+    zF: 2.239,
+    zR: -2.239,
+    sideDepth: 0.32,
+    wheel: { r: 0.2975, x: [0.61, 0.83], front: 1.431, rear: -1.3215 },
+    doorBottom: 0.27,
+    doors: { front: [-0.259, 1.022] },
+    bed: { z: [-1.98, -0.37], floor: 0.5, top: 1.07 },
+    bumperF: 0.62,
+    bumperR: 0.63,
+    hoodX: 0.64,
+    cowl: 0.12,
+    windshield: { x: 0.634, base: [1.273, 0.97], top: [0.459, 1.371] },
+    rearGlass: { x: 0.615, base: [-0.315, 1.06], top: [-0.369, 1.412] },
+    lid: { x: 0.6, y: [0.53, 1.1], z: [-2.18, -1.98] },
+    roofZ: [-0.37, 0.48],
+    headlight: [[[0.4, 0.76], [0.605, 0.81], [1.7, 2.16]]],
+    taillight: [[[0.6, 0.8], [0.714, 0.983], [-2.12, -1.95]]],
+    mirror: [[[0.8, 0.95], [0.93, 1.08], [0.78, 0.98]]],
+    grille: [
+      [[-0.42, 0.42], [0.62, 0.78], [2.05, 2.24]],
+      [[-0.35, 0.35], [0.28, 0.4], [2.1, 2.24]],
+    ],
+  },
+  // furgão sem vidro traseiro: a caixa do vidro fica na metade de cima das portas de trás
+  ducato: {
+    hw: 1.04,
+    roof: 2.245,
+    roofBand: 0.15,
+    zF: 2.5,
+    zR: -2.5,
+    sideDepth: 0.3,
+    wheel: { r: 0.3505, x: [0.771, 1.025], front: 1.5425, rear: -1.4605 },
+    doorBottom: 0.4,
+    doors: { front: [0.18, 1.25] },
+    slide: [-1.07, 0.18],
+    bumperF: 0.98,
+    bumperR: 0.48,
+    hoodX: 0.8,
+    cowl: 0.12,
+    windshield: { x: 0.9, base: [1.95, 1.33], top: [1.25, 2.05] },
+    rearGlass: { x: 0.6, base: [-2.42, 1.45], top: [-2.4, 1.95] },
+    lid: { x: 0.82, y: [0.45, 2.1], z: [-2.46, -2.36] },
+    roofZ: [-2.35, 1.2],
+    headlight: [[[0.55, 0.95], [1.0, 1.244], [1.8, 2.315]]],
+    taillight: [[[0.84, 1.03], [0.868, 1.419], [-2.39, -2.29]]],
+    mirror: [[[1.05, 1.254], [1.28, 1.62], [1.2, 1.35]]],
+    grille: [[[-0.5, 0.5], [0.7, 0.95], [2.3, 2.5]]],
   },
 };

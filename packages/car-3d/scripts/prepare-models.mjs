@@ -125,6 +125,68 @@ const MODELS = {
     glass: ["Windows"],
     simplifyError: 0.0002, // 954 mil triângulos no original
   },
+  tcross: {
+    src: "tcross.glb",
+    scale: 1,
+    turn: false,
+    // inner/_fj_/Warm_box/usb = interior; BADG = emblemas e placas (textura); 93/94 = rodas aro 16 sobrepostas às 17;
+    // 91/92 = miolo das rodas com o logo VW na textura
+    // 85/86 = logo VW e letreiros da tampa
+    dropNodes: /inner|_fj_|BADG|Warm_box|usb_|^9[1-4]_|^8[56]_trunk_metal/,
+    dropParts: [
+      [[-0.08, 0.08], [0.69, 0.87], [1.9, 2.12]], // logo VW dianteiro
+    ],
+    // o logo VW das rodas é textura num disco do miolo, na malha dos pneus: corta o disco e tampa de preto
+    cuts: [
+      { mesh: /tire_map/, box: [[0.82, 0.86], [0.295, 0.372], [1.233, 1.311]] },
+      { mesh: /tire_map/, box: [[-0.86, -0.82], [0.295, 0.372], [1.233, 1.311]] },
+      { mesh: /tire_map/, box: [[0.82, 0.86], [0.295, 0.372], [-1.414, -1.336]] },
+      { mesh: /tire_map/, box: [[-0.86, -0.82], [0.295, 0.372], [-1.414, -1.336]] },
+    ],
+    patches: [
+      { material: "B_metal", points: hubCap(0.838, 0.3336, 1.2719, 0.034) },
+      { material: "B_metal", points: hubCap(-0.838, 0.3336, 1.2719, 0.034) },
+      { material: "B_metal", points: hubCap(0.838, 0.3336, -1.3751, 0.034) },
+      { material: "B_metal", points: hubCap(-0.838, 0.3336, -1.3751, 0.034) },
+    ],
+    paint: ["carpaint"],
+    glass: ["glass", "black_glass"],
+    simplifyError: 0.0001,
+  },
+  saveiro: {
+    src: "saveiro.glb",
+    scale: 100,
+    turn: false,
+    dropNodes: /^Int[ #]/,
+    dropParts: [
+      [[-0.1, 0.1], [0.6, 0.78], [2.0, 2.3]], // logo VW dianteiro
+      [[-0.24, 0.24], [0.39, 0.58], [2.05, 2.3]], // placa dianteira
+      [[-0.09, 0.09], [0.84, 1.0], [-2.3, -2.05]], // logo VW traseiro
+      [[-0.46, 0.46], [0.7, 0.795], [-2.3, -2.05]], // letreiro ROBUST
+      [[-0.24, 0.24], [0.38, 0.56], [-2.3, -2.05]], // placa traseira
+      // logo VW do miolo das 4 rodas (o modelo fica 1,1 cm para a esquerda do centro)
+      [[0.7, 0.86], [0.272, 0.323], [1.405, 1.456]],
+      [[-0.88, -0.7], [0.272, 0.323], [1.405, 1.456]],
+      [[0.7, 0.86], [0.272, 0.323], [-1.346, -1.295]],
+      [[-0.88, -0.7], [0.272, 0.323], [-1.346, -1.295]],
+    ],
+    paint: ["CarPaint"],
+    glass: ["windows"],
+    simplifyError: 0.0001,
+  },
+  ducato: {
+    src: "ducato.glb",
+    scale: 0.01,
+    turn: false,
+    dropNodes: /_interior_|driving_wheel/,
+    dropParts: [
+      [[-0.09, 0.09], [0.79, 0.97], [2.2, 2.55]], // logo Fiat dianteiro
+      [[0.34, 0.49], [1.145, 1.295], [-2.47, -2.36]], // logo Fiat traseiro, com o aro
+    ],
+    paint: ["varnish"],
+    glass: ["glass"],
+    simplifyError: 0.0001,
+  },
 };
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
