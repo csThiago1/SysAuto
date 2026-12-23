@@ -131,7 +131,8 @@ export function Sidebar(): React.ReactElement {
   const counts = { "/os": usePlacar(desktop).patio };
 
   return (
-    <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-card md:flex">
+    // Na Mesa de OS a fila ocupa o lugar do menu.
+    <aside className={cn("hidden w-60 shrink-0 flex-col border-r border-border bg-card", pathname !== "/os/mesa" && "md:flex")}>
       <div className="space-y-4 border-b border-border p-4">
         <div className="flex gap-4">
           {/* Logo "Parada Obrigatória" (ticket): branca no escuro, preta no claro */}
