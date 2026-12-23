@@ -938,6 +938,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts-payable/documents/read-boleto/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Le o boleto de um PDF ou foto e aponta a conta em aberto a que ele pertence.
+         *
+         *     POST /accounts-payable/documents/read-boleto/  multipart: file
+         *     Nao grava nada: devolve o codigo conferido, o beneficiario impresso, a conta que ja
+         *     tem este codigo (se houver) e as contas em aberto sem boleto que podem ser dele.
+         */
+        post: operations["accounts_payable_documents_read_boleto_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts-payable/documents/reopen-batch/": {
         parameters: {
             query?: never;
@@ -2774,6 +2797,7 @@ export interface paths {
          * @description Notas emitidas contra os CNPJs do grupo: lista, estado, sincronização, manifestação.
          *
          *     Leitura (lista, estado, xml, pdf): CONSULTANT+. Sincronizar e manifestar: MANAGER+.
+         *     Gerar financeiro: CONSULTANT+, como criar conta a pagar.
          */
         get: operations["fiscal_notas_recebidas_list"];
         put?: never;
@@ -2795,10 +2819,29 @@ export interface paths {
          * @description Notas emitidas contra os CNPJs do grupo: lista, estado, sincronização, manifestação.
          *
          *     Leitura (lista, estado, xml, pdf): CONSULTANT+. Sincronizar e manifestar: MANAGER+.
+         *     Gerar financeiro: CONSULTANT+, como criar conta a pagar.
          */
         get: operations["fiscal_notas_recebidas_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fiscal/notas-recebidas/{id}/financeiro/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Contas a pagar da nota: GET propõe as parcelas do XML; POST gera. */
+        get: operations["fiscal_notas_recebidas_financeiro_retrieve"];
+        put?: never;
+        /** @description Contas a pagar da nota: GET propõe as parcelas do XML; POST gera. */
+        post: operations["fiscal_notas_recebidas_financeiro_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11734,6 +11777,18 @@ export interface components {
         CondicaoPagamentoRequest: {
             label: string;
         };
+        /** @description Conta já lançada que pode ser da mesma nota. */
+        ContaParecida: {
+            /** Format: uuid */
+            id: string;
+            fornecedor: string;
+            document_number: string;
+            /** Format: decimal */
+            amount: string;
+            /** Format: date */
+            due_date: string;
+            status_display: string;
+        };
         /**
          * @description * `CELULAR` - Celular
          *     * `COMERCIAL` - Comercial
@@ -13981,6 +14036,12 @@ export interface components {
             receivable_id?: string | null;
             data: unknown;
         };
+        /** @description Body de POST /fiscal/notas-recebidas/{id}/financeiro/. */
+        GerarFinanceiroRequestRequest: {
+            vencimentos: string[];
+            /** Format: uuid */
+            category_id?: string | null;
+        };
         GoalTarget: {
             /** Format: uuid */
             readonly id: string;
@@ -15860,6 +15921,11 @@ export interface components {
             /** Format: uuid */
             readonly nfe_entrada_id: string | null;
             readonly eventos: components["schemas"]["EventoNotaRecebida"][];
+            /**
+             * Format: uuid
+             * @description Primeira conta a pagar não cancelada desta nota.
+             */
+            readonly conta_a_pagar_id: string | null;
         };
         NotificationPreference: {
             os_status_changes: boolean;
@@ -18280,6 +18346,14 @@ export interface components {
             /** Observações */
             observacoes?: string;
             is_active?: boolean;
+        };
+        /** @description Parcela proposta para o contas a pagar (``vencimento`` nulo: a nota não traz). */
+        ParcelaNota: {
+            numero: string;
+            /** Format: date */
+            vencimento: string | null;
+            /** Format: decimal */
+            valor: string;
         };
         /**
          * @description * `CONCORDADO` - Concordado
@@ -21616,6 +21690,11 @@ export interface components {
             margem_padrao_pct?: string | null;
             observacoes?: string;
             is_active?: boolean;
+        };
+        /** @description Resposta de GET /fiscal/notas-recebidas/{id}/financeiro/. */
+        PropostaFinanceira: {
+            parcelas: components["schemas"]["ParcelaNota"][];
+            parecidas: components["schemas"]["ContaParecida"][];
         };
         /** @description Body de POST /notifications/subscribe/ — formato PushSubscription do browser. */
         PushSubscribeRequest: {
@@ -27276,6 +27355,31 @@ export interface operations {
             };
         };
     };
+    accounts_payable_documents_read_boleto_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     accounts_payable_documents_reopen_batch_create: {
         parameters: {
             query?: never;
@@ -30740,6 +30844,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotaRecebida"];
+                };
+            };
+        };
+    };
+    fiscal_notas_recebidas_financeiro_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this nota recebida. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropostaFinanceira"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailResponse"];
+                };
+            };
+        };
+    };
+    fiscal_notas_recebidas_financeiro_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this nota recebida. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GerarFinanceiroRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["GerarFinanceiroRequestRequest"];
+                "multipart/form-data": components["schemas"]["GerarFinanceiroRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaRecebida"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailResponse"];
                 };
             };
         };

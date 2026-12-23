@@ -18,6 +18,7 @@ import logging
 import threading
 
 from django.conf import settings
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.files.storage import default_storage
 from django.db import connection
 from django.db.models import F, Q
@@ -55,6 +56,7 @@ from apps.fiscal.serializers import (
     FiscalDocumentListSerializer,
     FiscalDocumentSerializer,
     EstadoDistribuicaoSerializer,
+    GerarFinanceiroRequestSerializer,
     ManifestarNotaRequestSerializer,
     ManualNfeInputSerializer,
     ManualNfseInputSerializer,
@@ -70,6 +72,7 @@ from apps.fiscal.serializers import (
     NfseEmitRequestSerializer,
     NfseSubstituirRequestSerializer,
     NotaRecebidaSerializer,
+    PropostaFinanceiraSerializer,
     ResultadoSincronizacaoSerializer,
     SincronizarNotasRequestSerializer,
     ResumoFiscalResponseSerializer,
@@ -77,6 +80,7 @@ from apps.fiscal.serializers import (
 from apps.fiscal.proprio.certificado import CertificadoInvalido, salvar_certificado
 from apps.fiscal.proprio.danfe import gerar_danfe_pdf
 from apps.fiscal.proprio.danfse import gerar_danfse_pdf, regravar_danfse
+from apps.fiscal.proprio.leitura_recebidas import DocumentoIlegivel, ler_nfse, ler_proc_nfe
 from apps.fiscal.proprio.manifestacao import ManifestacaoRecusada, manifestar
 from apps.fiscal.proprio.manifesto import sincronizar_empresas
 from apps.fiscal.services.ingestao import EstoqueJaGerado, NFeIngestaoService
@@ -994,6 +998,7 @@ class NotaRecebidaViewSet(PermissionsByActionMixin, viewsets.ReadOnlyModelViewSe
     """Notas emitidas contra os CNPJs do grupo: lista, estado, sincronização, manifestação.
 
     Leitura (lista, estado, xml, pdf): CONSULTANT+. Sincronizar e manifestar: MANAGER+.
+    Gerar financeiro: CONSULTANT+, como criar conta a pagar.
     """
 
     serializer_class = NotaRecebidaSerializer
@@ -1002,7 +1007,7 @@ class NotaRecebidaViewSet(PermissionsByActionMixin, viewsets.ReadOnlyModelViewSe
     def get_queryset(self):  # type: ignore[override]
         qs = (
             NotaRecebida.objects.filter(is_active=True)
-            .prefetch_related("eventos")
+            .prefetch_related("eventos", "contas_a_pagar")
             .order_by("-data_emissao", "-pk")
         )
         p = self.request.query_params
@@ -1091,6 +1096,60 @@ class NotaRecebidaViewSet(PermissionsByActionMixin, viewsets.ReadOnlyModelViewSe
             )
         nota.refresh_from_db()
         return Response(NotaRecebidaSerializer(nota).data)
+
+    @extend_schema(
+        methods=["GET"],
+        responses={200: PropostaFinanceiraSerializer, 400: DetailResponseSerializer},
+    )
+    @extend_schema(
+        methods=["POST"],
+        request=GerarFinanceiroRequestSerializer,
+        responses={201: NotaRecebidaSerializer, 400: DetailResponseSerializer},
+    )
+    @action(detail=True, methods=["get", "post"])
+    def financeiro(self, request: Request, pk: str | None = None) -> Response:
+        """Contas a pagar da nota: GET propõe as parcelas do XML; POST gera."""
+        from apps.accounts_payable.da_nota import (
+            contas_parecidas,
+            gerar_contas,
+            parcelas_da_nota,
+            validar_geracao,
+        )
+
+        nota, conteudo = self._xml()
+        if conteudo is None:
+            return Response(
+                {"detail": "XML completo ainda não recebido."}, status=status.HTTP_404_NOT_FOUND
+            )
+        try:
+            ler = ler_proc_nfe if nota.tipo == NotaRecebida.Tipo.NFE else ler_nfse
+            dados = ler(conteudo)
+            if request.method == "GET":
+                validar_geracao(nota, dados)
+                proposta = {
+                    "parcelas": parcelas_da_nota(dados),
+                    "parecidas": contas_parecidas(nota, dados)[:5],
+                }
+                return Response(PropostaFinanceiraSerializer(proposta).data)
+            pedido = GerarFinanceiroRequestSerializer(data=request.data)
+            pedido.is_valid(raise_exception=True)
+            gerar_contas(
+                nota,
+                dados,
+                vencimentos=pedido.validated_data["vencimentos"],
+                category_id=pedido.validated_data.get("category_id"),
+                user=request.user,
+            )
+        except DocumentoIlegivel:
+            return Response(
+                {"detail": "Não foi possível ler o XML da nota."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except DjangoValidationError as exc:
+            return Response({"detail": exc.messages[0]}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            NotaRecebidaSerializer(self.get_object()).data, status=status.HTTP_201_CREATED
+        )
 
     def _xml(self) -> tuple[NotaRecebida, bytes | None]:
         nota = self.get_object()

@@ -394,3 +394,37 @@ export function useManifestarNota() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["notas-recebidas"] }),
   })
 }
+
+export type PropostaFinanceira = ApiSchema<"PropostaFinanceira">
+
+/** Parcelas que a nota geraria no contas a pagar e contas já lançadas parecidas com ela. */
+export function usePropostaFinanceira(id: string) {
+  return useQuery({
+    queryKey: ["notas-recebidas", "financeiro", id],
+    queryFn: () => apiFetch<PropostaFinanceira>(`${FISCAL}/notas-recebidas/${id}/financeiro/`),
+    retry: false,
+    // sempre a situação de agora: a conta pode ter sido lançada ou cancelada em outra tela
+    gcTime: 0,
+  })
+}
+
+/** Gera as contas a pagar da nota, uma por parcela (um vencimento para cada). */
+export function useGerarFinanceiro() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      id,
+      ...payload
+    }: { id: string } & ApiSchema<"GerarFinanceiroRequestRequest">) =>
+      apiFetch<NotaRecebida>(`${FISCAL}/notas-recebidas/${id}/financeiro/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        offline: false,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["notas-recebidas", "lista"] })
+      void qc.invalidateQueries({ queryKey: ["accounts-payable"] })
+    },
+  })
+}

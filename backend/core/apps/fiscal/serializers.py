@@ -7,6 +7,7 @@ Serializers para NFeEntrada, NFeEntradaItem, FiscalDocument e emissão manual NF
 """
 
 from datetime import timedelta
+from uuid import UUID
 
 from django.utils import timezone
 from rest_framework import serializers
@@ -462,6 +463,7 @@ class NotaRecebidaSerializer(serializers.ModelSerializer):
     prazo_manifestacao = serializers.DateField(read_only=True)
     nfe_entrada_id = serializers.UUIDField(read_only=True, allow_null=True)
     eventos = EventoNotaRecebidaSerializer(many=True, read_only=True)
+    conta_a_pagar_id = serializers.SerializerMethodField()
 
     class Meta:
         model = NotaRecebida
@@ -470,9 +472,48 @@ class NotaRecebidaSerializer(serializers.ModelSerializer):
             "emitente_cnpj", "emitente_nome", "data_emissao", "data_autorizacao",
             "valor_total", "situacao", "manifestacao", "manifestacao_label",
             "manifestacao_em", "manifestacao_justificativa", "prazo_manifestacao",
-            "xml_completo", "nfe_entrada_id", "eventos",
+            "xml_completo", "nfe_entrada_id", "eventos", "conta_a_pagar_id",
         ]
         read_only_fields = fields
+
+    def get_conta_a_pagar_id(self, obj: NotaRecebida) -> UUID | None:
+        """Primeira conta a pagar não cancelada desta nota."""
+        # .all() em Python: usa o prefetch da lista
+        contas = [c for c in obj.contas_a_pagar.all() if c.is_active and c.status != "cancelled"]
+        return min(contas, key=lambda c: c.due_date).pk if contas else None
+
+
+class ParcelaNotaSerializer(serializers.Serializer):
+    """Parcela proposta para o contas a pagar (``vencimento`` nulo: a nota não traz)."""
+
+    numero = serializers.CharField(allow_blank=True)
+    vencimento = serializers.DateField(allow_null=True)
+    valor = serializers.DecimalField(max_digits=14, decimal_places=2)
+
+
+class ContaParecidaSerializer(serializers.Serializer):
+    """Conta já lançada que pode ser da mesma nota."""
+
+    id = serializers.UUIDField()
+    fornecedor = serializers.CharField(source="supplier.full_name")
+    document_number = serializers.CharField()
+    amount = serializers.DecimalField(max_digits=18, decimal_places=2)
+    due_date = serializers.DateField()
+    status_display = serializers.CharField(source="get_status_display")
+
+
+class PropostaFinanceiraSerializer(serializers.Serializer):
+    """Resposta de GET /fiscal/notas-recebidas/{id}/financeiro/."""
+
+    parcelas = ParcelaNotaSerializer(many=True)
+    parecidas = ContaParecidaSerializer(many=True)
+
+
+class GerarFinanceiroRequestSerializer(serializers.Serializer):
+    """Body de POST /fiscal/notas-recebidas/{id}/financeiro/."""
+
+    vencimentos = serializers.ListField(child=serializers.DateField(), min_length=1, max_length=120)
+    category_id = serializers.UUIDField(required=False, allow_null=True)
 
 
 class EstadoDistribuicaoSerializer(serializers.ModelSerializer):

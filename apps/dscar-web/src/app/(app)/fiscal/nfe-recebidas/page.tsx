@@ -2,13 +2,22 @@
 
 /**
  * Notas recebidas — NF-e e NFS-e emitidas contra as empresas do grupo (distribuição da
- * Receita), com manifestação do destinatário e atalho para a entrada no estoque.
+ * Receita), com manifestação do destinatário, lançamento no contas a pagar e atalho para a entrada no estoque.
  */
 
 import { useState } from "react"
 import Link from "next/link"
 import type { Route } from "next"
-import { FileCode, FileText, MoreHorizontal, PackageSearch, RefreshCw, SlidersHorizontal } from "lucide-react"
+import {
+  FileCode,
+  FileText,
+  HandCoins,
+  MoreHorizontal,
+  PackageSearch,
+  RefreshCw,
+  SlidersHorizontal,
+  Wallet,
+} from "lucide-react"
 import { toast } from "sonner"
 import { z } from "zod"
 
@@ -43,6 +52,7 @@ import { isTouchDevice } from "@/app/(app)/os/[numero]/_components/PdfShareActio
 import { diasParaPrazo } from "@/lib/fiscal-prazo"
 import { cn } from "@/lib/utils"
 
+import { FinanceiroDialog } from "./_components/financeiro-dialog"
 import { EVENTOS_COM_DIALOG, ManifestarDialog } from "./_components/manifestar-dialog"
 
 const FISCAL = "/api/proxy/fiscal"
@@ -132,10 +142,14 @@ function prazoInfo(nota: NotaRecebida): { texto: string; vencido: boolean } {
 function AcoesNota({
   nota,
   canManage,
+  canFinanceiro,
+  onFinanceiro,
   onDialog,
 }: {
   nota: NotaRecebida
   canManage: boolean
+  canFinanceiro: boolean
+  onFinanceiro: () => void
   onDialog: (evento: Exclude<EventoManifestacao, "ciencia">) => void
 }) {
   const manifestar = useManifestarNota()
@@ -179,6 +193,22 @@ function AcoesNota({
           {vazio}
           {vazio}
         </>
+      )}
+      {nota.conta_a_pagar_id ? (
+        <Button asChild size="icon-sm" variant="ghost" title="Ver no contas a pagar">
+          <Link
+            href={`/financeiro/contas-pagar/${nota.conta_a_pagar_id}` as Route}
+            aria-label="Ver no contas a pagar"
+          >
+            <Wallet className="h-4 w-4 text-success-400" />
+          </Link>
+        </Button>
+      ) : canFinanceiro && nota.xml_completo && nota.situacao === "autorizada" ? (
+        <Button type="button" size="icon-sm" variant="ghost" title="Gerar financeiro" onClick={onFinanceiro}>
+          <HandCoins className="h-4 w-4" />
+        </Button>
+      ) : (
+        vazio
       )}
       {nota.nfe_entrada_id ? (
         <Button asChild size="icon-sm" variant="ghost" title="Ver entrada no estoque">
@@ -241,7 +271,10 @@ export default function NotasRecebidasPage() {
     evento: Exclude<EventoManifestacao, "ciencia">
   } | null>(null)
 
+  const [financeiro, setFinanceiro] = useState<NotaRecebida | null>(null)
+
   const canManage = usePermission("MANAGER")
+  const canFinanceiro = usePermission("CONSULTANT")
   const { data: empresas = [] } = useEmpresas()
   const { data: estado = [] } = useEstadoDistribuicao()
   const sincronizar = useSincronizarNotas()
@@ -412,7 +445,13 @@ export default function NotasRecebidasPage() {
                 )}
               </div>
               <div className="-mb-1.5 -mr-2 mt-0.5 flex justify-end">
-                <AcoesNota nota={n} canManage={canManage} onDialog={(ev) => setDialog({ nota: n, evento: ev })} />
+                <AcoesNota
+                  nota={n}
+                  canManage={canManage}
+                  canFinanceiro={canFinanceiro}
+                  onFinanceiro={() => setFinanceiro(n)}
+                  onDialog={(ev) => setDialog({ nota: n, evento: ev })}
+                />
               </div>
             </div>
           )
@@ -469,7 +508,13 @@ export default function NotasRecebidasPage() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <AcoesNota nota={n} canManage={canManage} onDialog={(ev) => setDialog({ nota: n, evento: ev })} />
+                      <AcoesNota
+                        nota={n}
+                        canManage={canManage}
+                        canFinanceiro={canFinanceiro}
+                        onFinanceiro={() => setFinanceiro(n)}
+                        onDialog={(ev) => setDialog({ nota: n, evento: ev })}
+                      />
                     </TableCell>
                   </TableRow>
                 )
@@ -502,6 +547,7 @@ export default function NotasRecebidasPage() {
         )}
       </div>
 
+      {financeiro && <FinanceiroDialog nota={financeiro} onClose={() => setFinanceiro(null)} />}
       {dialog && <ManifestarDialog nota={dialog.nota} evento={dialog.evento} onClose={() => setDialog(null)} />}
     </div>
   )
