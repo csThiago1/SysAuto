@@ -12,7 +12,7 @@ export function TeamProductivityTable({ members }: Props) {
       // Vazio compacto e alinhado a esquerda: centralizado num card alto o
       // texto caia bem embaixo do FAB flutuante e ficava cortado.
       <div className="bg-card rounded-md border border-border px-4 py-3">
-        <h3 className="mb-1 text-sm font-semibold text-foreground/70">Produtividade da Equipe</h3>
+        <h3 className="mb-1 text-sm font-semibold text-foreground/70">Produtividade</h3>
         <p className="text-sm text-muted-foreground">
           Nenhum apontamento registrado este mês.
         </p>
@@ -23,7 +23,7 @@ export function TeamProductivityTable({ members }: Props) {
   return (
     <div className="bg-card rounded-md border border-border overflow-hidden">
       <div className="px-4 py-3 border-b border-border">
-        <h3 className="text-sm font-semibold text-foreground/70">Produtividade da Equipe (mês)</h3>
+        <h3 className="text-sm font-semibold text-foreground/70">Produtividade (mês)</h3>
       </div>
       {/* Mobile card view */}
       <div className="md:hidden divide-y divide-white/5">
@@ -44,7 +44,7 @@ export function TeamProductivityTable({ members }: Props) {
             <TableHeader className="bg-muted/30">
               <TableRow>
                 <TableHead>Colaborador</TableHead>
-                <TableHead className="text-right">OS Abertas</TableHead>
+                <TableHead className="text-right">OS abertas</TableHead>
                 <TableHead className="text-right">Entregues (mês)</TableHead>
               </TableRow>
             </TableHeader>

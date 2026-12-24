@@ -90,7 +90,7 @@ export function SchedulingDialog({ open, onOpenChange, defaultDate }: Props) {
           <DialogTitle>Agendar OS</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col mt-2">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col mt-4">
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
           {/* Busca OS */}
           <div>
@@ -111,7 +111,7 @@ export function SchedulingDialog({ open, onOpenChange, defaultDate }: Props) {
               <div className="relative">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
                 <Input
-                  className="h-8 pl-8"
+                  className="pl-8"
                   placeholder="Buscar por placa, número ou cliente..."
                   value={osSearch}
                   onChange={(e) => setOsSearch(e.target.value)}
@@ -139,7 +139,7 @@ export function SchedulingDialog({ open, onOpenChange, defaultDate }: Props) {
 
           {/* Data/hora entrada */}
           <div>
-            <label className={LABEL}>Data e Hora de Entrada *</label>
+            <label className={LABEL}>Data e hora de entrada *</label>
             <Controller
               name="scheduling_date"
               control={control}
@@ -154,8 +154,8 @@ export function SchedulingDialog({ open, onOpenChange, defaultDate }: Props) {
 
           {/* Dias de reparo */}
           <div>
-            <label className={LABEL}>Dias de Reparo</label>
-            <Input type="number" min="0" className="h-8" placeholder="Ex: 5" {...register("repair_days")} aria-invalid={!!errors.repair_days} />
+            <label className={LABEL}>Dias de reparo</label>
+            <Input type="number" min="0" placeholder="Ex: 5" {...register("repair_days")} aria-invalid={!!errors.repair_days} />
             {estimatedDelivery && (
               <p className="mt-0.5 text-xs text-success-400">
                 Previsão de entrega: {new Date(estimatedDelivery + "T12:00:00").toLocaleDateString("pt-BR")}
@@ -168,7 +168,7 @@ export function SchedulingDialog({ open, onOpenChange, defaultDate }: Props) {
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
-              Salvar Agendamento
+              Salvar agendamento
             </Button>
           </div>
         </form>

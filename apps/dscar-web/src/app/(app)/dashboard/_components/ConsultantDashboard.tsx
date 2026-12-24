@@ -52,7 +52,7 @@ export function ConsultantDashboard({ data }: Props) {
       {/* OS recentes */}
       <div className="bg-card rounded-md border border-border overflow-hidden">
         <div className="px-4 py-3 border-b border-white/5">
-          <h2 className="text-sm font-semibold text-foreground/70">Minhas OS em Andamento</h2>
+          <h2 className="text-sm font-semibold text-foreground/70">Minhas OS em andamento</h2>
         </div>
         {data.my_recent_os.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Nenhuma OS em andamento.</p>
@@ -95,7 +95,7 @@ export function ConsultantDashboard({ data }: Props) {
                       <TableHead>Placa</TableHead>
                       <TableHead>Cliente</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Dias na Oficina</TableHead>
+                      <TableHead className="text-right">Dias na oficina</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

@@ -12,7 +12,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts"
-import { formatCurrency } from "@paddock/utils"
 import type { BillingMonthPoint } from "@paddock/types"
 
 /**
@@ -62,7 +61,7 @@ export function BillingByTypeChart({ data }: Props) {
   return (
     <div className="bg-muted/50 rounded-md border border-border shadow-sm p-4">
       <h3 className="text-sm font-semibold text-foreground/70 mb-4">
-        Faturamento — Últimos 6 Meses
+        Faturamento dos últimos 6 meses
       </h3>
       {isEmpty ? (
         <div className="flex h-24 flex-col items-center justify-center gap-1.5 text-muted-foreground">
@@ -82,7 +81,9 @@ export function BillingByTypeChart({ data }: Props) {
           />
           <YAxis
             width={58}
-            tickFormatter={(v: number) => formatCurrency(v, { compact: true })}
+            tickFormatter={(v: number) =>
+              v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", notation: "compact" })
+            }
             tick={{ fontSize: 11, fill: INK_MUTED }}
             axisLine={false}
             tickLine={false}

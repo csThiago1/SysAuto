@@ -28,6 +28,9 @@ from ..models import ServiceOrder, ServiceOrderStatus
 
 logger = logging.getLogger(__name__)
 
+# strftime("%b") segue o locale do servidor (inglês); o gráfico mostrava "Dec/26".
+_MESES = ("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
+
 # Status terminais — reutilizados em várias queries
 _TERMINAL = (ServiceOrderStatus.DELIVERED, ServiceOrderStatus.CANCELLED)
 
@@ -240,7 +243,10 @@ class DashboardStatsView(APIView):
                 .order_by("month")
             )
             billing_last_6 = [
-                {"month": row["month"].strftime("%b/%y"), "amount": str(row["total"] or 0)}
+                {
+                    "month": f"{_MESES[row['month'].month - 1]}/{row['month']:%y}",
+                    "amount": str(row["total"] or 0),
+                }
                 for row in billing_raw
             ][-6:]
 

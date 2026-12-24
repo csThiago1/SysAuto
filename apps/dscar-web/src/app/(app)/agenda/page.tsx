@@ -72,7 +72,7 @@ export default function AgendaPage() {
   )
 
   return (
-    <div className="flex flex-col h-full gap-5 max-w-7xl mx-auto">
+    <div className="flex flex-col h-full gap-5 max-w-7xl">
       <PageHeader title="Agenda" />
 
       <div className="bg-muted/50 rounded-md border border-border shadow-sm flex flex-col flex-1 overflow-hidden p-2 md:p-3">
