@@ -11,7 +11,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import React from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { PlusCircle, TrendingDown, AlertCircle, CheckCircle2, Clock, SlidersHorizontal, MoreHorizontal } from "lucide-react";
+import { PlusCircle, TrendingDown, AlertCircle, Clock, SlidersHorizontal, MoreHorizontal } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,7 +37,6 @@ import { ScrollFade } from "@/components/ui/scroll-fade";
 import { cn } from "@/lib/utils";
 import {
   SummaryCard,
-  FinanceiroStatusBadge,
   RecordPaymentDialog,
   ReceiveBatchDialog,
   CancelDialog,
@@ -58,7 +57,6 @@ import { groupPayablesByDay, payableTotals } from "./_lib/days";
 import type { PayableDocumentListItem, PayableStatus, PayableOrigin } from "@paddock/types";
 import {
   PAYABLE_STATUS_LABELS,
-  PAYABLE_STATUS_COLOR,
   PAYABLE_ORIGIN_LABELS,
 } from "@paddock/types";
 import { formatDate, todayISO } from "@paddock/utils";
@@ -262,7 +260,7 @@ export default function ContasPagarPage(): React.ReactElement {
     return (
       <div
         key={doc.id}
-        className="grid grid-cols-[3fr_3fr_1fr_1fr_1fr_1fr_2.25rem] gap-3 px-5 py-3 items-center text-sm hover:bg-muted/30 transition-colors"
+        className="grid grid-cols-[3fr_3fr_1fr_1fr_1fr_1fr_2.25rem] gap-3 px-4 py-2 items-center text-sm hover:bg-muted/30 transition-colors"
       >
         <div className="flex min-w-0 items-center gap-3">
           {selectBox(doc)}
@@ -274,19 +272,17 @@ export default function ContasPagarPage(): React.ReactElement {
           </Link>
           {reviewTag(doc)}
         </div>
-        <span className="min-w-0 truncate text-xs text-foreground/60">{detailLine(doc)}</span>
-        <span className="text-right font-mono text-xs tabular-nums text-foreground">
+        <span className="min-w-0 truncate text-sm text-foreground/80">{detailLine(doc)}</span>
+        <span className="text-right font-mono text-sm tabular-nums text-foreground">
           {formatBRL(doc.amount)}
         </span>
-        <span className="text-right font-mono text-xs tabular-nums text-success-400">
+        <span className="text-right font-mono text-sm tabular-nums text-success-400">
           {formatBRL(doc.amount_paid)}
         </span>
-        <span className="text-right font-mono text-xs tabular-nums font-semibold text-foreground">
+        <span className="text-right font-mono text-sm tabular-nums font-semibold text-foreground">
           {formatBRL(doc.amount_remaining)}
         </span>
-        <div>
-          <FinanceiroStatusBadge status={st} labels={PAYABLE_STATUS_LABELS} colors={PAYABLE_STATUS_COLOR} />
-        </div>
+        <span className={cn("font-medium", STATUS_TEXT[st])}>{PAYABLE_STATUS_LABELS[st]}</span>
         {rowMenu(doc)}
       </div>
     );
@@ -333,8 +329,8 @@ export default function ContasPagarPage(): React.ReactElement {
     return (
       <div
         className={cn(
-          "flex flex-wrap items-center gap-x-4 gap-y-1 text-xs",
-          mobile ? "px-1 pt-2" : "bg-muted/40 px-5 py-2"
+          "flex flex-wrap items-center gap-x-4 gap-y-1",
+          mobile ? "px-1 pt-2 text-xs" : "bg-muted/40 px-4 py-1.5 text-sm"
         )}
       >
         {isManager && payable.length > 0 && (
@@ -349,7 +345,7 @@ export default function ContasPagarPage(): React.ReactElement {
         <span className={cn("font-semibold", day.day < today && day.totals.open > 0 ? "text-error-400" : "text-foreground")}>
           {formatDate(day.day)}
         </span>
-        <span className="font-mono tabular-nums text-muted-foreground">
+        <span className="font-mono tabular-nums text-foreground/70">
           total {formatBRL(day.totals.total)} · pago {formatBRL(day.totals.paid)} · aberto{" "}
           {formatBRL(day.totals.open)}
         </span>
@@ -368,7 +364,7 @@ export default function ContasPagarPage(): React.ReactElement {
   return (
     <ErrorBoundary>
       {/* folga embaixo enquanto a barra de seleção existe: ela não cobre a última linha */}
-      <div className={cn("space-y-5", barVisible && "pb-44 md:pb-20")}>
+      <div className={cn("space-y-3", barVisible && "pb-44 md:pb-20")}>
         <PageHeader
           title="Contas a Pagar"
           description={`${data?.count ?? "—"} conta${(data?.count ?? 0) !== 1 ? "s" : ""}`}
@@ -382,35 +378,30 @@ export default function ContasPagarPage(): React.ReactElement {
           }
         />
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
           <SummaryCard
-            label="Total em Aberto"
-            value={summary ? formatBRL(summary.total_open) : "—"}
-            iconBg="bg-muted/50"
-            icon={<TrendingDown className="h-5 w-5 text-foreground/70" />}
-            isLoading={isSummaryLoading}
-          />
-          <SummaryCard
-            label="Total Vencido"
-            value={summary ? formatBRL(summary.total_overdue) : "—"}
+            label="Boletos vencidos"
+            value={summary?.overdue_count ?? "—"}
             iconBg="bg-error-500/10"
             icon={<AlertCircle className="h-5 w-5 text-error-400" />}
             isLoading={isSummaryLoading}
           />
           <SummaryCard
-            label="Pago no Mês"
-            value={summary ? formatBRL(summary.settled_this_month) : "—"}
-            iconBg="bg-success-500/10"
-            icon={<CheckCircle2 className="h-5 w-5 text-success-400" />}
-            isLoading={isSummaryLoading}
-          />
-          <SummaryCard
-            label="Vence Hoje"
-            value={summary ? formatBRL(summary.due_today) : "—"}
+            label="Vencem hoje"
+            value={summary?.due_today_count ?? "—"}
             iconBg="bg-warning-500/10"
             icon={<Clock className="h-5 w-5 text-warning-400" />}
             isLoading={isSummaryLoading}
           />
+          <div className="col-span-2 md:col-span-1">
+            <SummaryCard
+              label="Valor de hoje"
+              value={summary ? formatBRL(summary.due_today) : "—"}
+              iconBg="bg-muted/50"
+              icon={<TrendingDown className="h-5 w-5 text-foreground/70" />}
+              isLoading={isSummaryLoading}
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -546,7 +537,7 @@ export default function ContasPagarPage(): React.ReactElement {
         {/* Desktop: tabela por dia */}
         <ScrollFade className="hidden md:block rounded-md bg-muted/50 shadow-card">
           <div className="min-w-[880px]">
-            <div className="grid grid-cols-[3fr_3fr_1fr_1fr_1fr_1fr_2.25rem] gap-3 px-5 py-2.5 bg-muted/30 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <div className="grid grid-cols-[3fr_3fr_1fr_1fr_1fr_1fr_2.25rem] gap-3 px-4 py-2 bg-muted/30 border-b border-border text-xs font-semibold text-foreground/70 uppercase tracking-wide">
               <div className="flex items-center gap-3">
                 {isManager && (
                   <span className="-m-2.5 flex h-11 w-11 items-center justify-center md:-my-3.5">
@@ -583,7 +574,7 @@ export default function ContasPagarPage(): React.ReactElement {
         </ScrollFade>
 
         {documents.length > 0 && (
-          <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-md bg-muted/50 px-5 py-3 font-mono text-xs tabular-nums text-muted-foreground">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-md bg-muted/50 px-4 py-2 font-mono text-sm tabular-nums text-foreground/70">
             <span className="font-sans">
               {documents.length} conta{documents.length !== 1 ? "s" : ""} no filtro
             </span>

@@ -9,7 +9,7 @@ import logging
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import F, Q, Sum
+from django.db.models import Count, F, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
@@ -217,7 +217,8 @@ class PayableDocumentViewSet(ModelViewSet):
             request: Request autenticado.
 
         Returns:
-            Response com total_open, total_overdue, settled_this_month e due_today.
+            Response com total_open, total_overdue, settled_this_month, due_today e as
+            contagens overdue_count e due_today_count.
         """
         today = timezone.localdate()
         remaining = F("amount") - F("amount_paid")
@@ -239,7 +240,14 @@ class PayableDocumentViewSet(ModelViewSet):
             ),
             due_today=Sum(remaining, filter=is_open & Q(due_date=today)),
         )
-        return Response({key: str(value or Decimal("0.00")) for key, value in totals.items()})
+        counts = self.get_queryset().aggregate(
+            overdue_count=Count("pk", filter=is_open & Q(due_date__lt=today)),
+            due_today_count=Count("pk", filter=is_open & Q(due_date=today)),
+        )
+        return Response(
+            {key: str(value or Decimal("0.00")) for key, value in totals.items()}
+            | {key: str(value) for key, value in counts.items()}
+        )
 
     @action(
         detail=False,

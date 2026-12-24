@@ -113,6 +113,8 @@ class TestSummary(APListTestCase):
         self.assertEqual(Decimal(resp.data["total_overdue"]), Decimal("50.00"))
         self.assertEqual(Decimal(resp.data["settled_this_month"]), Decimal("200.00"))
         self.assertEqual(Decimal(resp.data["due_today"]), Decimal("70.00"))
+        self.assertEqual(resp.data["overdue_count"], "1")
+        self.assertEqual(resp.data["due_today_count"], "1")
 
     def test_summary_without_documents_returns_zeros(self) -> None:
         """B3: sem titulos, os quatro totais vem como "0.00" (nunca null)."""
@@ -125,5 +127,7 @@ class TestSummary(APListTestCase):
                 "total_overdue": "0.00",
                 "settled_this_month": "0.00",
                 "due_today": "0.00",
+                "overdue_count": "0",
+                "due_today_count": "0",
             },
         )

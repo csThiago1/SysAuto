@@ -105,6 +105,8 @@ const documentsSummarySchema = z.object({
   total_overdue: z.string(),
   settled_this_month: z.string(),
   due_today: z.string(),
+  overdue_count: z.string().optional(),
+  due_today_count: z.string().optional(),
 });
 export type DocumentsSummary = z.infer<typeof documentsSummarySchema>;
 
