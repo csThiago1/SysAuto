@@ -79,10 +79,8 @@ export const CAR_MODELS: CarModelEntry[] = [
     file: "onix.glb",
     regionsFile: "onix.regions.json",
     bodyType: "sedan", // é o Onix Plus
-    families: [
-      { make: "chevrolet", family: "onix" },
-      { make: "chevrolet", family: "onix_plus" },
-    ],
+    // sem família: a malha é pobre, então só entra como sedã de quem não pode usar os modelos NC
+    families: [],
     bodyDefault: true,
     license: "CC-BY-4.0",
     author: "uzb_rx7",
@@ -200,7 +198,11 @@ export function resolveCarModel(
   catalog: CarModelEntry[] = CAR_MODELS,
 ): CarModelEntry {
   const allowed = catalog.filter((e) => q.allowNc || e.license !== "CC-BY-NC-SA-4.0");
-  const byFamily = allowed.find((e) => e.families.some((f) => f.make === q.make && f.family === q.family));
+  // a carroceria escolhida manda: o modelo da família só entra se for dessa carroceria (o Onix do catálogo
+  // é o sedã; num Onix hatch abre o hatch padrão)
+  const byFamily = allowed.find(
+    (e) => e.bodyType === q.bodyType && e.families.some((f) => f.make === q.make && f.family === q.family),
+  );
   return (
     byFamily ??
     allowed.find((e) => e.bodyDefault && e.bodyType === q.bodyType) ??

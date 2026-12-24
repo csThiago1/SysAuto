@@ -10,6 +10,7 @@ import { FileText, GitCompareArrows, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import {
   creditLine,
+  PANEL_LABELS,
   RegionsSchema,
   resolveCarModel,
   SEVERITY_COLORS,
@@ -69,6 +70,9 @@ const BODY_TYPES: { value: BodyType; label: string }[] = [
 
 /** Ângulos do PDF (SNAPSHOT_KEYS do backend). */
 const SNAPSHOT_VIEWS = ["front34", "rear34", "left", "right"] as const
+
+/** Peça com o formulário aberto: azul, fora da escala de gravidade (amarelo, laranja, vermelho). */
+const SELECTED_COLOR = "#0b6bff"
 
 const SEVERITY_RANK: Record<ChecklistDamage["severity"], number> = { leve: 0, moderada: 1, grave: 2 }
 
@@ -159,7 +163,13 @@ export function ChecklistViewer({ osId, customerName }: { osId: string; customer
   const carRef = useRef<Car3DHandle>(null)
   const [view, setView] = useState<CameraView>("front34")
   const [tab, setTab] = useState("danos")
-  const [editing, setEditing] = useState<Editing>(null)
+  const [editing, setEditingState] = useState<Editing>(null)
+  // peça acesa no carro enquanto o formulário está aberto (segue a troca feita na lista de peças)
+  const [selected, setSelected] = useState<PanelKey | null>(null)
+  const setEditing = (next: Editing): void => {
+    setEditingState(next)
+    setSelected(next ? ("damage" in next ? next.damage.panel_key : next.panelKey) : null)
+  }
 
   const state = checklist.data
   const damages = useMemo(() => damagesQuery.data ?? [], [damagesQuery.data])
@@ -197,8 +207,10 @@ export function ChecklistViewer({ osId, customerName }: { osId: string; customer
       const cur = worst.get(d.panel_key)
       if (!cur || SEVERITY_RANK[d.severity] > SEVERITY_RANK[cur]) worst.set(d.panel_key, d.severity)
     }
-    return [...worst].map(([panel, sev]) => ({ panel, color: SEVERITY_COLORS[sev] }))
-  }, [damages])
+    const bySeverity = [...worst].map(([panel, sev]) => ({ panel, color: SEVERITY_COLORS[sev] }))
+    // a selecionada vem primeiro: vence a cor de gravidade da mesma peça
+    return selected ? [{ panel: selected, color: SELECTED_COLOR }, ...bySeverity] : bySeverity
+  }, [damages, selected])
   const pins = useMemo(
     () =>
       damages.flatMap((d) =>
@@ -316,10 +328,20 @@ export function ChecklistViewer({ osId, customerName }: { osId: string; customer
               </button>
             ))}
           </div>
-          {!locked && (
-            <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-background/70 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
-              Toque numa peça para marcar um dano
+          {selected ? (
+            <p
+              aria-live="polite"
+              className="pointer-events-none absolute bottom-3 left-1/2 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-[#0b6bff]/60 bg-background/85 px-3.5 py-1.5 text-sm font-medium backdrop-blur"
+            >
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#0b6bff]" />
+              <span className="truncate">{PANEL_LABELS[selected]}</span>
             </p>
+          ) : (
+            !locked && (
+              <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-background/70 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
+                Toque numa peça para marcar um dano
+              </p>
+            )
           )}
         </div>
         {modelCredit && (
@@ -352,6 +374,12 @@ export function ChecklistViewer({ osId, customerName }: { osId: string; customer
               damage={"damage" in editing ? editing.damage : undefined}
               locked={locked}
               onClose={() => setEditing(null)}
+              onPanelChange={(panel) => {
+                setSelected(panel)
+                // escolhida na lista: gira o carro para o lado em que a peça fica
+                const stop = panel ? STOPS.find((s) => s.panels.includes(panel)) : undefined
+                if (stop && stop.view !== "free") setView(stop.view)
+              }}
             />
           ) : (
             <Tabs value={tab} onValueChange={setTab} className="flex h-full flex-col">

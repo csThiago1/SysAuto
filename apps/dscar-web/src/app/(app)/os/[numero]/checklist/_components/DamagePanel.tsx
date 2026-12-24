@@ -39,6 +39,8 @@ type Props = {
   damage?: ChecklistDamage
   locked: boolean
   onClose: () => void
+  /** Peça trocada na lista: o carro acende a nova. */
+  onPanelChange?: (panel: PanelKey | null) => void
 }
 
 function Chips<T extends string>({
@@ -84,7 +86,7 @@ function Chips<T extends string>({
   )
 }
 
-export function DamagePanel({ osId, panelKey, point, damage, locked, onClose }: Props): ReactElement {
+export function DamagePanel({ osId, panelKey, point, damage, locked, onClose, onPanelChange }: Props): ReactElement {
   const [panel, setPanel] = useState<PanelKey | null>(damage?.panel_key ?? panelKey)
   const [type, setType] = useState<ChecklistDamage["damage_type"] | null>(damage?.damage_type ?? null)
   const [severity, setSeverity] = useState<ChecklistDamage["severity"] | null>(damage?.severity ?? null)
@@ -177,7 +179,11 @@ export function DamagePanel({ osId, panelKey, point, damage, locked, onClose }: 
           <NativeSelect
             value={panel ?? ""}
             disabled={locked}
-            onChange={(e) => setPanel(PANEL_KEYS.find((k) => k === e.target.value) ?? null)}
+            onChange={(e) => {
+              const next = PANEL_KEYS.find((k) => k === e.target.value) ?? null
+              setPanel(next)
+              onPanelChange?.(next)
+            }}
           >
             <option value="" disabled>
               Escolha a peça…

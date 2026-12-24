@@ -14,7 +14,7 @@ import {
   type MutableRefObject,
   type ReactNode,
 } from "react";
-import { Box3, CanvasTexture, PerspectiveCamera, SRGBColorSpace, Vector3 } from "three";
+import { Box3, CanvasTexture, Mesh, PerspectiveCamera, SRGBColorSpace, Vector3, type Material } from "three";
 import { poseFor } from "./cameras";
 import { buildHighlightUniforms } from "./highlight";
 import { applyPaint } from "./paint";
@@ -42,30 +42,28 @@ export type Car3DProps = {
 const SNAPSHOT_W = 1200;
 const SNAPSHOT_H = 900;
 const TAP_SLOP_PX = 6;
+/** Proporção do quadro a partir da qual as poses de cameras.ts enquadram o carro inteiro. */
+const WIDE_ASPECT = 1.1;
 
 type Controls = ComponentRef<typeof OrbitControls>;
 type SnapshotFn = (view: CameraView) => Promise<string>;
 
-/** Piso do estúdio: disco escuro com aro discreto e a sombra do carro por cima. */
+/** Piso do estúdio: só a sombra do carro (disco e aro saíam cortados pelo quadro). */
 function Platform({ bbox }: { bbox: Box3 }): JSX.Element {
   const center = bbox.getCenter(new Vector3());
   const size = bbox.getSize(new Vector3());
   const r = Math.max(size.x, size.z) * 0.62;
+  // frames=1: a sombra é calculada uma vez por modelo, não a cada quadro
   return (
-    <group position={[center.x, bbox.min.y - 0.002 * r, center.z]}>
-      <group rotation-x={-Math.PI / 2}>
-        <mesh>
-          <circleGeometry args={[r, 96]} />
-          <meshBasicMaterial color="#151517" />
-        </mesh>
-        <mesh position-z={0.001 * r}>
-          <ringGeometry args={[r * 0.99, r, 96]} />
-          <meshBasicMaterial color="#ffffff" transparent opacity={0.22} />
-        </mesh>
-      </group>
-      {/* frames=1: a sombra é calculada uma vez por modelo, não a cada quadro */}
-      <ContactShadows position-y={0.003 * r} scale={r * 2} far={size.y} blur={2.2} opacity={0.75} resolution={512} frames={1} />
-    </group>
+    <ContactShadows
+      position={[center.x, bbox.min.y + 0.001 * r, center.z]}
+      scale={r * 2}
+      far={size.y}
+      blur={2.4}
+      opacity={0.8}
+      resolution={512}
+      frames={1}
+    />
   );
 }
 
@@ -155,18 +153,43 @@ function Scene({
   const bbox = useMemo(() => new Box3().setFromObject(model), [model]);
   const uniforms = useMemo(() => createRegionUniforms(), []);
 
+  // vidro, roda, farol, para-choque: todo material ganha o destaque, não só a lataria (clones: o cache do
+  // useGLTF é compartilhado). Antes da pintura, que clona a partir destes.
+  const patched = useMemo(() => {
+    const clones = new Map<Material, Material>();
+    const swap = (m: Material): Material => {
+      let c = clones.get(m);
+      if (!c) {
+        c = m.clone();
+        patchRegionHighlight(c, uniforms);
+        clones.set(m, c);
+      }
+      return c;
+    };
+    model.traverse((obj) => {
+      if (obj instanceof Mesh) obj.material = Array.isArray(obj.material) ? obj.material.map(swap) : swap(obj.material);
+    });
+    return [...clones.values()];
+  }, [model, uniforms]);
+  useEffect(() => () => patched.forEach((m) => m.dispose()), [patched]);
+
   // chave em string: um `regions` recriado a cada render não reclona os materiais
   const paintKey = regions.paintMaterials.join("\n");
   const painted = useMemo(() => {
     const mats = applyPaint(model, paintKey ? paintKey.split("\n") : [], color);
     for (const m of mats) patchRegionHighlight(m, uniforms);
     return mats;
-  }, [model, paintKey, color, uniforms]);
+  }, [model, patched, paintKey, color, uniforms]);
   useEffect(() => () => painted.forEach((m) => m.dispose()), [painted]);
 
   useEffect(() => {
     setRegionUniforms(uniforms, buildHighlightUniforms(highlights ?? [], regions));
   }, [uniforms, highlights, regions]);
+
+  // as poses foram feitas para um quadro largo: em quadro estreito (celular em pé, coluna do tablet) a câmera
+  // recua na proporção, senão o carro sai cortado. Em ref: redimensionar não refaz a pose.
+  const aspect = useRef(1);
+  aspect.current = size.width / Math.max(size.height, 1);
 
   // primeira pose sem animação; depois, cada troca de `view` anima até a nova vista
   const placed = useRef(false);
@@ -175,6 +198,7 @@ function Scene({
     if (!target) return;
     const pose = poseFor(target, bbox);
     const next = { position: new Vector3(...pose.position), target: new Vector3(...pose.target) };
+    next.position.sub(next.target).multiplyScalar(Math.max(1, WIDE_ASPECT / aspect.current)).add(next.target);
     if (placed.current) {
       goal.current = next;
     } else {

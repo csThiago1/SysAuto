@@ -17,7 +17,7 @@ export function createRegionUniforms(): RegionShaderUniforms {
     uHlCenters: { value: new Float32Array(N * 3) },
     uHlSizes: { value: new Float32Array(N * 3) },
     uHlRotY: { value: new Float32Array(N) },
-    uHlColors: { value: new Float32Array(N * 3) },
+    uHlColors: { value: new Float32Array(N * 4) },
     uHlCount: { value: 0 },
   };
 }
@@ -40,24 +40,32 @@ varying vec3 vModelPos;
 uniform vec3 uHlCenters[${N}];
 uniform vec3 uHlSizes[${N}];
 uniform float uHlRotY[${N}];
-uniform vec3 uHlColors[${N}];
+uniform vec4 uHlColors[${N}];
 uniform int uHlCount;`;
 
-// mesmo teste de regions.ts/contains: gira o ponto por -rotationY em torno do centro da caixa
+// mesmo teste de regions.ts/contains (gira o ponto por -rotationY em torno do centro) e mesma regra de
+// panelAt: entre as caixas que contêm o ponto, vale a de menor volume — acesa ou não
 const FRAG_BODY = `#include <color_fragment>
+float hlBest = 1e9;
+vec4 hlPick = vec4(0.0);
 for (int i = 0; i < ${N}; i++) {
   if (i >= uHlCount) break;
   vec3 d = vModelPos - uHlCenters[i];
   float c = cos(uHlRotY[i]);
   float s = sin(uHlRotY[i]);
   vec3 l = vec3(d.x * c - d.z * s, d.y, d.x * s + d.z * c);
-  if (all(lessThanEqual(abs(l), uHlSizes[i] * 0.5))) {
-    diffuseColor.rgb = mix(diffuseColor.rgb, uHlColors[i], 0.6);
-    break;
+  float v = uHlSizes[i].x * uHlSizes[i].y * uHlSizes[i].z;
+  if (v < hlBest && all(lessThanEqual(abs(l), uHlSizes[i] * 0.5))) {
+    hlBest = v;
+    hlPick = uHlColors[i];
   }
-}`;
+}
+diffuseColor.rgb = mix(diffuseColor.rgb, hlPick.rgb, 0.85 * hlPick.a);`;
 
-/** Acende na cor do volume (60%) os fragmentos da lataria dentro de alguma das `count` caixas. */
+// peça escura ou metálica (pneu, grade, cromado) quase não mostra a cor difusa: um pouco de luz própria resolve
+const FRAG_GLOW = "#include <emissivemap_fragment>\ntotalEmissiveRadiance += hlPick.rgb * hlPick.a * 0.1;";
+
+/** Acende, na cor da peça, os fragmentos do material que caem numa peça acesa. */
 export function patchRegionHighlight(material: Material, uniforms: RegionShaderUniforms): void {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -66,7 +74,8 @@ export function patchRegionHighlight(material: Material, uniforms: RegionShaderU
       .replace("#include <project_vertex>", VERT_BODY);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", FRAG_DECL)
-      .replace("#include <color_fragment>", FRAG_BODY);
+      .replace("#include <color_fragment>", FRAG_BODY)
+      .replace("#include <emissivemap_fragment>", FRAG_GLOW);
   };
   material.needsUpdate = true;
 }

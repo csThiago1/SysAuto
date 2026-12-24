@@ -259,8 +259,11 @@ describe("modelos definitivos", () => {
     expect(key("volkswagen", "polo", "hatch", true)).toBe("polo");
     expect(key("volkswagen", "polo", "hatch", false)).toBe("placeholder_hatch");
     expect(key("volkswagen", "virtus", "sedan", true)).toBe("virtus");
-    expect(key("chevrolet", "onix", "hatch", false)).toBe("onix");
-    expect(key("chevrolet", "onix_plus", "sedan", true)).toBe("onix");
+    // Onix hatch: o modelo da família é o sedã, então vale o hatch padrão (carroceria escolhida manda)
+    expect(key("chevrolet", "onix", "hatch", true)).toBe("polo");
+    expect(key("chevrolet", "onix", "hatch", false)).toBe("placeholder_hatch");
+    expect(key("chevrolet", "onix", "sedan", false)).toBe("onix");
+    expect(key("chevrolet", "onix_plus", "sedan", true)).toBe("virtus");
     expect(key("chevrolet", "spark_euv", "suv", true)).toBe("spark_euv");
     expect(key("chevrolet", "spark_euv", "suv", false)).toBe("placeholder_suv");
     expect(key(null, null, "hatch", true)).toBe("polo");
