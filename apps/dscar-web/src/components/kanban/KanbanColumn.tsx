@@ -26,7 +26,7 @@ export const KanbanColumn = React.memo(function KanbanColumn({
   const vazia = orders.length === 0;
 
   return (
-    <div className={cn("flex shrink-0 flex-col", vazia ? "w-[168px]" : "w-[264px]")}>
+    <div className={cn("flex shrink-0 flex-col", vazia ? "w-[168px]" : "w-[304px]")}>
       <div className={cn("flex items-baseline justify-between gap-2 px-1 pb-2", vazia && "opacity-50")}>
         <span className="label-mono truncate text-foreground/80">{cfg.label}</span>
         <span className="shrink-0 font-mono text-xs text-muted-foreground">{orders.length}</span>
@@ -55,11 +55,11 @@ export const KanbanColumn = React.memo(function KanbanColumn({
 /** Skeleton shown while data is loading */
 export function KanbanColumnSkeleton(): React.ReactElement {
   return (
-    <div className="flex w-[264px] min-w-[264px] flex-col">
+    <div className="flex w-[304px] min-w-[304px] flex-col">
       <Skeleton className="h-10 rounded-b-none" />
       <div className="rounded-b-md border border-t-0 border-border bg-muted/30 p-2 space-y-2 min-h-[200px]">
         {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-24 rounded-md" />
+          <Skeleton key={i} className="h-36 rounded-md" />
         ))}
       </div>
     </div>

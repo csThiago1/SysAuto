@@ -27,10 +27,27 @@ function DaysInShopBadge({ days }: { days: number | null }): React.ReactElement 
   return (
     <span
       title={`${days} dia${days !== 1 ? "s" : ""} na oficina`}
-      className={cn("flex shrink-0 items-center gap-1 font-mono text-xs", getDaysInShopColor(days))}
+      className={cn("flex shrink-0 items-center gap-1 font-mono text-[15px] font-semibold", getDaysInShopColor(days))}
     >
-      <Clock className="h-3 w-3" aria-hidden />
+      <Clock className="h-4 w-4" aria-hidden />
       {days}d
+    </span>
+  );
+}
+
+/** Logo da montadora em ladrilho branco (logos escuros somem no tema escuro); sem logo, monograma. */
+function MakeTile({ order }: { order: ServiceOrder }): React.ReactElement {
+  return order.make_logo ? (
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-white p-1.5">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={order.make_logo} alt="" className="h-full w-full object-contain" />
+    </span>
+  ) : (
+    <span
+      aria-hidden
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-muted font-cond text-[17px] font-bold uppercase text-foreground/70"
+    >
+      {order.make?.slice(0, 2) || "?"}
     </span>
   );
 }
@@ -60,42 +77,47 @@ const CardContent = React.memo(function CardContent({
   return (
     <div
       className={cn(
-        "rounded-md border border-border bg-card px-3 py-2.5",
+        "rounded-md border border-border bg-card p-3",
         statusCfg?.border ?? "",
         className
       )}
     >
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-3">
+        <MakeTile order={order} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span data-plate className="min-w-0 flex-1 truncate text-[22px] leading-none text-foreground">
+              {order.plate}
+            </span>
+            <DaysInShopBadge days={order.days_in_shop} />
+          </div>
+          <p className="mt-1.5 truncate text-sm leading-tight text-foreground/85">
+            {[order.make, order.model, order.year ? String(order.year) : ""].filter(Boolean).join(" · ")}
+          </p>
+        </div>
         {dragHandle}
-        <span data-plate className="min-w-0 flex-1 truncate text-[15px] leading-none text-foreground">
-          {order.plate}
-        </span>
-        <DaysInShopBadge days={order.days_in_shop} />
       </div>
 
       {order.vehicle_needs_review && (
-        <span className="mt-2 inline-block whitespace-nowrap rounded-sm border border-warning-500/30 bg-warning-500/10 px-1.5 py-0.5 text-xs font-semibold leading-none text-warning-400">
+        <span className="mt-2.5 inline-block whitespace-nowrap rounded-sm border border-warning-500/30 bg-warning-500/10 px-1.5 py-1 text-xs font-semibold leading-none text-warning-400">
           Veículo a confirmar
         </span>
       )}
 
-      <p className="mt-2 truncate text-[13px] leading-tight text-foreground/85">
-        {[order.make, order.model, order.year ? String(order.year) : ""].filter(Boolean).join(" · ")}
-      </p>
-      <p className="mt-0.5 truncate text-xs text-muted-foreground">{order.customer_name}</p>
+      <p className="mt-2.5 truncate text-sm text-muted-foreground">{order.customer_name}</p>
 
-      <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-xs">
-        <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-          <span className="shrink-0 font-mono">#{order.number}</span>
+      <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-border/70 pt-2.5 text-[13px]">
+        <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+          <span className="shrink-0 font-mono font-semibold text-foreground/80">#{order.number}</span>
           {insurer && (
             <>
               {insurer.logo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={insurer.logo} alt="" className="h-3.5 w-3.5 shrink-0 object-contain" />
+                <img src={insurer.logo} alt="" className="h-5 w-5 shrink-0 rounded-sm object-contain" />
               ) : (
                 <span
                   aria-hidden
-                  className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-2xs font-bold text-white"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
                   style={{ backgroundColor: insurer.brand_color ?? "#6366f1" }}
                 >
                   {insurer.abbreviation?.charAt(0)}
@@ -107,7 +129,7 @@ const CardContent = React.memo(function CardContent({
         </span>
         {isOverdue && (
           <span className="flex items-center gap-1 font-semibold text-error-400">
-            <AlertTriangle className="h-3 w-3" aria-hidden />
+            <AlertTriangle className="h-4 w-4" aria-hidden />
             <span className="font-mono">{daysOverdue}d</span> atraso
           </span>
         )}
@@ -156,9 +178,9 @@ export const KanbanCard = React.memo(function KanbanCard({
       {...listeners}
       onClick={(e) => e.stopPropagation()}
       aria-label={`Arrastar OS #${order.number} para mudar status`}
-      className="-ml-1.5 shrink-0 cursor-grab rounded p-0.5 text-muted-foreground/50 hover:bg-muted/60 hover:text-muted-foreground active:cursor-grabbing max-md:p-2"
+      className="-mr-1.5 shrink-0 cursor-grab self-stretch rounded px-1 text-muted-foreground/50 hover:bg-muted/60 hover:text-muted-foreground active:cursor-grabbing max-md:px-2"
     >
-      <GripVertical className="h-3.5 w-3.5" />
+      <GripVertical className="h-4 w-4" />
     </button>
   );
 
