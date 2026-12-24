@@ -3,6 +3,7 @@
 import { useInsurers } from "../../_hooks/useInsurers"
 import type { Insurer } from "@paddock/types"
 import { NativeSelect } from "@/components/ui/native-select"
+import { insurerLogo } from "@/lib/insurer-logo"
 
 interface InsurerSelectProps {
   value: string | null
@@ -37,11 +38,12 @@ export function InsurerLogo({
       </div>
     )
   }
-  if (insurer.logo) {
+  const logo = insurerLogo(insurer)
+  if (logo) {
     return (
-      <div className={`flex ${box} items-center justify-center overflow-hidden bg-muted/50`}>
+      <div className={`flex ${box} items-center justify-center overflow-hidden bg-white`}>
         <img
-          src={insurer.logo}
+          src={logo}
           alt={insurer.display_name}
           className={compact ? "h-7 w-7 object-contain" : "h-16 w-16 object-contain"}
         />

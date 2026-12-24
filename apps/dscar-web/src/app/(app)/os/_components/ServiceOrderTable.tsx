@@ -1,5 +1,6 @@
 "use client"
 
+import { insurerLogo } from "@/lib/insurer-logo"
 import { Button } from "@/components/ui/button"
 import React, { useState } from "react"
 import Link from "next/link"
@@ -231,12 +232,12 @@ export function ServiceOrderTable({ orders, ordering, onOrderingChange }: Servic
                     <span className="text-xs text-muted-foreground">Particular</span>
                   ) : (
                   <div className="flex items-center gap-2">
-                    <div className="h-6 w-6 rounded-full flex items-center justify-center shrink-0 overflow-hidden bg-muted/50 border border-border">
-                      {order.insurer_detail?.logo ? (
-                        <img src={order.insurer_detail.logo} alt={order.insurer_detail?.display_name ?? ""} className="h-full w-full object-contain p-0.5" />
+                    <div className="flex h-6 min-w-6 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-white">
+                      {insurerLogo(order.insurer_detail) ? (
+                        <img src={insurerLogo(order.insurer_detail) ?? ""} alt={order.insurer_detail?.display_name ?? ""} className="mx-1 h-4 w-auto max-w-[64px] object-contain" />
                       ) : order.insurer_detail?.abbreviation ? (
                         <span
-                          className="h-full w-full flex items-center justify-center text-foreground text-2xs font-bold"
+                          className="flex h-6 w-6 items-center justify-center text-2xs font-bold text-white"
                           style={{ backgroundColor: order.insurer_detail?.brand_color ?? "#6366f1" }}
                         >
                           {order.insurer_detail.abbreviation.slice(0, 2)}

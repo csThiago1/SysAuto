@@ -11,6 +11,7 @@ import {
   getDaysInShopColor,
 } from "@paddock/utils";
 import { cn } from "@/lib/utils";
+import { insurerLogo } from "@/lib/insurer-logo";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -71,6 +72,7 @@ const CardContent = React.memo(function CardContent({
   const isOverdue = daysOverdue !== null && daysOverdue > 0;
 
   const insurer = order.insurer_detail;
+  const logoSeguradora = insurerLogo(insurer);
 
   // A coluna já diz o status: o card não repete o nome, só carrega a faixa
   // da cor. Quem manda no card é a placa, que é como o pátio chama o carro.
@@ -109,23 +111,23 @@ const CardContent = React.memo(function CardContent({
       <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-border/70 pt-2.5 text-[13px]">
         <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
           <span className="shrink-0 font-mono font-semibold text-foreground/80">#{order.number}</span>
-          {insurer && (
-            <>
-              {insurer.logo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={insurer.logo} alt="" className="h-5 w-5 shrink-0 rounded-sm object-contain" />
-              ) : (
-                <span
-                  aria-hidden
-                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
-                  style={{ backgroundColor: insurer.brand_color ?? "#6366f1" }}
-                >
-                  {insurer.abbreviation?.charAt(0)}
-                </span>
-              )}
+          {insurer &&
+            (logoSeguradora ? (
+              // Ladrilho branco e largura livre: logo de seguradora é palavra, não cabe num quadrado.
+              <span
+                title={insurer.display_name ?? insurer.name}
+                className="flex h-7 min-w-0 items-center rounded-sm bg-white px-1.5"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={logoSeguradora}
+                  alt={insurer.display_name ?? insurer.name}
+                  className="h-[18px] w-auto max-w-[92px] object-contain"
+                />
+              </span>
+            ) : (
               <span className="truncate">{insurer.display_name ?? insurer.name}</span>
-            </>
-          )}
+            ))}
         </span>
         {isOverdue && (
           <span className="flex items-center gap-1 font-semibold text-error-400">
