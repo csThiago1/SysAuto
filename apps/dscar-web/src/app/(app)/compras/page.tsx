@@ -307,7 +307,7 @@ export default function ComprasPage() {
                   </TableCell>
                   <TableCell>
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-muted border border-border text-foreground/70">
-                      {row.totalParts} {row.totalParts === 1 ? "peca" : "pecas"}
+                      {row.totalParts} {row.totalParts === 1 ? "peça" : "peças"}
                     </span>
                   </TableCell>
                   <TableCell>

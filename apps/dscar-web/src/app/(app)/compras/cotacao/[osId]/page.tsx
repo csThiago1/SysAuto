@@ -322,7 +322,7 @@ export default function CotacaoOSPage({ params }: { params: Promise<{ osId: stri
             >
               <MessageSquare size={12} />
               Cotação WhatsApp ({selectedPedidos.length}{" "}
-              {selectedPedidos.length === 1 ? "peca" : "pecas"})
+              {selectedPedidos.length === 1 ? "peça" : "peças"})
             </Button>
           )}
           {pedidos?.some((p) => p.status === "solicitado") && (

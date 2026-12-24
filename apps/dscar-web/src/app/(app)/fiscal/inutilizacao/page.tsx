@@ -43,7 +43,7 @@ export default function InutilizacaoPage() {
     e.preventDefault()
 
     if (!numeroInicial || !numeroFinal) {
-      toast.error("Informe o numero inicial e final.")
+      toast.error("Informe o número inicial e final.")
       return
     }
     if (numeroFinal < numeroInicial) {

@@ -56,7 +56,7 @@ export function SearchTrigger({
 export function SheetTools(): React.ReactElement {
   return (
     // pr-10: o X de fechar da folha mora no canto
-    <div className="flex items-center gap-1 pr-10">
+    <div className="!mt-0 flex items-center gap-1 pr-10">
       <SearchTrigger
         atalho={false}
         className="mr-1 flex h-11 min-w-0 flex-1 items-center gap-2 rounded-md bg-muted px-3 text-base text-muted-foreground"

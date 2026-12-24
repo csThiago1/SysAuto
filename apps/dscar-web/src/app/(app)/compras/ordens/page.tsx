@@ -185,7 +185,7 @@ export default function OrdensCompraPage() {
         description={
           isLoading
             ? "Carregando..."
-            : `${ordens?.length ?? 0} ordem${(ordens?.length ?? 0) !== 1 ? "s" : ""}`
+            : `${ordens?.length ?? 0} ${(ordens?.length ?? 0) !== 1 ? "ordens" : "ordem"}`
         }
         actions={
           <Button type="button" onClick={() => setDialogOpen(true)}>

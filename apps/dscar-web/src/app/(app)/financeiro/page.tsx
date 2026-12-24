@@ -173,7 +173,7 @@ export default function FinanceiroDashboardPage(): React.ReactElement {
 
         {/* Quick links */}
         <div className="rounded-md bg-muted/50 shadow-card p-5">
-          <h2 className="text-sm font-semibold text-foreground mb-4">Acesso Rapido</h2>
+          <h2 className="text-sm font-semibold text-foreground mb-4">Acesso Rápido</h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {QUICK_LINKS.map((l) => (
               <Link key={l.href} href={l.href as Route}
@@ -181,8 +181,8 @@ export default function FinanceiroDashboardPage(): React.ReactElement {
                 <div className={`flex h-8 w-8 items-center justify-center rounded-md shrink-0 ${l.bg}`}>
                   <l.Icon className={`h-4 w-4 ${l.color}`} />
                 </div>
-                <p className="flex-1 min-w-0 text-xs font-semibold text-foreground/90 group-hover:text-primary/80 truncate">{l.label}</p>
-                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary shrink-0" />
+                <p className="flex-1 min-w-0 text-xs font-semibold text-foreground/90 group-hover:text-primary/80">{l.label}</p>
+                <ArrowRight className="hidden h-3.5 w-3.5 text-muted-foreground group-hover:text-primary shrink-0 sm:block" />
               </Link>
             ))}
           </div>
@@ -200,5 +200,5 @@ const QUICK_LINKS = [
   { href: "/financeiro/billing-report", label: "Faturamento", Icon: ReceiptText, bg: "bg-muted/50", color: "text-foreground/70" },
   { href: "/financeiro/inadimplencia", label: "Inadimplência", Icon: AlertTriangle, bg: "bg-warning-400/10", color: "text-warning-400" },
   { href: "/financeiro/dre", label: "DRE", Icon: FileText, bg: "bg-muted/50", color: "text-foreground/70" },
-  { href: "/financeiro/lancamentos", label: "Lancamentos", Icon: ReceiptText, bg: "bg-muted/50", color: "text-foreground/70" },
+  { href: "/financeiro/lancamentos", label: "Lançamentos", Icon: ReceiptText, bg: "bg-muted/50", color: "text-foreground/70" },
 ];

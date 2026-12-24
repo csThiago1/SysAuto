@@ -506,7 +506,7 @@ export default function OrcamentoDetailPage() {
           <div key={area.id} className="rounded-lg border border-border overflow-hidden">
             <div className="px-4 py-2.5 bg-muted/50 border-b border-border flex items-center justify-between">
               <span className="text-sm font-medium text-foreground">{area.titulo}</span>
-              <span className="text-xs text-muted-foreground">{ivs.length} item{ivs.length !== 1 ? "s" : ""}</span>
+              <span className="text-xs text-muted-foreground">{ivs.length} {ivs.length !== 1 ? "itens" : "item"}</span>
             </div>
             {ivs.length > 0 ? (
               <Table className="text-xs">

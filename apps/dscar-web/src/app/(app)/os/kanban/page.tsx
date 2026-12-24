@@ -42,7 +42,7 @@ export default function KanbanPage(): React.ReactElement {
     <div className="flex flex-col h-full gap-4">
       <PageHeader
         title="Kanban"
-        description={`${orders.length} ordem${orders.length !== 1 ? "s" : ""} ativa${orders.length !== 1 ? "s" : ""}`}
+        description={`${orders.length} ${orders.length !== 1 ? "ordens" : "ordem"} ativa${orders.length !== 1 ? "s" : ""}`}
         actions={
           <>
             <Button

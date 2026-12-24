@@ -138,7 +138,7 @@ export default function NFeEntradaDetailPage({ params }: { params: Promise<{ id:
       {pendentes > 0 && !nfe.estoque_gerado && (
         <div className="flex items-center gap-2 text-warning-400 bg-warning-400/10 border border-warning-400/20 rounded-lg px-4 py-3 text-sm">
           <AlertCircle className="h-4 w-4 flex-shrink-0" />
-          {pendentes} item{pendentes !== 1 ? "s" : ""} pendente{pendentes !== 1 ? "s" : ""} de reconciliação. Reconcilie todos antes de gerar estoque.
+          {pendentes} {pendentes !== 1 ? "itens" : "item"} pendente{pendentes !== 1 ? "s" : ""} de reconciliação. Reconcilie todos antes de gerar estoque.
         </div>
       )}
 
