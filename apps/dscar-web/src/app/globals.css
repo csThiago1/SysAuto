@@ -323,3 +323,28 @@
     overflow-y: auto;
   }
 }
+
+/* Teclado do celular aberto (KeyboardInset): tudo cabe entre o relógio e o teclado. */
+[data-teclado] [data-casca] {
+  height: var(--tela);
+}
+[data-teclado] #main-content {
+  padding-bottom: 1rem;
+}
+[data-teclado] #main-content::after,
+[data-teclado] [data-barra-app] {
+  display: none;
+}
+[data-teclado] [role="dialog"] {
+  max-height: calc(var(--tela) - env(safe-area-inset-top) - 1rem);
+  overflow-y: auto;
+}
+[data-teclado] [role="dialog"][data-dialog] {
+  top: calc((var(--tela) + env(safe-area-inset-top)) / 2);
+}
+[data-teclado] [role="dialog"].inset-y-0 {
+  max-height: var(--tela);
+}
+[data-teclado] [role="dialog"].bottom-0 {
+  bottom: calc(100dvh - var(--tela));
+}

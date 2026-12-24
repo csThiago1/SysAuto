@@ -393,7 +393,7 @@ export function OSWorkspaceV2({ order }: OSWorkspaceV2Props) {
               <div className="space-y-4">
                 {/* Segmentado interno: Peças, Serviços e Estoque são o mesmo
                     assunto visto de três ângulos, não três destinos. */}
-                <div className="flex w-fit gap-1 rounded-lg border border-border bg-muted/20 p-1">
+                <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg border border-border bg-muted/20 p-1">
                   {EXEC_VIEWS.map((v) => (
                     <Button
                       size="sm"

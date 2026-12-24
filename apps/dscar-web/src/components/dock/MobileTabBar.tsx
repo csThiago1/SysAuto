@@ -120,6 +120,7 @@ export function MobileTabBar(): React.ReactElement {
         aria-label="Nova OS"
         onClick={() => router.push("/recepcao" as Route)}
         // A faixa inclinada da marca no lugar da bolinha: diz o que faz e tem alvo maior.
+        data-barra-app
         className="fixed right-3 z-40 flex h-12 items-center gap-2 bg-primary px-6 font-cond text-[17px] font-bold uppercase tracking-wide text-primary-foreground transition-transform [clip-path:polygon(8px_0,100%_0,calc(100%-8px)_100%,0_100%)] active:scale-95 md:hidden"
         style={{ bottom: "calc(4.5rem + env(safe-area-inset-bottom))" }}
       >
@@ -129,6 +130,7 @@ export function MobileTabBar(): React.ReactElement {
     )}
     <nav
       aria-label="Navegação"
+      data-barra-app
       className="fixed bottom-0 left-0 right-0 z-40 flex items-stretch border-t border-border bg-card md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >

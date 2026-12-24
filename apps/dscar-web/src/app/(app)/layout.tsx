@@ -3,6 +3,7 @@ import { Sidebar } from "@/components/dock/Sidebar";
 import { MobileTabBar } from "@/components/dock/MobileTabBar";
 import { CommandPalette } from "@/components/CommandPalette";
 import { RealtimeProvider } from "@/components/RealtimeProvider";
+import { KeyboardInset } from "@/components/KeyboardInset";
 import { ScrollToTop } from "@/components/ScrollToTop";
 
 export default function AppLayout({
@@ -13,7 +14,7 @@ export default function AppLayout({
   return (
     // dvh, não vh: no Safari do iPhone 100vh passa por baixo da barra do navegador.
     // O recorte do relógio/Dynamic Island fica fora da área que rola, senão o texto passa por trás dele.
-    <div className="flex h-dvh overflow-hidden bg-background pt-[env(safe-area-inset-top)]">
+    <div data-casca className="flex h-dvh overflow-hidden bg-background pt-[env(safe-area-inset-top)]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-lg"
@@ -32,6 +33,7 @@ export default function AppLayout({
       <MobileTabBar />
       <CommandPalette />
       <RealtimeProvider />
+      <KeyboardInset />
       <ScrollToTop />
     </div>
   );

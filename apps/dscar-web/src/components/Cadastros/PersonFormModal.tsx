@@ -379,7 +379,7 @@ export function PersonFormModal({
                 name="person_kind"
                 control={control}
                 render={({ field }) => (
-                  <div className="flex rounded-lg border border-border bg-muted/50 p-0.5 w-fit mt-1.5">
+                  <div className="flex w-fit max-w-full flex-wrap rounded-lg border border-border bg-muted/50 p-0.5 mt-1.5">
                     {(["PF", "PJ"] as const).map((kind) => (
                       <Button
                         variant={field.value === kind ? "secondary" : "ghost"}

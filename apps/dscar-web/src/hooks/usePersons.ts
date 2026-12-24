@@ -39,7 +39,8 @@ export function usePersons(params?: UsePersonsParams) {
 
 export function usePerson(id: number | string | null) {
   return useQuery<Person>({
-    queryKey: ["persons", id],
+    // "detail" separa da lista: ["persons", undefined] e ["persons", null] são a mesma chave.
+    queryKey: ["persons", "detail", id],
     queryFn: () => apiFetch<Person>(`/api/proxy/persons/${id}/`),
     enabled: id != null,
   });

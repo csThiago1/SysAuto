@@ -113,7 +113,7 @@ function TabsList({ className, children }: TabsListProps) {
       className={cn(
         variant === "underline"
           ? "flex items-center gap-4 overflow-x-auto border-b border-border"
-          : "inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 p-1",
+          : "inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-md border border-border bg-muted/40 p-1",
         className
       )}
     >
