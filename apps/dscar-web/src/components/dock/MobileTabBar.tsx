@@ -188,14 +188,14 @@ export function MobileTabBar(): React.ReactElement {
                           aria-label={item.label}
                           aria-current={active ? "page" : undefined}
                           className={cn(
-                            "flex h-11 min-w-0 items-center gap-2.5 rounded-sm px-3 text-left text-sm",
+                            "flex min-h-11 min-w-0 items-center gap-2.5 rounded-sm px-3 py-1.5 text-left text-sm leading-tight",
                             active
                               ? "bg-primary font-medium text-primary-foreground [clip-path:polygon(6px_0,100%_0,calc(100%-6px)_100%,0_100%)]"
                               : "text-foreground/85 active:bg-muted"
                           )}
                         >
                           <item.icon className="h-4 w-4 shrink-0" aria-hidden />
-                          <span className="truncate">{item.label}</span>
+                          <span className="min-w-0">{item.label}</span>
                         </button>
                       );
                     })}
