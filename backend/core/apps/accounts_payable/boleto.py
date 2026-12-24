@@ -7,12 +7,10 @@ escaneado sai o código de barras e, se ele não der leitura, a linha digitável
 """
 
 import io
-import itertools
 import logging
 import os
 import re
 import subprocess
-import time
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -27,7 +25,8 @@ logger = logging.getLogger(__name__)
 TIPOS_ACEITOS = {"application/pdf", "image/jpeg", "image/png", "image/webp"}
 TAMANHO_MAXIMO = 4 * 1024 * 1024  # o proxy da Vercel corta em 4,5 MB
 
-CNPJ_RE = re.compile(r"\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}")
+# vírgula no lugar do ponto: erro comum do OCR
+CNPJ_RE = re.compile(r"\d{2}[.,]\d{3}[.,]\d{3}/\d{4}-\d{2}")
 # trecho com cara de linha digitável: dígitos separados por ponto, espaço ou hífen
 TRECHO_RE = re.compile(r"\d[\d.\- \t]{44,80}\d")
 
@@ -103,8 +102,11 @@ def _codigo_no_texto(texto: str) -> str:
     return ""
 
 
-def _barras_na_imagem(imagem: Any) -> str:
-    """Código de barras da imagem; a segunda tentativa amplia e realça (papel térmico, scan)."""
+def _barras_na_imagem(imagem: Any) -> tuple[str, int | None]:
+    """(código de barras, giro que deixa o boleto em pé); ("", None) se não leu.
+
+    A segunda tentativa amplia e realça (papel térmico, scan).
+    """
     import zxingcpp
     from PIL import Image, ImageFilter
 
@@ -115,76 +117,133 @@ def _barras_na_imagem(imagem: Any) -> str:
     for tentativa in tentativas:
         for barra in zxingcpp.read_barcodes(tentativa, formats=zxingcpp.BarcodeFormat.ITF):
             if ler_codigo(barra.text):
-                return barra.text
-    return ""
+                return barra.text, round(barra.orientation / 90) % 4 * 90
+    return "", None
 
 
-# (maior lado em px, modo de página do tesseract): cada passada erra dígitos diferentes
-PASSADAS_OCR = ((4000, "6"), (3000, "6"), (2000, "11"))
-
-
-def _ocr(imagem: Any, lado: int, psm: str) -> str:
-    from PIL import Image
-
-    k = lado / max(imagem.size)
+def _tesseract(imagem: Any, *formato: str) -> str:
     png = io.BytesIO()
-    tamanho = (round(imagem.width * k), round(imagem.height * k))
-    imagem.resize(tamanho, Image.LANCZOS).save(png, "PNG", compress_level=1)
-    saida = subprocess.run(
-        ["tesseract", "stdin", "stdout", "--psm", psm],
-        input=png.getvalue(),
-        capture_output=True,
-        timeout=20,
-        env={**os.environ, "OMP_THREAD_LIMIT": "1"},  # 1 thread: não disputa a CPU da API
-    )
+    imagem.save(png, "PNG", compress_level=1)
+    try:
+        saida = subprocess.run(
+            # do_invert=0: não tenta texto claro em fundo escuro, um terço do tempo a menos
+            ["tesseract", "stdin", "stdout", "--psm", "6", "-c", "tessedit_do_invert=0", *formato],
+            input=png.getvalue(),
+            capture_output=True,
+            timeout=12,
+            env={**os.environ, "OMP_THREAD_LIMIT": "1"},  # 1 thread: não disputa a CPU da API
+        )
+    except subprocess.TimeoutExpired:
+        logger.warning("tesseract passou do tempo numa imagem de %s", imagem.size)
+        return ""
     return saida.stdout.decode("utf-8", "ignore")
 
 
-def _linha_por_ocr(imagem: Any) -> str:
-    """Linha digitável impressa, lida por OCR; vazio se nenhuma leitura fecha os dígitos.
+Palavra = tuple[int, int, int, int, str]  # esquerda, topo, largura, altura, texto
 
-    O OCR troca um dígito aqui e outro ali, então os campos são juntados entre as passadas:
-    cada um dos três primeiros tem o seu dígito verificador e o conjunto tem o DV geral.
+
+def _linhas_ocr(imagem: Any) -> list[list[Palavra]]:
+    """Linhas de texto da imagem, cada uma com as suas palavras e onde elas estão."""
+    linhas: dict[tuple[str, ...], list[Palavra]] = {}
+    for registro in _tesseract(imagem, "tsv").splitlines()[1:]:
+        c = registro.split("\t")
+        if len(c) == 12 and c[11].strip():
+            palavra = (int(c[6]), int(c[7]), int(c[8]), int(c[9]), c[11])
+            linhas.setdefault(tuple(c[1:5]), []).append(palavra)
+    return list(linhas.values())
+
+
+def _reler(imagem: Any, palavras: list[Palavra], k: float, largura: int) -> str:
+    """Relê só o trecho destas palavras, recortado da imagem original e ampliado."""
+    from PIL import Image
+
+    x0, y0 = min(p[0] for p in palavras), min(p[1] for p in palavras)
+    x1, y1 = max(p[0] + p[2] for p in palavras), max(p[1] + p[3] for p in palavras)
+    folga = (y1 - y0) * 0.3
+    caixa = [round(v / k) for v in (x0 - folga, y0 - folga, x1 + folga, y1 + folga)]
+    tira = imagem.crop((max(0, caixa[0]), max(0, caixa[1]), caixa[2], caixa[3]))
+    altura = max(1, round(tira.height * largura / tira.width))
+    return _tesseract(tira.resize((largura, altura), Image.LANCZOS))
+
+
+def _cnpjs_validos(texto: str) -> list[str]:
+    from apps.lookups.validators import is_valid_cnpj
+
+    achados = (re.sub(r"\D", "", c) for c in CNPJ_RE.findall(texto))
+    return [c for c in achados if is_valid_cnpj(c)]
+
+
+def _digitos(texto: str) -> int:
+    return len(re.sub(r"\D", "", texto))
+
+
+def _ler_por_ocr(imagem: Any, giros: tuple[int, ...], codigo: str = "") -> tuple[str, str]:
+    """(linha digitável, texto impresso) da imagem, por OCR em duas etapas.
+
+    A página inteira em alta resolução não cabe no tempo da VM de produção (cada passada na
+    página custa uns 4 s lá). Então a primeira, em baixa resolução, só acha onde está cada
+    linha; a linha digitável e a do CNPJ são relidas recortadas e ampliadas. O recorte começa
+    no primeiro grupo de dígitos: o logo e a barra do "033-7|" ao lado fazem o OCR trocar o
+    primeiro dígito.
     """
-    limite = time.monotonic() + 30
-    for giro in (0, 90, 270):  # scan deitado
+    from PIL import Image
+
+    k = 1500 / max(imagem.size)
+    for giro in giros:
         virada = imagem.rotate(giro, expand=True) if giro else imagem
-        campos: tuple[set[str], ...] = (set(), set(), set(), set())
-        for lado, psm in PASSADAS_OCR:
-            if time.monotonic() > limite:
-                return ""
-            texto = _ocr(virada, lado, psm)
-            codigo = _codigo_no_texto(texto)
-            if codigo:
-                return codigo
-            for linha in texto.splitlines():
-                # a linha digitável fecha a linha impressa; o lixo (logo, "033-7") vem antes
-                d = re.sub(r"\D", "", linha)[-47:]
-                if len(d) < 47:
-                    continue
-                for i, campo in enumerate((d[:10], d[10:21], d[21:32])):
-                    if _mod10(campo[:-1]) == int(campo[-1]):
-                        campos[i].add(campo)
-                campos[3].add(d[32:])
-            for partes in itertools.product(*campos):
-                if ler_codigo("".join(partes)):
-                    return "".join(partes)
-    return ""
+        tamanho = (round(virada.width * k), round(virada.height * k))
+        linhas = _linhas_ocr(virada.resize(tamanho, Image.LANCZOS))
+        texto = "\n".join(" ".join(p[4] for p in linha) for linha in linhas)
+        for linha in linhas:
+            frase = " ".join(p[4] for p in linha)
+            # cada releitura custa 1 a 2 s na VM: só a linha do CNPJ que saiu ilegível
+            if "CNPJ" in frase.upper() and _digitos(frase) >= 8 and not _cnpjs_validos(frase):
+                texto += "\n" + _reler(virada, linha, k, 2600)
+            if codigo or _digitos(frase) < 40:
+                continue
+            inicio = next((i for i, p in enumerate(linha) if _digitos(p[4]) >= 9), 0)
+            codigo = _codigo_no_texto(_reler(virada, linha[inicio:], k, 1600))
+        codigo = codigo or _codigo_no_texto(texto)
+        if codigo or "CNPJ" in texto.upper():
+            return codigo, texto
+    return "", ""
 
 
-def _codigo_na_imagem(imagem: Any) -> str:
+def _ler_imagem(imagem: Any) -> tuple[str, str]:
+    """(código, texto impresso): barras primeiro; o OCR dá a linha digitável e o beneficiário."""
     from PIL import ImageOps
 
     cinza = ImageOps.exif_transpose(imagem).convert("L")
-    codigo = _barras_na_imagem(cinza)
-    if not codigo:
-        try:
-            codigo = _linha_por_ocr(cinza)
-        except FileNotFoundError:
-            logger.warning(
-                "tesseract não instalado: boleto sem código de barras legível fica sem leitura"
-            )
-    return codigo
+    codigo, giro = _barras_na_imagem(cinza)
+    try:
+        # sem as barras para dizer o lado, tenta em pé e depois deitado (scan)
+        por_ocr, texto = _ler_por_ocr(cinza, (0, 90, 270) if giro is None else (giro,), codigo)
+    except FileNotFoundError:
+        logger.warning("tesseract não instalado: boleto sem barras legíveis fica sem leitura")
+        return codigo, ""
+    return por_ocr or codigo, texto
+
+
+# nome impresso logo antes do CNPJ: "FORTBRAS AUTOPECAS S.A. - CNPJ: 22.761.584/0001-50";
+# o OCR às vezes troca letras do próprio "CNPJ"
+BENEFICIARIO_RE = re.compile(
+    r"([A-ZÀ-Ú&][A-ZÀ-Ú&. ]{2,80}?)\W{0,3}(?:CNP\S{0,2}\W{0,3})?"
+    r"(\d{2}[.,]?\d{3}[.,]?\d{3}/\d{4}-\d{2})"
+)
+
+
+def _beneficiario(texto: str) -> tuple[str, str]:
+    """(CNPJ, nome impresso) do beneficiário: o primeiro CNPJ válido que não é do grupo."""
+    proprios = _empresas_do_grupo()
+    nomes = {
+        re.sub(r"\D", "", c): n.strip()
+        for n, c in BENEFICIARIO_RE.findall(texto)
+        if not n.startswith("CNP")  # linha só com "CNPJ: ..." não tem nome
+    }
+    for cnpj in _cnpjs_validos(texto):
+        if cnpj not in proprios:
+            return cnpj, nomes.get(cnpj, "")
+    return "", ""
 
 
 def _empresas_do_grupo() -> set[str]:
@@ -194,12 +253,12 @@ def _empresas_do_grupo() -> set[str]:
 
 
 def extrair(conteudo: bytes, tipo: str) -> dict[str, str]:
-    """Código e CNPJ do beneficiário tirados do arquivo, sem conferir nada ainda.
+    """Código e beneficiário (CNPJ e nome impresso) do arquivo, sem conferir nada ainda.
 
-    PDF: texto das 3 primeiras páginas; o beneficiário é o primeiro CNPJ que não é de empresa
-    do grupo (o pagador). Foto e PDF escaneado (sem texto): só o código, sem beneficiário.
+    PDF: texto das 3 primeiras páginas. Foto e PDF escaneado (sem texto): código de barras
+    ou linha digitável por OCR, e o beneficiário pelo texto que o OCR enxerga.
     """
-    codigo, cnpj = "", ""
+    codigo, texto = "", ""
     try:
         if tipo == "application/pdf":
             from pypdf import PdfReader
@@ -207,20 +266,19 @@ def extrair(conteudo: bytes, tipo: str) -> dict[str, str]:
             paginas = PdfReader(io.BytesIO(conteudo)).pages[:3]
             texto = "\n".join(p.extract_text() or "" for p in paginas)
             codigo = _codigo_no_texto(texto)
-            proprios = _empresas_do_grupo()
-            cnpjs = [re.sub(r"\D", "", c) for c in CNPJ_RE.findall(texto)]
-            cnpj = next((c for c in cnpjs if c not in proprios), "")
             if not codigo:  # escaneado: o boleto é a imagem da página
-                for pagina in paginas:
-                    for figura in pagina.images:
-                        codigo = codigo or _codigo_na_imagem(figura.image)
+                for figura in (f for pagina in paginas for f in pagina.images):
+                    codigo, texto = _ler_imagem(figura.image)
+                    if codigo:
+                        break
         else:
             from PIL import Image
 
-            codigo = _codigo_na_imagem(Image.open(io.BytesIO(conteudo)))
+            codigo, texto = _ler_imagem(Image.open(io.BytesIO(conteudo)))
     except Exception as exc:  # arquivo corrompido ou protegido: trata como "não li"
         logger.warning("Boleto por arquivo ilegível: %s", type(exc).__name__)
-    return {"codigo": codigo, "beneficiario_cnpj": cnpj}
+    cnpj, nome = _beneficiario(texto)
+    return {"codigo": codigo, "beneficiario_cnpj": cnpj, "beneficiario_nome": nome}
 
 
 def nome_do_cadastro(cnpj: str) -> str:

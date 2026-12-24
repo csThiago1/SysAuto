@@ -78,7 +78,11 @@ class ExtrairTestCase(Base):
         ):
             pdf.cell(0, 8, texto, new_x="LMARGIN", new_y="NEXT")
         achado = boleto.extrair(bytes(pdf.output()), "application/pdf")
-        assert achado == {"codigo": l, "beneficiario_cnpj": CNPJ_NOTA}
+        assert achado == {
+            "codigo": l,
+            "beneficiario_cnpj": CNPJ_NOTA,
+            "beneficiario_nome": "FORNECEDOR DE PECAS LTDA",
+        }
 
     def test_foto_le_o_codigo_de_barras(self) -> None:
         import io
@@ -124,25 +128,29 @@ class ExtrairTestCase(Base):
         l = montar_linha()
         folha = Image.new("L", (2000, 600), 255)
         ImageDraw.Draw(folha).text(
+            (60, 120),
+            "FORNECEDOR DE PECAS LTDA - CNPJ: 11.222.333/0001-81",
+            font=ImageFont.load_default(size=30),
+        )
+        ImageDraw.Draw(folha).text(
             (60, 250),
             f"237-2  {l[:5]}.{l[5:10]} {l[10:15]}.{l[15:21]} {l[21:26]}.{l[26:32]} {l[32]} {l[33:]}",
             font=ImageFont.load_default(size=44),
         )
         saida = io.BytesIO()
         folha.save(saida, "JPEG", quality=80)
-        assert boleto.extrair(saida.getvalue(), "image/jpeg")["codigo"] == l
-
-    def test_ocr_junta_campos_de_leituras_com_erros_diferentes(self) -> None:
-        from PIL import Image
-
-        l = montar_linha()
-        troca = lambda i: l[:i] + str((int(l[i]) + 1) % 10) + l[i + 1 :]  # noqa: E731
-        leituras = [f"0337 {troca(0)}", f"lixo {troca(40)}", "sem boleto aqui"]
-        with patch.object(boleto, "_ocr", side_effect=leituras):
-            assert boleto._linha_por_ocr(Image.new("L", (10, 10))) == l
+        assert boleto.extrair(saida.getvalue(), "image/jpeg") == {
+            "codigo": l,
+            "beneficiario_cnpj": CNPJ_NOTA,
+            "beneficiario_nome": "FORNECEDOR DE PECAS LTDA",
+        }
 
     def test_arquivo_ilegivel_volta_vazio(self) -> None:
-        assert boleto.extrair(b"lixo", "application/pdf") == {"codigo": "", "beneficiario_cnpj": ""}
+        assert boleto.extrair(b"lixo", "application/pdf") == {
+            "codigo": "",
+            "beneficiario_cnpj": "",
+            "beneficiario_nome": "",
+        }
 
 
 class ReadBoletoTestCase(Base):

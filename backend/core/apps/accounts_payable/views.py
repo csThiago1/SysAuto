@@ -473,7 +473,8 @@ class PayableDocumentViewSet(ModelViewSet):
                 "valido": lido is not None,
                 "valor": str(lido.valor) if lido and lido.valor else None,
                 "vencimento": lido.vencimento if lido else None,
-                "beneficiario_nome": boleto.nome_do_cadastro(impresso["beneficiario_cnpj"]),
+                "beneficiario_nome": boleto.nome_do_cadastro(impresso["beneficiario_cnpj"])
+                or impresso.get("beneficiario_nome", ""),
                 "beneficiario_cnpj": impresso["beneficiario_cnpj"],
                 "ja_lancado": (
                     PayableDocumentListSerializer(contas["ja_lancado"]).data
