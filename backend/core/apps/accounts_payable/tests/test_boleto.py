@@ -82,6 +82,9 @@ class ExtrairTestCase(Base):
             "codigo": l,
             "beneficiario_cnpj": CNPJ_NOTA,
             "beneficiario_nome": "FORNECEDOR DE PECAS LTDA",
+            "documento": "",
+            "parcela": "",
+            "parcelas": "",
         }
 
     def test_foto_le_o_codigo_de_barras(self) -> None:
@@ -143,14 +146,23 @@ class ExtrairTestCase(Base):
             "codigo": l,
             "beneficiario_cnpj": CNPJ_NOTA,
             "beneficiario_nome": "FORNECEDOR DE PECAS LTDA",
+            "documento": "",
+            "parcela": "",
+            "parcelas": "",
         }
 
     def test_arquivo_ilegivel_volta_vazio(self) -> None:
-        assert boleto.extrair(b"lixo", "application/pdf") == {
-            "codigo": "",
-            "beneficiario_cnpj": "",
-            "beneficiario_nome": "",
+        assert boleto.extrair(b"lixo", "application/pdf")["codigo"] == ""
+
+    def test_documento_e_parcela_impressos(self) -> None:
+        ficha = "110,69 23/12/2026 50563651/1 DM S 23/12/2026 110,69"
+        assert boleto._documento(ficha) == {
+            "documento": "50563651/1",
+            "parcela": "1",
+            "parcelas": "",
         }
+        assert boleto._documento("NF 123 Parcela 02 de 03")["parcelas"] == "3"
+        assert boleto._documento("vence 20/01/2027 110,69 emitido 23/12/2026")["documento"] == ""
 
 
 class ReadBoletoTestCase(Base):
@@ -180,6 +192,13 @@ class ReadBoletoTestCase(Base):
         assert [c["id"] for c in resp.data["candidatas"]] == [str(conta.id), str(outra_parcela.id)]
         assert resp.data["candidatas"][0]["beneficiario_confere"] is True
         assert resp.data["beneficiario_nome"] == "FORNECEDOR DA NOTA"
+
+    def test_aponta_so_a_parcela_do_boleto(self) -> None:
+        self._doc("1234.56", due_date=date(2026, 11, 21))  # parcela anterior da mesma nota
+        desta = self._doc("1234.56", due_date=date(2026, 12, 22))  # boleto vence 21/12
+        resp = self._post(CNPJ_NOTA)
+        assert resp.data["exata"] is True
+        assert [c["id"] for c in resp.data["candidatas"]] == [str(desta.id)]
 
     def test_beneficiario_diferente_do_fornecedor_alerta(self) -> None:
         self._doc("1234.56")

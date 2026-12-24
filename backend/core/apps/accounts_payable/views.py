@@ -482,6 +482,10 @@ class PayableDocumentViewSet(ModelViewSet):
                     else None
                 ),
                 "candidatas": candidatas,
+                "exata": contas["exata"],
+                "documento": impresso.get("documento", ""),
+                "parcela": int(impresso.get("parcela") or 0) or None,
+                "parcelas": int(impresso.get("parcelas") or 0) or None,
             }
         )
 

@@ -158,6 +158,16 @@ export default function NovoContaPagarPage(): React.ReactElement {
                 if (venc) setDue(venc);
               }}
               onBeneficiario={(nome) => setSupplierName((atual) => atual || nome)}
+              onDocumento={(documento, parcela, parcelas) => {
+                if (documento) setDocumentNumber((atual) => atual || documento);
+                // o boleto diz o total: as que faltam viram parcelas, cada uma com este valor
+                const faltam = parcela && parcelas ? parcelas - parcela + 1 : 0;
+                if (faltam >= 2) {
+                  setKind("installments");
+                  setCountText(String(faltam));
+                  setAmountIsTotal(false);
+                } else if (parcelas) setKind("single");
+              }}
             />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="md:col-span-2">

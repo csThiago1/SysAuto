@@ -33,6 +33,11 @@ const leituraSchema = z.object({
   beneficiario_cnpj: z.string(),
   ja_lancado: contaSchema.nullable(),
   candidatas: z.array(contaSchema),
+  /** a candidata tem o valor e o vencimento do boleto: é a parcela dele */
+  exata: z.boolean().optional(),
+  documento: z.string().optional(),
+  parcela: z.number().nullable().optional(),
+  parcelas: z.number().nullable().optional(),
 });
 
 export type BoletoLeitura = z.infer<typeof leituraSchema>;
@@ -151,6 +156,14 @@ export function BoletoArquivo({
               <span className="text-foreground">{leitura.beneficiario_nome || "sem cadastro"}</span>
             </p>
           )}
+          {leitura.parcela && (
+            <p className="text-foreground/70">
+              {leitura.parcelas === 1
+                ? "Parcela única no boleto."
+                : `Parcela ${leitura.parcela}${leitura.parcelas ? ` de ${leitura.parcelas}` : ""} no boleto.`}
+              {!leitura.parcelas && " Ele não diz quantas são: confira se há outras parcelas a lançar."}
+            </p>
+          )}
           {estaConta?.beneficiario_confere === false && (
             <p className="text-warning-400">
               O beneficiário do boleto não é o fornecedor desta conta. Confirme com o fornecedor antes de pagar.
@@ -169,7 +182,11 @@ export function BoletoArquivo({
           {leitura.valido && !jaLancado && outras.length > 0 && (
             <div>
               <p className="text-foreground/70">
-                {docId ? "Outras contas em aberto que podem ser deste boleto:" : "Já existe conta em aberto para este boleto?"}
+                {leitura.exata
+                  ? "Conta em aberto com o valor e o vencimento deste boleto:"
+                  : docId
+                    ? "Outras contas em aberto que podem ser deste boleto:"
+                    : "Já existe conta em aberto para este boleto?"}
               </p>
               {outras.map((c) => (
                 <div key={c.id}>

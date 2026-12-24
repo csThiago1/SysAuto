@@ -246,6 +246,29 @@ def _beneficiario(texto: str) -> tuple[str, str]:
     return "", ""
 
 
+# ficha de compensação: Data do Documento | Nº do Documento | Espécie | Aceite | Data Process.
+DOCUMENTO_RE = re.compile(r"\d{2}/\d{2}/\d{4}\s+(\S*\d\S*)\s[^\n]*?\d{2}/\d{2}/\d{4}")
+NAO_E_DOCUMENTO_RE = re.compile(r"\d{2}/\d{2}/\d{4}|[\d.]+,\d{2}")  # outra data ou um valor
+PARCELA_RE = re.compile(r"PARCELA\D{0,12}(\d{1,3})\s*(?:/|DE)\s*(\d{1,3})", re.IGNORECASE)
+
+
+def _documento(texto: str) -> dict[str, str]:
+    """Número do documento e parcela impressos: "50563651/1" é a parcela 1, "Parcela 2/3" a 2 de 3.
+
+    Vazio no que o boleto não diz; quase nenhum informa o total de parcelas.
+    """
+    achados = (d for d in DOCUMENTO_RE.findall(texto) if not NAO_E_DOCUMENTO_RE.fullmatch(d))
+    documento = next(achados, "")[:40]
+    parcela, parcelas = "", ""
+    de_n = PARCELA_RE.search(texto)
+    sufixo = re.search(r"/(\d{1,3})$", documento)
+    if de_n and 1 <= int(de_n[1]) <= int(de_n[2]):
+        parcela, parcelas = str(int(de_n[1])), str(int(de_n[2]))
+    elif sufixo and int(sufixo[1]) >= 1:
+        parcela = str(int(sufixo[1]))
+    return {"documento": documento, "parcela": parcela, "parcelas": parcelas}
+
+
 def _empresas_do_grupo() -> set[str]:
     from apps.pricing_profile.models import Empresa
 
@@ -253,7 +276,7 @@ def _empresas_do_grupo() -> set[str]:
 
 
 def extrair(conteudo: bytes, tipo: str) -> dict[str, str]:
-    """Código e beneficiário (CNPJ e nome impresso) do arquivo, sem conferir nada ainda.
+    """Código, beneficiário (CNPJ e nome impresso), documento e parcela, sem conferir nada ainda.
 
     PDF: texto das 3 primeiras páginas. Foto e PDF escaneado (sem texto): código de barras
     ou linha digitável por OCR, e o beneficiário pelo texto que o OCR enxerga.
@@ -278,7 +301,12 @@ def extrair(conteudo: bytes, tipo: str) -> dict[str, str]:
     except Exception as exc:  # arquivo corrompido ou protegido: trata como "não li"
         logger.warning("Boleto por arquivo ilegível: %s", type(exc).__name__)
     cnpj, nome = _beneficiario(texto)
-    return {"codigo": codigo, "beneficiario_cnpj": cnpj, "beneficiario_nome": nome}
+    return {
+        "codigo": codigo,
+        "beneficiario_cnpj": cnpj,
+        "beneficiario_nome": nome,
+        **_documento(texto),
+    }
 
 
 def nome_do_cadastro(cnpj: str) -> str:
@@ -313,7 +341,9 @@ def _tem_documento(supplier_id: Any) -> bool:
 def contas_do_boleto(lido: CodigoLido | None, cnpj: str) -> dict[str, Any]:
     """Conta que já tem este código e contas em aberto sem boleto que podem ser dele.
 
-    Candidata = mesmo valor, ou fornecedor com o CNPJ do beneficiário. ``beneficiario_confere``
+    Candidata = mesmo valor, ou fornecedor com o CNPJ do beneficiário. Se alguma tem o valor
+    do boleto e vence até 3 dias dele, é a parcela deste boleto: só ela volta (``exata``), e
+    as outras parcelas da mesma nota ficam de fora. ``beneficiario_confere``
     é ``False`` quando o fornecedor da conta tem documento e não é o do boleto (alerta de golpe;
     também acontece em cobrança cedida a banco/factoring), ``None`` quando não dá para comparar.
     """
@@ -341,6 +371,16 @@ def contas_do_boleto(lido: CodigoLido | None, cnpj: str) -> dict[str, Any]:
         return (not mesmo_valor, doc.supplier_id not in do_cnpj, dias)
 
     candidatas.sort(key=nota)
+    exatas = [
+        d
+        for d in candidatas
+        if lido
+        and lido.valor
+        and lido.vencimento
+        and d.amount == lido.valor
+        and abs((d.due_date - lido.vencimento).days) <= 3
+    ]
+    candidatas = exatas or candidatas
     confere: dict[Any, bool | None] = {}
     for doc in candidatas[:5]:
         if not cnpj:
@@ -349,4 +389,9 @@ def contas_do_boleto(lido: CodigoLido | None, cnpj: str) -> dict[str, Any]:
             confere[doc.id] = True
         else:
             confere[doc.id] = False if _tem_documento(doc.supplier_id) else None
-    return {"ja_lancado": ja_lancado, "candidatas": candidatas[:5], "confere": confere}
+    return {
+        "ja_lancado": ja_lancado,
+        "candidatas": candidatas[:5],
+        "confere": confere,
+        "exata": bool(exatas),
+    }

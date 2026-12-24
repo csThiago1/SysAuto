@@ -69,7 +69,13 @@ export function AccountSuggestionHint({
   );
 }
 
-/** Fornecedor digitado, com os já cadastrados como sugestão; nome novo vira cadastro ao salvar. */
+const semAcento = (t: string): string =>
+  t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/**
+ * Fornecedor digitado, com os já cadastrados como sugestão; nome novo vira cadastro ao salvar.
+ * A lista é desenhada aqui: o datalist nativo, no celular, só deixava escolher, não digitar.
+ */
 export function SupplierInput({
   value,
   onChange,
@@ -78,21 +84,57 @@ export function SupplierInput({
   onChange: (v: string) => void;
 }): React.ReactElement {
   const { data } = useSuppliers();
+  const [aberto, setAberto] = React.useState(false);
+  const termo = semAcento(value.trim());
+  const sugestoes =
+    aberto && termo
+      ? (data?.results ?? [])
+          .filter((s) => s.name !== value && semAcento(s.name).includes(termo))
+          .slice(0, 8)
+      : [];
   return (
-    <>
+    <div className="relative">
       <Input
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        list="fornecedores-ap"
+        onChange={(e) => {
+          onChange(e.target.value);
+          setAberto(true);
+        }}
+        onFocus={() => setAberto(true)}
+        onBlur={() => setAberto(false)}
         placeholder="Nome do fornecedor"
         autoComplete="off"
+        role="combobox"
+        aria-expanded={sugestoes.length > 0}
+        aria-controls="fornecedores-ap"
+        aria-autocomplete="list"
       />
-      <datalist id="fornecedores-ap">
-        {(data?.results ?? []).map((s) => (
-          <option key={s.id} value={s.name} />
-        ))}
-      </datalist>
-    </>
+      {sugestoes.length > 0 && (
+        <div
+          id="fornecedores-ap"
+          role="listbox"
+          className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-border bg-popover shadow-lg"
+        >
+          {sugestoes.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              role="option"
+              aria-selected={false}
+              className="block w-full truncate px-3 py-2 text-left text-sm hover:bg-muted/50"
+              // segura o foco no campo: sem isso o blur fecha a lista antes do clique
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => {
+                onChange(s.name);
+                setAberto(false);
+              }}
+            >
+              {s.name}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -177,6 +219,7 @@ export function BoletoInput({
   onRead,
   docId,
   onBeneficiario,
+  onDocumento,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -185,6 +228,8 @@ export function BoletoInput({
   docId?: string;
   /** nome de quem recebe, lido do arquivo do boleto */
   onBeneficiario?: (nome: string) => void;
+  /** número do documento e parcela impressos no boleto */
+  onDocumento?: (documento: string, parcela: number | null, parcelas: number | null) => void;
 }): React.ReactElement {
   const aplicar = (texto: string): void => {
     const b = lerBoleto(texto);
@@ -232,6 +277,7 @@ export function BoletoInput({
         onLido={(r) => {
           if (r.codigo) aplicar(r.codigo);
           if (r.beneficiario_nome) onBeneficiario?.(r.beneficiario_nome);
+          onDocumento?.(r.documento ?? "", r.parcela ?? null, r.parcelas ?? null);
         }}
       />
     </div>
